@@ -5,7 +5,7 @@
 <title>Bananabox</title><link rel="stylesheet" href="/static/style.css">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
 <script src="/static/app.js" defer></script></head>
-<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}">
+<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-dash">Dashboard</button></nav>
   <div class="bar">
@@ -40,9 +40,11 @@
 <dialog id="editor">
   <form id="gameform">
     <div class="head"><h2 id="formtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <label class="check unlock" id="unlockrow"><input type="checkbox" id="unlock"> Bewerken</label>
+    <fieldset id="lock" class="plain">
     <div class="fields">
       <label class="full">Titel<input name="title" required></label>
-      <label>Platform<input name="platform" list="l-platform" required></label>
+      <label>Platform<select name="platform" required></select></label>
       <label>Editie<input name="edition" list="l-edition"></label>
       <label>Serie<input name="series" list="l-series"></label>
       <label>Genre<input name="genre" list="l-genre"></label>
@@ -68,18 +70,26 @@
         <button type="button" id="coverdel" class="danger" hidden>Foto verwijderen</button>
       </fieldset>
     </div>
+    </fieldset>
     <div class="actions">
       <button type="button" id="delete" class="danger">Verwijderen</button><span></span>
-      <button type="button" data-close>Annuleren</button><button class="primary">Opslaan</button>
+      <button type="button" data-close>Annuleren</button><button class="primary" id="save">Opslaan</button>
     </div>
   </form>
   <div id="lists"></div>
+</dialog>
+
+<dialog id="group">
+  <div class="head"><h2 id="grouptitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <p class="note">Kies een exemplaar.</p>
+  <div id="copies"></div>
 </dialog>
 
 <dialog id="settings">
   <div class="head"><h2>{{ user.username }}</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
   <section><h3>Weergave</h3>
     <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> Cover art tonen</label>
+    <label class="check"><input type="checkbox" id="editlock" {% if edit_lock %}checked{% endif %}> Bewerkbeveiliging (eerst "Bewerken" aanvinken)</label>
     <p class="note" id="coverstatus">Laden…</p>
     <button type="button" id="fetchcovers" hidden>Ontbrekende covers ophalen</button>
     <button type="button" id="stopcovers" hidden>Stoppen</button>

@@ -16,6 +16,7 @@ import igdb
 
 FIELDS = [f for _, f in excel.COLUMNS]
 MIN_PASSWORD = 8
+PREFERENCES = ("covers", "edit_lock")
 
 
 def create_app():
@@ -133,22 +134,27 @@ def create_app():
     @login_required
     def index():
         with db.connect() as con:
-            row = con.execute("SELECT value FROM settings WHERE key=%s",
-                              (f"covers:{g.user['id']}",)).fetchone()
+            prefs = {name: preference(con, name) for name in PREFERENCES}
         return render_template("index.html", user=g.user, csrf=csrf_token(),
-                               features=excel.FEATURES,
-                               covers=not row or row["value"] == "1")
+                               features=excel.FEATURES, **prefs)
+
+    def preference(con, name):
+        row = con.execute("SELECT value FROM settings WHERE key=%s",
+                          (f"{name}:{g.user['id']}",)).fetchone()
+        return not row or row["value"] == "1"  # standaard aan
 
     @app.put("/api/preferences")
     @login_required
     def preferences():
         data = request.get_json(silent=True)
-        if not isinstance(data, dict) or not isinstance(data.get("covers"), bool):
+        if (not isinstance(data, dict) or not data or not set(data) <= set(PREFERENCES)
+                or not all(isinstance(v, bool) for v in data.values())):
             abort(400, "Ongeldige gegevens.")
         with db.connect() as con:
-            con.execute("INSERT INTO settings VALUES (%s,%s) ON CONFLICT (key) "
-                        "DO UPDATE SET value=EXCLUDED.value",
-                        (f"covers:{g.user['id']}", "1" if data["covers"] else "0"))
+            for name, value in data.items():
+                con.execute("INSERT INTO settings VALUES (%s,%s) ON CONFLICT (key) "
+                            "DO UPDATE SET value=EXCLUDED.value",
+                            (f"{name}:{g.user['id']}", "1" if value else "0"))
         return jsonify(ok=True)
 
     # ---------- games (altijd beperkt tot de eigen collectie) ----------

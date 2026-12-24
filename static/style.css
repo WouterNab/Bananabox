@@ -87,3 +87,10 @@ nav button[aria-current]{color:var(--text);border-color:var(--line);background:v
 #coverresults .note{grid-column:1/-1}
 .choice{padding:4px;font-size:12px;display:flex;flex-direction:column;gap:4px;align-items:center}
 .choice img{width:90px;max-width:100%;border-radius:4px}
+.badges{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:3px;align-items:flex-start}
+.badges .badge{position:static;border-radius:0 0 6px 6px}
+.amount{position:absolute;right:6px;bottom:6px;background:var(--accent);color:#1b1405;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px}
+.list .badges,.list .amount{display:none}
+.plain{border:0;padding:0;margin:0;min-width:0}
+.unlock{margin-top:10px;font-weight:600}
+fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea,button:disabled{opacity:.65;cursor:default}

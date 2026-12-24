@@ -10,6 +10,7 @@ const LABELS = {platform: "Alle platforms", completion: "Elke status", location:
 const PAGE = 120;
 let games = [], shown = [], limit = PAGE, current = null, listView = false, pick = null;
 let showCovers = document.body.dataset.covers === "1";
+let editLock = document.body.dataset.editlock === "1";
 try { listView = localStorage.getItem("view") === "list"; } catch {}
 
 const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -66,10 +67,20 @@ function apply() {
   if (sort === "new") shown.sort((a, b) => cmp(b.date_added || "", a.date_added || "") || b.id - a.id);
   else shown.sort((a, b) => cmp(a[sort] || "\uffff", b[sort] || "\uffff") || cmp(a.title, b.title));
   $("#reset").hidden = !active.length && !words.length && !pick;
-  $("#count").textContent = shown.length === games.length
-    ? `${games.length} games` : `${shown.length} van ${games.length} games`;
+  const total = new Set(games.map(g => g.key)).size, copies = shown.length;
+  shown = group(shown);
+  $("#count").textContent = (shown.length === total ? `${total} titels` : `${shown.length} van ${total} titels`)
+    + ` · ${copies} exemplaren`;
   limit = PAGE;
   render();
+}
+// Eén tegel per titel. De volgorde volgt het eerste gevonden exemplaar.
+function group(matches) {
+  const all = new Map();
+  games.forEach(g => all.has(g.key) ? all.get(g.key).push(g) : all.set(g.key, [g]));
+  const seen = new Map();
+  for (const g of matches) seen.has(g.key) ? seen.get(g.key).push(g) : seen.set(g.key, [g]);
+  return [...seen].map(([key, found]) => ({found, copies: all.get(key)}));
 }
 function hue(text) {
   const p = text.toUpperCase();
@@ -80,24 +91,47 @@ function hue(text) {
   if (/WII|GAMECUBE|NES|N64|^GB|DS/.test(p)) return 280;
   return 32;
 }
-function card(g) {
+function card({found, copies}) {
+  const g = found[0];
+  const withCover = found.find(c => c.cover) || copies.find(c => c.cover);
+  const platforms = [...new Set(copies.map(c => c.platform))].sort(cmp);
   const b = el("button", "card");
   b.type = "button";
   const art = el("span", "art h" + hue(g.platform));
-  if (showCovers && g.cover) {
+  if (showCovers && withCover) {
     const img = el("img");
-    img.src = `/api/games/${g.id}/cover?v=${g.cover}`;
+    img.src = `/api/games/${withCover.id}/cover?v=${withCover.cover}`;
     img.loading = "lazy"; img.alt = "";
     art.append(img);
   } else art.append(el("span", "arttitle", g.title));
-  art.append(el("span", "badge", g.platform));
+  const badges = el("span", "badges");
+  platforms.slice(0, 3).forEach(p => badges.append(el("span", "badge", p)));
+  if (platforms.length > 3) badges.append(el("span", "badge", "+" + (platforms.length - 3)));
+  art.append(badges);
+  if (copies.length > 1) art.append(el("span", "amount", copies.length + "x"));
   const info = el("span", "info");
   info.append(el("span", "title", g.title));
-  info.append(el("span", "sub", [listView ? g.platform : null, g.edition, g.location].filter(Boolean).join(" · ")));
-  if (g.completion) info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
+  info.append(el("span", "sub", copies.length > 1
+    ? platforms.join(", ")
+    : [listView ? g.platform : null, g.edition, g.location].filter(Boolean).join(" · ")));
+  if (copies.length === 1 && g.completion)
+    info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
   b.append(art, info);
-  b.onclick = () => openEditor(g);
+  b.onclick = () => copies.length > 1 ? openGroup(copies) : openEditor(g);
   return b;
+}
+function openGroup(copies) {
+  $("#grouptitle").textContent = copies[0].title;
+  const sorted = [...copies].sort((a, b) => cmp(a.platform, b.platform) || cmp(a.edition || "", b.edition || ""));
+  $("#copies").replaceChildren(...sorted.map(g => {
+    const row = el("button", "duprow");
+    row.type = "button";
+    row.append(el("span", "name", [g.platform, g.edition].filter(Boolean).join(" · ")),
+      el("span", "sub", [g.location, STATUS[g.completion] || g.completion].filter(Boolean).join(" · ")));
+    row.onclick = () => { $("#group").close(); openEditor(g); };
+    return row;
+  }));
+  $("#group").showModal();
 }
 function render() {
   const box = $("#games");
@@ -117,6 +151,7 @@ new IntersectionObserver(entries => {
 async function load() {
   games = await api("/api/games");
   games.forEach(g => {
+    g.key = tight(g.title) || g.title;
     const fields = [g.title, g.series, g.edition, g.platform, g.genre, g.remarks];
     g.hay = norm(fields.join(" "));
     g.tight = fields.map(tight).join(" ");  // per veld, niet over velden heen
@@ -139,12 +174,29 @@ function showCover() {
   img.hidden = $("#coverdel").hidden = !current?.cover;
   if (current?.cover) img.src = `/api/games/${current.id}/cover?v=${current.cover}`;
 }
+const COMMON_PLATFORMS = ["NES", "SNES", "N64", "Gamecube", "WII", "WII U", "Switch", "Switch 2", "GB", "GBC",
+  "GBA", "DS", "3DS", "PS1", "PS2", "PS3", "PS4", "PS5", "PSP", "PS VITA", "XBOX", "XBOX 360", "XBOX ONE",
+  "XBOX Series", "Sega MS", "Sega MD", "Sega Saturn", "Sega DC", "Atari 2600", "Evercade", "PC"];
+const NEW_PLATFORM = "__nieuw__";
+function fillPlatforms(selected) {
+  const own = values("platform");
+  const known = new Set(own.map(p => p.toLowerCase()));
+  const all = [...own, ...COMMON_PLATFORMS.filter(p => !known.has(p.toLowerCase()))].sort(cmp);
+  if (selected && !all.includes(selected)) all.push(selected);
+  form.platform.replaceChildren(new Option("Kies een platform", ""), ...all.map(p => new Option(p, p)),
+    new Option("Ander platform…", NEW_PLATFORM));
+  form.platform.value = selected || "";
+}
+function setLocked(locked) {
+  $("#lock").disabled = $("#save").disabled = $("#delete").disabled = locked;
+}
+$("#unlock").onchange = e => setLocked(!e.target.checked);
 function openEditor(g) {
   current = g;
   form.reset();
   $("#formtitle").textContent = g ? "Game bewerken" : "Game toevoegen";
   $("#delete").hidden = $("#coverbox").hidden = !g;
-  const lists = ["platform", "edition", "series", "genre", "location", "language", "region"]
+  const lists = ["edition", "series", "genre", "location", "language", "region"]
     .map(f => [f, values(f)]);
   lists.push(["cond", ["Like new", "Very good", "Good", "Acceptable", "Unacceptable", "Missing", "Not available"]]);
   $("#lists").replaceChildren(...lists.map(([id, vals]) => {
@@ -153,6 +205,7 @@ function openEditor(g) {
     list.append(...vals.map(v => new Option("", v)));
     return list;
   }));
+  fillPlatforms(g ? g.platform : $("[data-filter=platform]").value);
   const statuses = [...new Set([...Object.keys(STATUS), ...values("completion")])];
   form.completion.replaceChildren(new Option("-", ""), ...statuses.map(v => new Option(STATUS[v] || v, v)));
   if (g) {
@@ -162,8 +215,10 @@ function openEditor(g) {
   } else {
     form.completion.value = "Not started";
     form.date_added.value = new Date().toLocaleDateString("sv");
-    form.platform.value = $("[data-filter=platform]").value;
   }
+  $("#unlockrow").hidden = !g || !editLock;
+  $("#unlock").checked = false;
+  setLocked(Boolean(g) && editLock);
   showCover();
   $("#coverresults").replaceChildren();
   $("#coverq").value = g ? g.title : "";
@@ -171,6 +226,12 @@ function openEditor(g) {
   editor.showModal();
   editor.scrollTop = 0;
 }
+form.platform.onchange = () => {
+  if (form.platform.value !== NEW_PLATFORM) return;
+  const name = (prompt("Naam van het platform:") || "").trim();
+  if (name) form.platform.add(new Option(name, name));
+  form.platform.value = name;
+};
 form.onsubmit = run(async e => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
@@ -366,6 +427,12 @@ $("#showcovers").onchange = run(async e => {
   catch (error) { box.checked = showCovers; throw error; }
   showCovers = box.checked;
   render();
+});
+$("#editlock").onchange = run(async e => {
+  const box = e.target;
+  try { await api("/api/preferences", "PUT", {edit_lock: box.checked}); }
+  catch (error) { box.checked = editLock; throw error; }
+  editLock = box.checked;
 });
 $("#importform").onsubmit = run(async e => {
   e.preventDefault();
