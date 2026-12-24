@@ -21,5 +21,7 @@
   <Config Name="Databasewachtwoord" Target="DB_PASSWORD" Default="" Mode="" Description="Wachtwoord van die databasegebruiker." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Admin-naam" Target="ADMIN_USER" Default="" Mode="" Description="Beheerdersaccount. Wordt alleen bij de eerste start aangemaakt." Type="Variable" Display="always" Required="true" Mask="false"></Config>
   <Config Name="Admin-wachtwoord" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Minimaal 8 tekens. Alleen bij de eerste start gebruikt." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="IGDB Client ID" Target="IGDB_CLIENT_ID" Default="" Mode="" Description="Optioneel, voor automatische cover art. Aan te maken op dev.twitch.tv/console." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="IGDB Client Secret" Target="IGDB_CLIENT_SECRET" Default="" Mode="" Description="Optioneel. Houd deze geheim." Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="Alleen https" Target="COOKIE_SECURE" Default="false" Mode="" Description="Zet op true als je de app uitsluitend via https opent." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
 </Container>

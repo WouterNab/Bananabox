@@ -37,6 +37,20 @@ psql -U postgres -c "CREATE DATABASE bananabox OWNER bananabox;"
 
 Zet in het Docker-scherm **autostart** aan, met de database boven Bananabox.
 
+## Automatische cover art (optioneel)
+
+1. Maak een Twitch-account en zet tweestapsverificatie aan.
+2. Registreer op https://dev.twitch.tv/console een applicatie
+   (redirect-URL `http://localhost`, type *Confidential*).
+3. Vul de **Client ID** en **Client Secret** in bij de Bananabox-container.
+   Had je Bananabox al geïnstalleerd: klik op de container → **Edit** →
+   **Add another Path, Port, Variable, Label or Device**, kies *Variable* en voeg
+   toe met als *Key* `IGDB_CLIENT_ID` en daarna `IGDB_CLIENT_SECRET`.
+4. In de app: **☰ → Ontbrekende covers ophalen**.
+
+Alleen exacte titels op een bekend platform worden automatisch gekoppeld. De rest
+kies je per game met **Zoek cover**. Eigen foto's worden niet overschreven.
+
 ## Bijwerken
 
 Staat er bij Bananabox **update ready** (of na **Check for Updates**), klik dan op

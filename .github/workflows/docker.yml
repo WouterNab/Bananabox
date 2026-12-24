@@ -37,6 +37,7 @@ jobs:
             bananabox:test
           for i in $(seq 30); do curl -fs http://127.0.0.1:8000/login >/dev/null && break; sleep 2; done
           docker exec -i app python - < tests/smoke.py
+          docker exec -i app python - < tests/test_igdb.py
           docker restart app
           for i in $(seq 30); do curl -fs http://127.0.0.1:8000/login >/dev/null && break; sleep 2; done
           curl -fsS http://127.0.0.1:8000/login >/dev/null

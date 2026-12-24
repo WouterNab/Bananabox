@@ -80,3 +80,10 @@ nav button[aria-current]{color:var(--text);border-color:var(--line);background:v
 .duprow{display:flex;justify-content:space-between;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 4px;text-align:left;font-size:14px}
 .duprow .sub{text-align:right;flex:none;max-width:45%}
 @media(max-width:600px){.tiles{grid-template-columns:1fr 1fr}}
+#settings a{color:var(--accent)}
+#settings section .note{margin:8px 0}
+.searchrow{display:flex;gap:8px;margin-bottom:8px}.searchrow input{flex:1}
+#coverresults{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:8px}
+#coverresults .note{grid-column:1/-1}
+.choice{padding:4px;font-size:12px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.choice img{width:90px;max-width:100%;border-radius:4px}

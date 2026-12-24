@@ -165,6 +165,9 @@ function openEditor(g) {
     form.platform.value = $("[data-filter=platform]").value;
   }
   showCover();
+  $("#coverresults").replaceChildren();
+  $("#coverq").value = g ? g.title : "";
+  $("#coversearch").hidden = !igdbReady;
   editor.showModal();
   editor.scrollTop = 0;
 }
@@ -290,6 +293,54 @@ function renderDash() {
 $("#tab-dash").onclick = () => showTab(true);
 $("#tab-collection").onclick = () => showTab(false);
 
+/* ---------- cover art via IGDB ---------- */
+let igdbReady = false, coverTimer = null, coverRunning = false;
+async function coverStatus() {
+  clearTimeout(coverTimer);
+  const s = await api("/api/covers/status");
+  igdbReady = s.configured;
+  $("#fetchcovers").hidden = !s.configured || s.running;
+  $("#stopcovers").hidden = !s.running;
+  const missing = games.filter(g => !g.cover).length;
+  $("#coverstatus").textContent = !s.configured
+    ? "Automatisch ophalen staat uit: vul IGDB_CLIENT_ID en IGDB_CLIENT_SECRET in bij de container."
+    : s.running ? `Bezig: ${s.done} van ${s.total} bekeken, ${s.found} covers gevonden. Je kunt dit venster sluiten.`
+    : s.error ? s.error
+    : s.done ? `Klaar: ${s.found} covers gevonden. Nog zonder cover: ${missing}. Die kies je via de game zelf.`
+    : `Nog zonder cover: ${missing}.`;
+  if (s.running) coverTimer = setTimeout(run(coverStatus), 3000);
+  if (coverRunning && !s.running) await load();
+  coverRunning = s.running;
+}
+$("#fetchcovers").onclick = run(async () => { await api("/api/covers/fetch", "POST"); coverRunning = true; await coverStatus(); });
+$("#stopcovers").onclick = run(async () => { await api("/api/covers/stop", "POST"); await coverStatus(); });
+
+async function findCover() {
+  const game = current, box = $("#coverresults");
+  box.replaceChildren(el("p", "note", "Zoeken…"));
+  let results;
+  try { results = await api(`/api/games/${game.id}/cover/search?q=${encodeURIComponent($("#coverq").value)}`); }
+  catch (e) { box.replaceChildren(el("p", "note", e.message)); return; }
+  if (current !== game) return;
+  box.replaceChildren(...results.map(r => {
+    const b = el("button", "choice"), img = el("img");
+    b.type = "button";
+    img.src = `https://images.igdb.com/igdb/image/upload/t_cover_small/${r.image}.jpg`;
+    img.alt = "";
+    b.append(img, el("span", null, r.name + (r.year ? ` (${r.year})` : "")));
+    b.onclick = run(async () => {
+      await api(`/api/games/${game.id}/cover/igdb`, "POST", {image: r.image});
+      game.cover = Date.now();
+      box.replaceChildren();
+      showCover(); render(); toast("Cover opgeslagen");
+    });
+    return b;
+  }));
+  if (!results.length) box.append(el("p", "note", "Niets gevonden. Probeer een andere zoekterm."));
+}
+$("#coverfind").onclick = run(findCover);
+$("#coverq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(findCover)(); } };
+
 /* ---------- beheer ---------- */
 async function loadUsers() {
   if (document.body.dataset.admin !== "1") return;
@@ -308,7 +359,7 @@ async function loadUsers() {
     return li;
   }));
 }
-$("#menu").onclick = run(async () => { $("#settings").showModal(); await loadUsers(); });
+$("#menu").onclick = run(async () => { $("#settings").showModal(); await coverStatus(); await loadUsers(); });
 $("#showcovers").onchange = run(async e => {
   const box = e.target;
   try { await api("/api/preferences", "PUT", {covers: box.checked}); }
@@ -352,4 +403,4 @@ $("#view").onclick = () => {
   try { localStorage.setItem("view", listView ? "list" : "grid"); } catch {}
   render();
 };
-run(load)();
+run(async () => { await load(); await coverStatus(); })();

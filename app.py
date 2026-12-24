@@ -9,8 +9,10 @@ from flask import (Flask, Response, abort, g, jsonify, redirect,
                    render_template, request, send_file, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import coverjob
 import db
 import excel
+import igdb
 
 FIELDS = [f for _, f in excel.COLUMNS]
 MIN_PASSWORD = 8
@@ -63,7 +65,8 @@ def create_app():
     @app.after_request
     def headers(response):
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'")
+            "default-src 'self'; img-src 'self' blob: data: https://images.igdb.com; "
+            "frame-ancestors 'none'")
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
         if request.path.startswith("/api/") and "/cover" not in request.path:
@@ -253,6 +256,61 @@ def create_app():
         with db.connect() as con:
             own_game(con, game_id)
             con.execute("DELETE FROM covers WHERE game_id=%s", (game_id,))
+        return jsonify(ok=True)
+
+    # ---------- cover art via IGDB ----------
+    def require_igdb():
+        if not igdb.configured():
+            abort(400, "Stel eerst IGDB_CLIENT_ID en IGDB_CLIENT_SECRET in bij de container.")
+
+    @app.get("/api/covers/status")
+    @login_required
+    def cover_status():
+        return jsonify(coverjob.status(g.user["id"]))
+
+    @app.post("/api/covers/fetch")
+    @login_required
+    def cover_fetch():
+        require_igdb()
+        coverjob.start(g.user["id"])
+        return jsonify(coverjob.status(g.user["id"]))
+
+    @app.post("/api/covers/stop")
+    @login_required
+    def cover_stop():
+        coverjob.stop(g.user["id"])
+        return jsonify(ok=True)
+
+    @app.get("/api/games/<int:game_id>/cover/search")
+    @login_required
+    def cover_search(game_id):
+        require_igdb()
+        with db.connect() as con:
+            own_game(con, game_id)
+            game = con.execute("SELECT title, platform FROM games WHERE id=%s",
+                               (game_id,)).fetchone()
+        term = request.args.get("q", "").strip()[:200] or game["title"]
+        try:
+            # Zonder resultaat op dit platform: zoek op alle platforms.
+            results = igdb.search(term, game["platform"]) or igdb.search(term)
+        except igdb.IgdbError as error:
+            abort(400, str(error))
+        return jsonify([{k: r[k] for k in ("name", "year", "image")} for r in results])
+
+    @app.post("/api/games/<int:game_id>/cover/igdb")
+    @login_required
+    def cover_choose(game_id):
+        require_igdb()
+        data = request.get_json(silent=True) or {}
+        with db.connect() as con:
+            own_game(con, game_id)
+        try:
+            image = igdb.download(str(data.get("image") or ""))
+        except igdb.IgdbError as error:
+            abort(400, str(error))
+        with db.connect() as con:
+            own_game(con, game_id)
+            coverjob.save(con, game_id, image, overwrite=True)
         return jsonify(ok=True)
 
     # ---------- import en export ----------

@@ -61,6 +61,10 @@
       <fieldset class="full" id="coverbox"><legend>Hoesfoto</legend>
         <img id="coverimg" alt="Hoes" hidden>
         <input id="coverfile" type="file" accept="image/*">
+        <div id="coversearch" hidden>
+          <div class="searchrow"><input id="coverq" type="search" aria-label="Zoekterm voor cover"><button type="button" id="coverfind">Zoek cover</button></div>
+          <div id="coverresults"></div>
+        </div>
         <button type="button" id="coverdel" class="danger" hidden>Foto verwijderen</button>
       </fieldset>
     </div>
@@ -76,6 +80,10 @@
   <div class="head"><h2>{{ user.username }}</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
   <section><h3>Weergave</h3>
     <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> Cover art tonen</label>
+    <p class="note" id="coverstatus">Laden…</p>
+    <button type="button" id="fetchcovers" hidden>Ontbrekende covers ophalen</button>
+    <button type="button" id="stopcovers" hidden>Stoppen</button>
+    <p class="note">Covers komen van <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>.</p>
   </section>
   <section><h3>Importeren uit Excel</h3>
     <form id="importform">
