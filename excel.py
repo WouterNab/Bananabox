@@ -1,0 +1,133 @@
+"""Import en export in dezelfde indeling als het oorspronkelijke Excelbestand."""
+import datetime as dt
+import io
+
+import openpyxl
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.worksheet.table import Table, TableStyleInfo
+
+COLUMNS = [  # (Excel-kop, databaseveld)
+    ("Platform", "platform"), ("Title", "title"), ("Edition", "edition"),
+    ("Series", "series"), ("Genre", "genre"), ("Completion", "completion"),
+    ("Date added", "date_added"), ("Date completed", "date_completed"),
+    ("Players", "players"), ("Remarks", "remarks"), ("Game", "cond_game"),
+    ("Case", "cond_case"), ("Instructions", "cond_manual"),
+    ("Language", "language"), ("Region", "region"), ("Location", "location"),
+]
+FEATURES = ["Move", "Kinect", "VR", "Camera", "3D", "PRO", "Handheld",
+            "Instrument", "Plus", "Gun"]
+TEXT_FIELDS = ["platform", "title", "edition", "series", "genre", "completion",
+               "remarks", "cond_game", "cond_case", "cond_manual", "language",
+               "region", "location"]
+# Alleen duidelijke schrijfvarianten worden gelijkgetrokken.
+ALIASES = {
+    "genre": {"vn": "Visual novel", "visual novel": "Visual novel", "rhytm": "Rhythm"},
+    **{f: {"very good": "Very good"} for f in ("cond_game", "cond_case", "cond_manual")},
+}
+
+
+def clean_text(field, value):
+    if value is None:
+        return None
+    text = str(value).strip()[:2000]
+    if not text:
+        return None
+    return ALIASES.get(field, {}).get(text.lower(), text)
+
+
+def clean_date(value):
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    text = str(value or "").strip()
+    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d.%m.%Y"):
+        try:
+            return dt.datetime.strptime(text, fmt).date()
+        except ValueError:
+            pass
+    return None
+
+
+def clean_players(value):
+    try:
+        n = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if 0 < n < 1000 else None
+
+
+def read_workbook(stream):
+    """Geeft (games, waarschuwingen). Zoekt zelf de kopregel op."""
+    wb = openpyxl.load_workbook(stream, read_only=True, data_only=True)
+    for ws in wb.worksheets:
+        rows = ws.iter_rows(values_only=True)
+        for number, row in enumerate(rows, start=1):
+            head = [str(c or "").strip().lower() for c in row]
+            if "title" in head and "platform" in head:
+                return _read_rows(rows, head, number)
+            if number >= 10:
+                break
+    raise ValueError("Geen kopregel met 'Platform' en 'Title' gevonden.")
+
+
+def _read_rows(rows, head, header_row):
+    index = {name: i for i, name in enumerate(head) if name}
+    games, warnings = [], []
+    for number, row in enumerate(rows, start=header_row + 1):
+        def get(name):
+            i = index.get(name.lower())
+            return row[i] if i is not None and i < len(row) else None
+
+        game = {}
+        for label, field in COLUMNS:
+            raw = get(label)
+            if field.startswith("date_"):
+                game[field] = clean_date(raw)
+                if raw not in (None, "") and game[field] is None:
+                    warnings.append(f"Rij {number}: datum '{raw}' niet herkend")
+            elif field == "players":
+                game[field] = clean_players(raw)
+            else:
+                game[field] = clean_text(field, raw)
+        if not game["title"] or not game["platform"]:
+            if game["title"] or game["platform"]:
+                warnings.append(f"Rij {number}: overgeslagen, titel of platform ontbreekt")
+            continue
+        game["features"] = [f for f in FEATURES
+                            if str(get(f) or "").strip().lower() in ("yes", "ja")]
+        games.append(game)
+    return games, warnings
+
+
+def write_workbook(games):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "DB Software"
+    headers = ["Id"] + [c[0] for c in COLUMNS] + FEATURES
+    ws.append(headers)
+    for n, game in enumerate(games, start=1):
+        ws.append([n] + [game[f] for _, f in COLUMNS]
+                  + ["Yes" if f in game["features"] else "No" for f in FEATURES])
+        for cell in ws[n + 1]:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"  # nooit als formule uitvoeren
+            elif isinstance(cell.value, dt.date):
+                cell.number_format = "dd-mm-yyyy"
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="1F2937")
+        cell.alignment = Alignment(vertical="center")
+    for i in range(1, len(headers) + 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = 14
+    ws.column_dimensions["C"].width = 48
+    ws.freeze_panes = "D2"
+    if games:
+        table = Table(displayName="Games",
+                      ref=f"A1:{openpyxl.utils.get_column_letter(len(headers))}{len(games) + 1}")
+        table.tableStyleInfo = TableStyleInfo(name="TableStyleLight1", showRowStripes=True)
+        ws.add_table(table)
+    out = io.BytesIO()
+    wb.save(out)
+    out.seek(0)
+    return out

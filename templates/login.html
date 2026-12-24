@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bananabox - inloggen</title><link rel="stylesheet" href="/static/style.css">
+<link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg"></head>
+<body class="login">
+<form method="post" class="panel">
+  <img src="/static/icon.svg" alt="" width="56" height="56">
+  <h1>Bananabox</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Gebruikersnaam<input name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
+  <label>Wachtwoord<input name="password" type="password" autocomplete="current-password" required></label>
+  <button class="primary">Inloggen</button>
+</form>
+</body></html>

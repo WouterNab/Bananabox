@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="csrf" content="{{ csrf }}"><meta name="theme-color" content="#14161f">
+<title>Bananabox</title><link rel="stylesheet" href="/static/style.css">
+<link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
+<script src="/static/app.js" defer></script></head>
+<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}">
+<header>
+  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-dash">Dashboard</button></nav>
+  <div class="bar">
+    <strong class="brand">Bananabox</strong>
+    <input id="q" type="search" placeholder="Zoek titel, serie, editie…" autocomplete="off" aria-label="Zoeken">
+    <button id="add" class="primary" aria-label="Game toevoegen">+<span class="wide"> Game</span></button>
+    <button id="menu" aria-label="Beheer en account">☰</button>
+  </div>
+  <div class="filters">
+    <select data-filter="platform" aria-label="Platform"></select>
+    <select data-filter="completion" aria-label="Status"></select>
+    <select data-filter="location" aria-label="Locatie"></select>
+    <select data-filter="series" aria-label="Serie"></select>
+    <select data-filter="genre" aria-label="Genre"></select>
+    <select data-filter="features" aria-label="Kenmerk"></select>
+    <select id="sort" aria-label="Sorteren">
+      <option value="title">Titel A-Z</option><option value="platform">Platform</option>
+      <option value="series">Serie</option><option value="new">Laatst toegevoegd</option>
+    </select>
+    <button id="view">Lijst</button>
+    <button id="reset" hidden>Wis filters</button>
+  </div>
+</header>
+<main>
+  <p id="count" aria-live="polite">Laden…</p>
+  <div id="games" class="grid"></div>
+  <div id="more"></div>
+</main>
+
+<main id="dash" hidden></main>
+
+<dialog id="editor">
+  <form id="gameform">
+    <div class="head"><h2 id="formtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <div class="fields">
+      <label class="full">Titel<input name="title" required></label>
+      <label>Platform<input name="platform" list="l-platform" required></label>
+      <label>Editie<input name="edition" list="l-edition"></label>
+      <label>Serie<input name="series" list="l-series"></label>
+      <label>Genre<input name="genre" list="l-genre"></label>
+      <label>Status<select name="completion"></select></label>
+      <label>Locatie<input name="location" list="l-location"></label>
+      <label>Spelers<input name="players" type="number" min="1" max="999"></label>
+      <label>Taal<input name="language" list="l-language"></label>
+      <label>Regio<input name="region" list="l-region"></label>
+      <label>Toegevoegd<input name="date_added" type="date"></label>
+      <label>Uitgespeeld<input name="date_completed" type="date"></label>
+      <label>Staat game<input name="cond_game" list="l-cond"></label>
+      <label>Staat doosje<input name="cond_case" list="l-cond"></label>
+      <label>Staat boekje<input name="cond_manual" list="l-cond"></label>
+      <label class="full">Opmerkingen<textarea name="remarks" rows="2"></textarea></label>
+      <fieldset class="full"><legend>Kenmerken</legend><div id="checks"></div></fieldset>
+      <fieldset class="full" id="coverbox"><legend>Hoesfoto</legend>
+        <img id="coverimg" alt="Hoes" hidden>
+        <input id="coverfile" type="file" accept="image/*">
+        <button type="button" id="coverdel" class="danger" hidden>Foto verwijderen</button>
+      </fieldset>
+    </div>
+    <div class="actions">
+      <button type="button" id="delete" class="danger">Verwijderen</button><span></span>
+      <button type="button" data-close>Annuleren</button><button class="primary">Opslaan</button>
+    </div>
+  </form>
+  <div id="lists"></div>
+</dialog>
+
+<dialog id="settings">
+  <div class="head"><h2>{{ user.username }}</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <section><h3>Importeren uit Excel</h3>
+    <form id="importform">
+      <input type="file" name="file" accept=".xlsx" required>
+      <label class="check"><input type="checkbox" name="replace" value="1"> Eerst mijn hele collectie wissen (inclusief hoesfoto's)</label>
+      <button class="primary">Importeren</button>
+    </form>
+  </section>
+  <section><h3>Exporteren</h3><a class="button" href="/api/export">Download als Excel</a></section>
+  <section><h3>Wachtwoord wijzigen</h3>
+    <form id="passwordform">
+      <input type="password" name="current" placeholder="Huidig wachtwoord" autocomplete="current-password" required>
+      <input type="password" name="password" placeholder="Nieuw wachtwoord (min. 8)" autocomplete="new-password" minlength="8" required>
+      <button>Wijzigen</button>
+    </form>
+  </section>
+  {% if user.is_admin %}
+  <section><h3>Gebruikers</h3><ul id="users"></ul>
+    <form id="userform">
+      <input name="username" placeholder="Gebruikersnaam" autocapitalize="none" autocomplete="off" required>
+      <input type="password" name="password" placeholder="Wachtwoord (min. 8)" autocomplete="new-password" minlength="8" required>
+      <button>Gebruiker toevoegen</button>
+    </form>
+  </section>
+  {% endif %}
+  <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Uitloggen</button></form>
+</dialog>
+<div id="toast" role="status" popover="manual"></div>
+</body></html>

@@ -1,0 +1,327 @@
+import hmac
+import os
+import secrets
+import time
+from datetime import timedelta
+from functools import wraps
+
+from flask import (Flask, Response, abort, g, jsonify, redirect,
+                   render_template, request, send_file, session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import db
+import excel
+
+FIELDS = [f for _, f in excel.COLUMNS]
+MIN_PASSWORD = 8
+
+
+def create_app():
+    app = Flask(__name__)
+    db.wait_and_migrate()
+    with db.connect() as con:
+        con.execute("INSERT INTO settings VALUES ('secret', %s) ON CONFLICT DO NOTHING",
+                    (secrets.token_hex(32),))
+        app.secret_key = con.execute(
+            "SELECT value FROM settings WHERE key='secret'").fetchone()["value"]
+        if not con.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+            password = os.environ.get("ADMIN_PASSWORD", "")
+            if len(password) < MIN_PASSWORD:
+                raise RuntimeError("ADMIN_PASSWORD moet minimaal 8 tekens zijn.")
+            con.execute(
+                "INSERT INTO users (username, password_hash, is_admin) VALUES (%s,%s,TRUE)",
+                (os.environ.get("ADMIN_USER", "").strip() or "admin", generate_password_hash(password)))
+
+    app.config.update(
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "false").lower() == "true",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=60),
+        MAX_CONTENT_LENGTH=12 * 1024 * 1024,
+    )
+    failures = {}  # (ip, naam) -> tijdstippen; per proces (1 gunicorn-worker)
+
+    def csrf_token():
+        if "csrf" not in session:
+            session["csrf"] = secrets.token_hex(16)
+        return session["csrf"]
+
+    @app.before_request
+    def guard():
+        g.user = None
+        if session.get("uid"):
+            with db.connect() as con:
+                user = con.execute("SELECT * FROM users WHERE id=%s",
+                                   (session["uid"],)).fetchone()
+            if user and user["session_version"] == session.get("sv"):
+                g.user = user
+        if request.method in ("POST", "PUT", "DELETE"):
+            sent = request.headers.get("X-CSRF-Token") or request.form.get("csrf", "")
+            if not hmac.compare_digest(sent.encode(), session.get("csrf", "-").encode()):
+                abort(400, "Sessie verlopen, ververs de pagina.")
+
+    @app.after_request
+    def headers(response):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'")
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        if request.path.startswith("/api/") and "/cover" not in request.path:
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.errorhandler(400)
+    @app.errorhandler(403)
+    @app.errorhandler(404)
+    @app.errorhandler(413)
+    def errors(e):
+        return jsonify(error=e.description), e.code
+
+    def login_required(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if not g.user:
+                if request.path.startswith("/api/"):
+                    return jsonify(error="Niet ingelogd"), 401
+                return redirect(url_for("login"))
+            return view(*args, **kwargs)
+        return wrapped
+
+    def admin_required(view):
+        @wraps(view)
+        @login_required
+        def wrapped(*args, **kwargs):
+            if not g.user["is_admin"]:
+                abort(403)
+            return view(*args, **kwargs)
+        return wrapped
+
+    # ---------- pagina's ----------
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        error = None
+        if request.method == "POST":
+            name = request.form.get("username", "").strip()
+            key = (request.remote_addr, name.lower())
+            recent = [t for t in failures.get(key, []) if time.time() - t < 300]
+            if len(recent) >= 8:
+                error = "Te veel pogingen. Probeer het over 5 minuten opnieuw."
+            else:
+                with db.connect() as con:
+                    user = con.execute("SELECT * FROM users WHERE lower(username)=lower(%s)",
+                                       (name,)).fetchone()
+                if user and check_password_hash(user["password_hash"],
+                                                request.form.get("password", "")):
+                    failures.pop(key, None)
+                    session.clear()
+                    session.permanent = True
+                    session.update(uid=user["id"], sv=user["session_version"])
+                    return redirect(url_for("index"))
+                failures[key] = recent + [time.time()]
+                error = "Onjuiste gebruikersnaam of wachtwoord."
+        return render_template("login.html", error=error, csrf=csrf_token())
+
+    @app.post("/logout")
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
+
+    @app.get("/")
+    @login_required
+    def index():
+        return render_template("index.html", user=g.user, csrf=csrf_token(),
+                               features=excel.FEATURES)
+
+    # ---------- games (altijd beperkt tot de eigen collectie) ----------
+    def game_json(row):
+        for field in ("date_added", "date_completed"):
+            row[field] = row[field].isoformat() if row[field] else None
+        row["features"] = [f for f in row["features"].split(",") if f]
+        row.pop("owner_id", None)
+        return row
+
+    def read_payload():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            abort(400, "Ongeldige gegevens.")
+        game = {f: excel.clean_text(f, data.get(f)) for f in excel.TEXT_FIELDS}
+        game["players"] = excel.clean_players(data.get("players"))
+        game["date_added"] = excel.clean_date(data.get("date_added"))
+        game["date_completed"] = excel.clean_date(data.get("date_completed"))
+        if not game["title"] or not game["platform"]:
+            abort(400, "Titel en platform zijn verplicht.")
+        chosen = data.get("features") or []
+        game["features"] = ",".join(f for f in excel.FEATURES if f in chosen)
+        return game
+
+    def insert_game(con, game):
+        cols = FIELDS + ["features", "owner_id"]
+        return con.execute(
+            f"INSERT INTO games ({','.join(cols)}) VALUES ({','.join(['%s'] * len(cols))}) "
+            "RETURNING id",
+            [game[f] for f in FIELDS] + [game["features"], g.user["id"]]).fetchone()["id"]
+
+    def own_game(con, game_id):
+        if not con.execute("SELECT 1 FROM games WHERE id=%s AND owner_id=%s",
+                           (game_id, g.user["id"])).fetchone():
+            abort(404, "Game niet gevonden.")
+
+    @app.get("/api/games")
+    @login_required
+    def list_games():
+        with db.connect() as con:
+            rows = con.execute(
+                "SELECT games.*, covers.version AS cover FROM games "
+                "LEFT JOIN covers ON covers.game_id = games.id "
+                "WHERE owner_id=%s ORDER BY lower(title), platform, games.id",
+                (g.user["id"],)).fetchall()
+        return jsonify([game_json(r) for r in rows])
+
+    @app.post("/api/games")
+    @login_required
+    def add_game():
+        game = read_payload()
+        with db.connect() as con:
+            new_id = insert_game(con, game)
+        return jsonify(id=new_id), 201
+
+    @app.put("/api/games/<int:game_id>")
+    @login_required
+    def update_game(game_id):
+        game = read_payload()
+        cols = FIELDS + ["features"]
+        with db.connect() as con:
+            own_game(con, game_id)
+            con.execute(f"UPDATE games SET {','.join(c + '=%s' for c in cols)} WHERE id=%s",
+                        [game[c] for c in cols] + [game_id])
+        return jsonify(id=game_id)
+
+    @app.delete("/api/games/<int:game_id>")
+    @login_required
+    def delete_game(game_id):
+        with db.connect() as con:
+            own_game(con, game_id)
+            con.execute("DELETE FROM games WHERE id=%s", (game_id,))
+        return jsonify(ok=True)
+
+    # ---------- hoesfoto's ----------
+    @app.get("/api/games/<int:game_id>/cover")
+    @login_required
+    def get_cover(game_id):
+        with db.connect() as con:
+            own_game(con, game_id)
+            row = con.execute("SELECT image FROM covers WHERE game_id=%s", (game_id,)).fetchone()
+        if not row:
+            abort(404, "Geen hoes.")
+        response = Response(bytes(row["image"]), mimetype="image/jpeg")
+        response.headers["Cache-Control"] = "private, max-age=31536000"
+        return response
+
+    @app.put("/api/games/<int:game_id>/cover")
+    @login_required
+    def put_cover(game_id):
+        image = request.get_data()
+        if not image.startswith(b"\xff\xd8\xff") or len(image) > 1_500_000:
+            abort(400, "Alleen een JPEG tot 1,5 MB.")
+        with db.connect() as con:
+            own_game(con, game_id)
+            con.execute(
+                "INSERT INTO covers VALUES (%s,%s,%s) ON CONFLICT (game_id) "
+                "DO UPDATE SET image=EXCLUDED.image, version=EXCLUDED.version",
+                (game_id, image, int(time.time() * 1000)))
+        return jsonify(ok=True)
+
+    @app.delete("/api/games/<int:game_id>/cover")
+    @login_required
+    def delete_cover(game_id):
+        with db.connect() as con:
+            own_game(con, game_id)
+            con.execute("DELETE FROM covers WHERE game_id=%s", (game_id,))
+        return jsonify(ok=True)
+
+    # ---------- import en export ----------
+    @app.post("/api/import")
+    @login_required
+    def import_excel():
+        upload = request.files.get("file")
+        if not upload:
+            abort(400, "Kies eerst een bestand.")
+        try:
+            games, warnings = excel.read_workbook(upload.stream)
+        except Exception as exc:  # kapot of verkeerd bestand
+            message = str(exc) if isinstance(exc, ValueError) else "Dit is geen geldig .xlsx-bestand."
+            abort(400, message)
+        if not games:
+            abort(400, "Geen games gevonden in het bestand.")
+        replace = request.form.get("replace") == "1"
+        with db.connect() as con:  # één transactie: alles of niets
+            if replace:
+                con.execute("DELETE FROM games WHERE owner_id=%s", (g.user["id"],))
+            for game in games:
+                insert_game(con, {**game, "features": ",".join(game["features"])})
+        return jsonify(imported=len(games), warnings=warnings[:20])
+
+    @app.get("/api/export")
+    @login_required
+    def export_excel():
+        with db.connect() as con:
+            rows = con.execute("SELECT * FROM games WHERE owner_id=%s "
+                               "ORDER BY lower(title), platform, id", (g.user["id"],)).fetchall()
+        for row in rows:
+            row["features"] = row["features"].split(",")
+        return send_file(excel.write_workbook(rows), as_attachment=True,
+                         download_name="Game_Database.xlsx",
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    # ---------- accounts ----------
+    def new_password(data, key="password"):
+        password = str(data.get(key) or "")
+        if len(password) < MIN_PASSWORD:
+            abort(400, "Het wachtwoord moet minimaal 8 tekens zijn.")
+        return password
+
+    @app.put("/api/password")
+    @login_required
+    def change_password():
+        data = request.get_json(silent=True) or {}
+        if not check_password_hash(g.user["password_hash"], str(data.get("current") or "")):
+            abort(400, "Huidig wachtwoord klopt niet.")
+        hashed = generate_password_hash(new_password(data))
+        with db.connect() as con:
+            con.execute("UPDATE users SET password_hash=%s, session_version=session_version+1 "
+                        "WHERE id=%s", (hashed, g.user["id"]))
+        session["sv"] = g.user["session_version"] + 1
+        return jsonify(ok=True)
+
+    @app.get("/api/users")
+    @admin_required
+    def list_users():
+        with db.connect() as con:
+            return jsonify(con.execute(
+                "SELECT id, username, is_admin FROM users ORDER BY lower(username)").fetchall())
+
+    @app.post("/api/users")
+    @admin_required
+    def add_user():
+        data = request.get_json(silent=True) or {}
+        name = str(data.get("username") or "").strip()[:50]
+        if not name:
+            abort(400, "Vul een gebruikersnaam in.")
+        hashed = generate_password_hash(new_password(data))
+        with db.connect() as con:
+            row = con.execute("INSERT INTO users (username, password_hash) VALUES (%s,%s) "
+                              "ON CONFLICT DO NOTHING RETURNING id", (name, hashed)).fetchone()
+        if not row:
+            abort(400, "Deze gebruikersnaam bestaat al.")
+        return jsonify(row), 201
+
+    @app.delete("/api/users/<int:user_id>")
+    @admin_required
+    def delete_user(user_id):
+        if user_id == g.user["id"]:
+            abort(400, "Je kunt jezelf niet verwijderen.")
+        with db.connect() as con:
+            con.execute("DELETE FROM users WHERE id=%s", (user_id,))
+        return jsonify(ok=True)
+
+    return app

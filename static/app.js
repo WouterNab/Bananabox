@@ -1,0 +1,341 @@
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const csrf = $('meta[name=csrf]').content;
+const FEATURES = document.body.dataset.features.split(",");
+const STATUS = {"Not started": "Niet begonnen", "Started": "Begonnen", "Main story": "Verhaal uit",
+  "Story and DLC": "Verhaal + DLC", "Completed 100%": "100% voltooid", "Unending": "Eindeloos"};
+const LABELS = {platform: "Alle platforms", completion: "Elke status", location: "Alle locaties",
+  series: "Alle series", genre: "Alle genres", features: "Alle kenmerken"};
+const PAGE = 120;
+let games = [], shown = [], limit = PAGE, current = null, listView = false, pick = null;
+try { listView = localStorage.getItem("view") === "list"; } catch {}
+
+const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/['’.:\-_!,]/g, "");
+const cmp = new Intl.Collator("nl", {numeric: true, sensitivity: "base"}).compare;
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function toast(message) {
+  const t = $("#toast");
+  t.textContent = message;
+  if (t.matches(":popover-open")) t.hidePopover();
+  t.showPopover();  // blijft ook boven een open venster zichtbaar
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.hidePopover(), 4000);
+}
+async function api(url, method = "GET", body) {
+  const opts = {method, headers: {"X-CSRF-Token": csrf}};
+  if (body instanceof FormData || body instanceof Blob) opts.body = body;
+  else if (body) { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(url, opts);
+  if (r.status === 401) { location.href = "/login"; throw new Error("Niet ingelogd"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Er ging iets mis (" + r.status + ")");
+  return data;
+}
+const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+
+function values(field) {
+  const all = games.flatMap(g => field === "features" ? g.features : (g[field] ? [g[field]] : []));
+  return [...new Set(all)].sort(cmp);
+}
+function fillFilters() {
+  for (const select of $$("[data-filter]")) {
+    const field = select.dataset.filter, old = select.value;
+    const counts = {};
+    games.forEach(g => [].concat(g[field] || []).forEach(v => counts[v] = (counts[v] || 0) + 1));
+    select.replaceChildren(new Option(LABELS[field], ""),
+      ...values(field).map(v => new Option(`${STATUS[v] || v} (${counts[v]})`, v)));
+    select.value = old in counts ? old : "";
+  }
+}
+function apply() {
+  const words = norm($("#q").value).split(/\s+/).filter(Boolean);
+  const active = $$("[data-filter]").filter(s => s.value).map(s => [s.dataset.filter, s.value]);
+  shown = games.filter(g => (!pick || pick.has(g.id)) && words.every(w => g.hay.includes(w)) &&
+    active.every(([f, v]) => f === "features" ? g.features.includes(v) : g[f] === v));
+  const sort = $("#sort").value;
+  if (sort === "new") shown.sort((a, b) => cmp(b.date_added || "", a.date_added || "") || b.id - a.id);
+  else shown.sort((a, b) => cmp(a[sort] || "\uffff", b[sort] || "\uffff") || cmp(a.title, b.title));
+  $("#reset").hidden = !active.length && !words.length && !pick;
+  $("#count").textContent = shown.length === games.length
+    ? `${games.length} games` : `${shown.length} van ${games.length} games`;
+  limit = PAGE;
+  render();
+}
+function hue(text) {
+  const p = text.toUpperCase();
+  if (/^PS/.test(p)) return 222;
+  if (/XBOX/.test(p)) return 120;
+  if (/SWITCH/.test(p)) return 355;
+  if (/SEGA/.test(p)) return 195;
+  if (/WII|GAMECUBE|NES|N64|^GB|DS/.test(p)) return 280;
+  return 32;
+}
+function card(g) {
+  const b = el("button", "card");
+  b.type = "button";
+  const art = el("span", "art h" + hue(g.platform));
+  if (g.cover) {
+    const img = el("img");
+    img.src = `/api/games/${g.id}/cover?v=${g.cover}`;
+    img.loading = "lazy"; img.alt = "";
+    art.append(img);
+  } else art.append(el("span", "arttitle", g.title));
+  art.append(el("span", "badge", g.platform));
+  const info = el("span", "info");
+  info.append(el("span", "title", g.title));
+  info.append(el("span", "sub", [listView ? g.platform : null, g.edition, g.location].filter(Boolean).join(" · ")));
+  if (g.completion) info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
+  b.append(art, info);
+  b.onclick = () => openEditor(g);
+  return b;
+}
+function render() {
+  const box = $("#games");
+  box.className = listView ? "list" : "grid";
+  $("#view").textContent = listView ? "Tegels" : "Lijst";
+  box.replaceChildren(...shown.slice(0, limit).map(card));
+  if (!shown.length) box.append(el("p", "empty", games.length ? "Geen games gevonden."
+    : "Nog geen games. Open ☰ om je Excelbestand te importeren, of voeg een game toe met +."));
+}
+new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting && limit < shown.length) {
+    $("#games").append(...shown.slice(limit, limit + PAGE).map(card));
+    limit += PAGE;
+  }
+}, {rootMargin: "600px"}).observe($("#more"));
+
+async function load() {
+  games = await api("/api/games");
+  games.forEach(g => g.hay = norm([g.title, g.series, g.edition, g.platform, g.genre, g.remarks].join(" ")));
+  fillFilters();
+  apply();
+  if (!$("#dash").hidden) renderDash();
+}
+
+/* ---------- bewerken ---------- */
+const editor = $("#editor"), form = $("#gameform");
+FEATURES.forEach(f => {
+  const label = el("label", "check"), box = el("input");
+  box.type = "checkbox"; box.name = "features"; box.value = f;
+  label.append(box, " " + f);
+  $("#checks").append(label);
+});
+function showCover() {
+  const img = $("#coverimg");
+  img.hidden = $("#coverdel").hidden = !current?.cover;
+  if (current?.cover) img.src = `/api/games/${current.id}/cover?v=${current.cover}`;
+}
+function openEditor(g) {
+  current = g;
+  form.reset();
+  $("#formtitle").textContent = g ? "Game bewerken" : "Game toevoegen";
+  $("#delete").hidden = $("#coverbox").hidden = !g;
+  const lists = ["platform", "edition", "series", "genre", "location", "language", "region"]
+    .map(f => [f, values(f)]);
+  lists.push(["cond", ["Like new", "Very good", "Good", "Acceptable", "Unacceptable", "Missing", "Not available"]]);
+  $("#lists").replaceChildren(...lists.map(([id, vals]) => {
+    const list = el("datalist");
+    list.id = "l-" + id;
+    list.append(...vals.map(v => new Option("", v)));
+    return list;
+  }));
+  const statuses = [...new Set([...Object.keys(STATUS), ...values("completion")])];
+  form.completion.replaceChildren(new Option("-", ""), ...statuses.map(v => new Option(STATUS[v] || v, v)));
+  if (g) {
+    for (const input of form.elements)
+      if (input.name && input.type !== "checkbox") input.value = g[input.name] ?? "";
+    $$("[name=features]", form).forEach(c => c.checked = g.features.includes(c.value));
+  } else {
+    form.completion.value = "Not started";
+    form.date_added.value = new Date().toLocaleDateString("sv");
+    form.platform.value = $("[data-filter=platform]").value;
+  }
+  showCover();
+  editor.showModal();
+  editor.scrollTop = 0;
+}
+form.onsubmit = run(async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  data.features = $$("[name=features]:checked", form).map(c => c.value);
+  await api(current ? "/api/games/" + current.id : "/api/games", current ? "PUT" : "POST", data);
+  editor.close();
+  await load();
+  toast("Opgeslagen");
+});
+$("#delete").onclick = run(async () => {
+  if (!confirm(`"${current.title}" (${current.platform}) verwijderen?`)) return;
+  await api("/api/games/" + current.id, "DELETE");
+  editor.close();
+  await load();
+});
+$("#coverfile").onchange = run(async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Dit beeldformaat wordt niet ondersteund."); });
+  const scale = Math.min(1, 700 / Math.max(bitmap.width, bitmap.height));
+  const canvas = el("canvas");
+  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+  await api(`/api/games/${current.id}/cover`, "PUT", blob);
+  current.cover = Date.now();
+  showCover(); render(); toast("Foto opgeslagen");
+});
+$("#coverdel").onclick = run(async () => {
+  await api(`/api/games/${current.id}/cover`, "DELETE");
+  current.cover = null;
+  showCover(); render();
+});
+
+/* ---------- dashboard ---------- */
+function showTab(dash) {
+  $("#dash").hidden = !dash;
+  $$("#q, .filters, main:not(#dash)").forEach(n => n.hidden = dash);
+  $("#tab-dash").toggleAttribute("aria-current", dash);
+  $("#tab-collection").toggleAttribute("aria-current", !dash);
+  if (dash) renderDash();
+  scrollTo(0, 0);
+}
+// Ga naar de collectie met precies deze selectie.
+function drill(filter, value, ids) {
+  $("#reset").onclick();
+  pick = ids ? new Set(ids) : null;
+  if (filter) $(`[data-filter=${filter}]`).value = value;
+  showTab(false);
+  apply();
+}
+function panel(title, note) {
+  const p = el("section", "panel-card");
+  p.append(el("h3", null, title));
+  if (note) p.append(el("p", "note", note));
+  return p;
+}
+function bars(title, field, max, note) {
+  const counts = new Map(), missing = games.filter(g => !g[field]).length;
+  games.forEach(g => g[field] && counts.set(g[field], (counts.get(g[field]) || 0) + 1));
+  const rows = [...counts].sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])).slice(0, max || Infinity);
+  const p = panel(title, [note, missing ? `${missing} games zonder waarde niet meegeteld.` : ""].filter(Boolean).join(" "));
+  const top = rows.length ? rows[0][1] : 1;
+  for (const [value, n] of rows) {
+    const row = el("button", "barrow"), track = el("span", "track"), fill = el("span", "fill");
+    fill.style.width = (n / top * 100) + "%";
+    track.append(fill);
+    row.title = `${STATUS[value] || value}: ${n} van ${games.length} games (${Math.round(n / games.length * 100)}%)`;
+    row.append(el("span", "name", STATUS[value] || value), track, el("span", "num", n));
+    row.onclick = () => drill(field in LABELS ? field : null, value,
+      field in LABELS ? null : games.filter(g => g[field] === value).map(g => g.id));
+    p.append(row);
+  }
+  if (!rows.length) p.append(el("p", "note", "Nog niets ingevuld."));
+  return p;
+}
+function groupBy(key) {
+  const map = new Map();
+  games.forEach(g => { const k = key(g); map.has(k) ? map.get(k).push(g) : map.set(k, [g]); });
+  return [...map.values()];
+}
+function dupList(title, note, groups, describe) {
+  const p = panel(`${title} (${groups.length})`, note), box = el("div", "dups");
+  groups.sort((a, b) => cmp(a[0].title, b[0].title));
+  for (const group of groups) {
+    const row = el("button", "duprow");
+    row.append(el("span", "name", group[0].title), el("span", "sub", describe(group)));
+    row.onclick = () => drill(null, null, group.map(g => g.id));
+    box.append(row);
+  }
+  if (!groups.length) box.append(el("p", "note", "Geen gevonden."));
+  p.append(box);
+  return p;
+}
+function renderDash() {
+  const titleKey = g => norm(g.title).trim();
+  const exact = groupBy(g => [titleKey(g), g.platform, norm(g.edition)].join("|")).filter(x => x.length > 1);
+  const multi = groupBy(titleKey).filter(x => new Set(x.map(g => g.platform)).size > 1);
+  const done = games.filter(g => ["Main story", "Story and DLC", "Completed 100%"].includes(g.completion)).length;
+  const tiles = el("div", "tiles");
+  for (const [label, value] of [["Games", games.length], ["Platforms", values("platform").length],
+      ["Uitgespeeld", games.length ? Math.round(done / games.length * 100) + "%" : "0%"],
+      ["Extra exemplaren", exact.reduce((n, x) => n + x.length - 1, 0)]]) {
+    const tile = el("div", "tile");
+    tile.append(el("span", "note", label), el("strong", null, value));
+    tiles.append(tile);
+  }
+  const grid = el("div", "panels");
+  grid.append(
+    bars("Games per platform", "platform"),
+    bars("Voortgang", "completion"),
+    bars("Locatie", "location"),
+    bars("Grootste series", "series", 10, "Top 10."),
+    bars("Staat van de game", "cond_game"),
+    dupList("Dubbel", "Zelfde titel, platform en editie.", exact, x => `${x[0].platform} · ${x.length}x`),
+    dupList("Op meerdere platforms", "Zelfde titel op verschillende platforms.", multi,
+      x => [...new Set(x.map(g => g.platform))].join(", ")));
+  $("#dash").replaceChildren(tiles, grid);
+}
+$("#tab-dash").onclick = () => showTab(true);
+$("#tab-collection").onclick = () => showTab(false);
+
+/* ---------- beheer ---------- */
+async function loadUsers() {
+  if (document.body.dataset.admin !== "1") return;
+  const users = await api("/api/users");
+  $("#users").replaceChildren(...users.map(u => {
+    const li = el("li", null, u.username + (u.is_admin ? " (beheerder)" : " "));
+    if (!u.is_admin) {
+      const b = el("button", "danger", "Verwijder");
+      b.onclick = run(async () => {
+        if (!confirm(`${u.username} en alle games van deze gebruiker verwijderen?`)) return;
+        await api("/api/users/" + u.id, "DELETE");
+        await loadUsers();
+      });
+      li.append(b);
+    }
+    return li;
+  }));
+}
+$("#menu").onclick = run(async () => { $("#settings").showModal(); await loadUsers(); });
+$("#importform").onsubmit = run(async e => {
+  e.preventDefault();
+  const f = e.target, data = new FormData(f);
+  if (f.replace.checked && !confirm("Weet je zeker dat je de huidige collectie wilt vervangen?")) return;
+  if (!f.replace.checked && games.length && !confirm("De games worden toegevoegd aan je collectie; dit kan dubbele regels geven. Doorgaan?")) return;
+  const button = $("button", f);
+  button.disabled = true;
+  try {
+    const r = await api("/api/import", "POST", data);
+    f.reset(); $("#settings").close();
+    await load();
+    toast(`${r.imported} games geïmporteerd` + (r.warnings.length ? `, ${r.warnings.length} waarschuwing(en)` : ""));
+    if (r.warnings.length) alert(r.warnings.join("\n"));
+  } finally { button.disabled = false; }
+});
+$("#passwordform").onsubmit = run(async e => {
+  e.preventDefault();
+  await api("/api/password", "PUT", Object.fromEntries(new FormData(e.target)));
+  e.target.reset(); toast("Wachtwoord gewijzigd");
+});
+if ($("#userform")) $("#userform").onsubmit = run(async e => {
+  e.preventDefault();
+  await api("/api/users", "POST", Object.fromEntries(new FormData(e.target)));
+  e.target.reset(); await loadUsers(); toast("Gebruiker toegevoegd");
+});
+
+$$("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+$("#add").onclick = () => openEditor(null);
+$("#q").oninput = apply;
+$$("[data-filter], #sort").forEach(s => s.onchange = apply);
+$("#reset").onclick = () => { pick = null; $("#q").value = ""; $$("[data-filter]").forEach(s => s.value = ""); apply(); };
+$("#view").onclick = () => {
+  listView = !listView;
+  try { localStorage.setItem("view", listView ? "list" : "grid"); } catch {}
+  render();
+};
+run(load)();
