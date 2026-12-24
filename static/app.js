@@ -178,14 +178,14 @@ const COMMON_PLATFORMS = ["NES", "SNES", "N64", "Gamecube", "WII", "WII U", "Swi
   "GBA", "DS", "3DS", "PS1", "PS2", "PS3", "PS4", "PS5", "PSP", "PS VITA", "XBOX", "XBOX 360", "XBOX ONE",
   "XBOX Series", "Sega MS", "Sega MD", "Sega Saturn", "Sega DC", "Atari 2600", "Evercade", "PC"];
 const NEW_PLATFORM = "__nieuw__";
-function fillPlatforms(selected) {
+function fillPlatforms(selected, select = form.platform) {
   const own = values("platform");
   const known = new Set(own.map(p => p.toLowerCase()));
   const all = [...own, ...COMMON_PLATFORMS.filter(p => !known.has(p.toLowerCase()))].sort(cmp);
   if (selected && !all.includes(selected)) all.push(selected);
-  form.platform.replaceChildren(new Option("Kies een platform", ""), ...all.map(p => new Option(p, p)),
+  select.replaceChildren(new Option("Kies een platform", ""), ...all.map(p => new Option(p, p)),
     new Option("Ander platform…", NEW_PLATFORM));
-  form.platform.value = selected || "";
+  select.value = selected || "";
 }
 function setLocked(locked) {
   $("#lock").disabled = $("#save").disabled = $("#delete").disabled = locked;
@@ -226,12 +226,14 @@ function openEditor(g) {
   editor.showModal();
   editor.scrollTop = 0;
 }
-form.platform.onchange = () => {
-  if (form.platform.value !== NEW_PLATFORM) return;
+function newPlatform(e) {
+  const select = e.target;
+  if (select.value !== NEW_PLATFORM) return;
   const name = (prompt("Naam van het platform:") || "").trim();
-  if (name) form.platform.add(new Option(name, name));
-  form.platform.value = name;
-};
+  if (name) select.add(new Option(name, name));
+  select.value = name;
+}
+form.platform.onchange = newPlatform;
 form.onsubmit = run(async e => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
@@ -247,15 +249,21 @@ $("#delete").onclick = run(async () => {
   editor.close();
   await load();
 });
-$("#coverfile").onchange = run(async e => {
-  const file = e.target.files[0];
-  if (!file) return;
+async function shrink(file) {
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Dit beeldformaat wordt niet ondersteund."); });
   const scale = Math.min(1, 700 / Math.max(bitmap.width, bitmap.height));
   const canvas = el("canvas");
   canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";  // doorzichtige delen niet zwart maken
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+}
+$("#coverfile").onchange = run(async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const blob = await shrink(file);
   await api(`/api/games/${current.id}/cover`, "PUT", blob);
   current.cover = Date.now();
   showCover(); render(); toast("Foto opgeslagen");
@@ -267,12 +275,13 @@ $("#coverdel").onclick = run(async () => {
 });
 
 /* ---------- dashboard ---------- */
-function showTab(dash) {
-  $("#dash").hidden = !dash;
-  $$("#q, .filters, main:not(#dash)").forEach(n => n.hidden = dash);
-  $("#tab-dash").toggleAttribute("aria-current", dash);
-  $("#tab-collection").toggleAttribute("aria-current", !dash);
-  if (dash) renderDash();
+function showTab(tab) {
+  $("#dash").hidden = tab !== "dash";
+  $("#hw").hidden = tab !== "hw";
+  $$("#q, #add, header .filters, #collection").forEach(n => n.hidden = tab !== "collection");
+  for (const name of ["collection", "hw", "dash"])
+    $("#tab-" + name).toggleAttribute("aria-current", name === tab);
+  if (tab === "dash") renderDash();
   scrollTo(0, 0);
 }
 // Ga naar de collectie met precies deze selectie.
@@ -280,7 +289,7 @@ function drill(filter, value, ids) {
   $("#reset").onclick();
   pick = ids ? new Set(ids) : null;
   if (filter) $(`[data-filter=${filter}]`).value = value;
-  showTab(false);
+  showTab("collection");
   apply();
 }
 function panel(title, note) {
@@ -351,8 +360,8 @@ function renderDash() {
       x => [...new Set(x.map(g => g.platform))].join(", ")));
   $("#dash").replaceChildren(tiles, grid);
 }
-$("#tab-dash").onclick = () => showTab(true);
-$("#tab-collection").onclick = () => showTab(false);
+$("#tab-dash").onclick = () => showTab("dash");
+$("#tab-collection").onclick = () => showTab("collection");
 
 /* ---------- cover art via IGDB ---------- */
 let igdbReady = false, coverTimer = null, coverRunning = false;

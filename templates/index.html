@@ -4,10 +4,11 @@
 <meta name="csrf" content="{{ csrf }}"><meta name="theme-color" content="#14161f">
 <title>Bananabox</title><link rel="stylesheet" href="/static/style.css">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
-<script src="/static/app.js" defer></script></head>
+<script src="/static/app.js" defer></script>
+<script src="/static/hardware.js" defer></script></head>
 <body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}">
 <header>
-  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-dash">Dashboard</button></nav>
+  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-dash">Dashboard</button></nav>
   <div class="bar">
     <strong class="brand">Bananabox</strong>
     <input id="q" type="search" placeholder="Zoek titel, serie, editie…" autocomplete="off" aria-label="Zoeken">
@@ -29,13 +30,59 @@
     <button id="reset" hidden>Wis filters</button>
   </div>
 </header>
-<main>
+<main id="collection">
   <p id="count" aria-live="polite">Laden…</p>
   <div id="games" class="grid"></div>
   <div id="more"></div>
 </main>
 
 <main id="dash" hidden></main>
+
+<main id="hw" hidden>
+  <div class="filters" id="hwfilters">
+    <input id="hwq" type="search" placeholder="Zoek hardware…" aria-label="Zoek hardware">
+    <select id="hwkind" aria-label="Soort"><option value="">Alle soorten</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select>
+    <select id="hwplatform" aria-label="Platform"></select>
+    <select id="hwstatus" aria-label="Status"><option value="">Elke status</option>{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
+    <button id="hwadd" class="primary">+ Hardware</button>
+  </div>
+  <p class="note" id="hwcount"></p>
+  <div id="hwitems" class="grid"></div>
+</main>
+
+<dialog id="hweditor">
+  <form id="hwform">
+    <div class="head"><h2 id="hwtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <label class="check unlock" id="hwunlockrow"><input type="checkbox" id="hwunlock"> Bewerken</label>
+    <fieldset id="hwlock" class="plain">
+      <div class="fields">
+        <label>Soort<select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+        <label>Platform<select name="platform"></select></label>
+        <label class="full">Naam<input name="name" required placeholder="Bijv. PS2 Slim of DualShock 2"></label>
+        <label>Kleur<input name="color" list="hwcolors"></label>
+        <label>Aantal<input name="quantity" type="number" min="1" max="999" required></label>
+        <label>Status<select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></label>
+        <label id="parentrow">Gekoppeld aan<select name="parent_id"></select></label>
+        <label class="full">Opmerkingen<textarea name="notes" rows="2"></textarea></label>
+        <fieldset class="full" id="hwphoto"><legend>Foto</legend>
+          <img id="hwimg" class="preview" alt="Foto" hidden>
+          <p class="note" id="hwcredit"></p>
+          <div class="searchrow"><input id="hwphotoq" type="search" aria-label="Zoekterm voor foto"><button type="button" id="hwfind">Zoek foto</button></div>
+          <div id="hwresults" class="results"></div>
+          <input id="hwfile" type="file" accept="image/*">
+          <button type="button" id="hwphotodel" class="danger" hidden>Foto verwijderen</button>
+        </fieldset>
+      </div>
+    </fieldset>
+    <section id="linked"><h3>Gekoppeld aan deze console</h3><div id="linkedlist"></div>
+      <button type="button" id="linkadd">+ Controller of accessoire</button></section>
+    <div class="actions">
+      <button type="button" id="hwdelete" class="danger">Verwijderen</button><span></span>
+      <button type="button" data-close>Annuleren</button><button class="primary" id="hwsave">Opslaan</button>
+    </div>
+  </form>
+  <datalist id="hwcolors"><option value="Zwart"><option value="Wit"><option value="Grijs"><option value="Zilver"><option value="Rood"><option value="Blauw"><option value="Groen"><option value="Geel"><option value="Paars"><option value="Roze"><option value="Oranje"><option value="Goud"><option value="Transparant"></datalist>
+</dialog>
 
 <dialog id="editor">
   <form id="gameform">

@@ -61,6 +61,18 @@ Games worden gekoppeld op platform, titel en editie. Pas je in Excel een titel o
 platform aan, dan zie je dat als een nieuwe game plus een game die alleen in
 Bananabox staat.
 
+## Hardware
+
+Op het tabblad **Hardware** houd je consoles, controllers en accessoires bij, met
+kleur, aantal en status. Controllers koppel je aan een console. Foto's upload je
+zelf of zoek je op Wikimedia Commons. Hardware zit niet in de Excel-import of
+-export, maar wel in een databaseback-up.
+
+## Toegang via https
+
+Gebruik je een domeinnaam met https, zet dan bij de container **Alleen https**
+(`COOKIE_SECURE`) op `true`. Inloggen kan daarna niet meer via het http-adres.
+
 ## Bijwerken
 
 Staat er bij Bananabox **update ready** (of na **Check for Updates**), klik dan op

@@ -35,6 +35,18 @@ MIGRATIONS = [
             image BYTEA NOT NULL,
             version BIGINT NOT NULL)""",
     ],
+    [  # 2: hardware
+        """CREATE TABLE hardware (
+            id SERIAL PRIMARY KEY,
+            owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL, platform TEXT, name TEXT NOT NULL, color TEXT,
+            quantity INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL, notes TEXT,
+            parent_id INTEGER REFERENCES hardware(id) ON DELETE SET NULL)""",
+        "CREATE INDEX hardware_owner ON hardware (owner_id)",
+        """CREATE TABLE hardware_images (
+            hardware_id INTEGER PRIMARY KEY REFERENCES hardware(id) ON DELETE CASCADE,
+            image BYTEA NOT NULL, version BIGINT NOT NULL, credit TEXT)""",
+    ],
 ]
 
 
@@ -62,7 +74,16 @@ def migrate(con):
     if current == len(MIGRATIONS):
         return
     if current:
-        backup(con, current)
+        # Lukt de kopie niet (bijv. te weinig rechten), dan mag de app niet onbruikbaar worden
+        # door een stap die alleen iets toevoegt.
+        con.execute("SAVEPOINT backup")
+        try:
+            backup(con, current)
+        except psycopg.Error as error:
+            if not all(s.lstrip().startswith("CREATE") for m in MIGRATIONS[current:] for s in m):
+                raise
+            con.execute("ROLLBACK TO SAVEPOINT backup")
+            log.warning("Geen back-up gemaakt: %s", error)
     for statements in MIGRATIONS[current:]:
         for statement in statements:
             con.execute(statement)

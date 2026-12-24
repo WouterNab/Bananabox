@@ -14,6 +14,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import coverjob
 import db
 import excel
+import hardware
 import igdb
 import importer
 
@@ -69,7 +70,8 @@ def create_app():
     @app.after_request
     def headers(response):
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' blob: data: https://images.igdb.com; "
+            "default-src 'self'; img-src 'self' blob: data: https://images.igdb.com "
+            "https://upload.wikimedia.org; "
             "frame-ancestors 'none'")
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
@@ -139,7 +141,8 @@ def create_app():
         with db.connect() as con:
             prefs = {name: preference(con, name) for name in PREFERENCES}
         return render_template("index.html", user=g.user, csrf=csrf_token(),
-                               features=excel.FEATURES, **prefs)
+                               features=excel.FEATURES,
+                               kinds=hardware.KINDS, statuses=hardware.STATUSES, **prefs)
 
     def preference(con, name):
         row = con.execute("SELECT value FROM settings WHERE key=%s",
@@ -266,6 +269,8 @@ def create_app():
             own_game(con, game_id)
             con.execute("DELETE FROM covers WHERE game_id=%s", (game_id,))
         return jsonify(ok=True)
+
+    hardware.register(app, login_required)
 
     # ---------- cover art via IGDB ----------
     def require_igdb():
