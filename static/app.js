@@ -9,6 +9,7 @@ const LABELS = {platform: "Alle platforms", completion: "Elke status", location:
   series: "Alle series", genre: "Alle genres", features: "Alle kenmerken"};
 const PAGE = 120;
 let games = [], shown = [], limit = PAGE, current = null, listView = false, pick = null;
+let showCovers = document.body.dataset.covers === "1";
 try { listView = localStorage.getItem("view") === "list"; } catch {}
 
 const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -83,7 +84,7 @@ function card(g) {
   const b = el("button", "card");
   b.type = "button";
   const art = el("span", "art h" + hue(g.platform));
-  if (g.cover) {
+  if (showCovers && g.cover) {
     const img = el("img");
     img.src = `/api/games/${g.id}/cover?v=${g.cover}`;
     img.loading = "lazy"; img.alt = "";
@@ -308,6 +309,13 @@ async function loadUsers() {
   }));
 }
 $("#menu").onclick = run(async () => { $("#settings").showModal(); await loadUsers(); });
+$("#showcovers").onchange = run(async e => {
+  const box = e.target;
+  try { await api("/api/preferences", "PUT", {covers: box.checked}); }
+  catch (error) { box.checked = showCovers; throw error; }
+  showCovers = box.checked;
+  render();
+});
 $("#importform").onsubmit = run(async e => {
   e.preventDefault();
   const f = e.target, data = new FormData(f);

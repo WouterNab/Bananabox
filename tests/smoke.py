@@ -39,4 +39,7 @@ cover = b"\xff\xd8\xff" + bytes(range(256))
 call(f"/api/games/{games[0]['id']}/cover", cover, {"X-CSRF-Token": token}, "PUT")
 assert call(f"/api/games/{games[0]['id']}/cover") == cover
 assert call("/api/export")[:2] == b"PK"
+call("/api/preferences", b'{"covers": false}',
+     {"X-CSRF-Token": token, "Content-Type": "application/json"}, "PUT")
+assert b'data-covers="0"' in call("/")
 print("Rooktest geslaagd")

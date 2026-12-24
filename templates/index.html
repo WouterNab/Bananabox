@@ -5,7 +5,7 @@
 <title>Bananabox</title><link rel="stylesheet" href="/static/style.css">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
 <script src="/static/app.js" defer></script></head>
-<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}">
+<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-dash">Dashboard</button></nav>
   <div class="bar">
@@ -74,6 +74,9 @@
 
 <dialog id="settings">
   <div class="head"><h2>{{ user.username }}</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <section><h3>Weergave</h3>
+    <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> Cover art tonen</label>
+  </section>
   <section><h3>Importeren uit Excel</h3>
     <form id="importform">
       <input type="file" name="file" accept=".xlsx" required>

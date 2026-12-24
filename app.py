@@ -129,8 +129,24 @@ def create_app():
     @app.get("/")
     @login_required
     def index():
+        with db.connect() as con:
+            row = con.execute("SELECT value FROM settings WHERE key=%s",
+                              (f"covers:{g.user['id']}",)).fetchone()
         return render_template("index.html", user=g.user, csrf=csrf_token(),
-                               features=excel.FEATURES)
+                               features=excel.FEATURES,
+                               covers=not row or row["value"] == "1")
+
+    @app.put("/api/preferences")
+    @login_required
+    def preferences():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not isinstance(data.get("covers"), bool):
+            abort(400, "Ongeldige gegevens.")
+        with db.connect() as con:
+            con.execute("INSERT INTO settings VALUES (%s,%s) ON CONFLICT (key) "
+                        "DO UPDATE SET value=EXCLUDED.value",
+                        (f"covers:{g.user['id']}", "1" if data["covers"] else "0"))
+        return jsonify(ok=True)
 
     # ---------- games (altijd beperkt tot de eigen collectie) ----------
     def game_json(row):
