@@ -7,18 +7,18 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/wouternab/bananabox/issues</Support>
   <Project>https://github.com/wouternab/bananabox</Project>
-  <Overview>Je eigen gamecollectie: zoeken, beheren en een dashboard. Installeer eerst Bananabox-DB.</Overview>
+  <Overview>Je eigen gamecollectie: zoeken, beheren en een dashboard. Vereist een eigen PostgreSQL-database (versie 13 of nieuwer).</Overview>
   <Category>Tools:</Category>
   <WebUI>http://[IP]:[PORT:8000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/wouternab/bananabox/main/unraid/bananabox.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/wouternab/bananabox/main/static/icon.png</Icon>
   <ExtraParams>--restart unless-stopped</ExtraParams>
   <Config Name="Webpoort" Target="8000" Default="8095" Mode="tcp" Description="Poort waarop je de website opent." Type="Port" Display="always" Required="true" Mask="false">8095</Config>
-  <Config Name="Database-adres" Target="DB_HOST" Default="" Mode="" Description="IP-adres van je Unraid-server, bijvoorbeeld 192.168.1.10." Type="Variable" Display="always" Required="true" Mask="false"></Config>
-  <Config Name="Databasepoort" Target="DB_PORT" Default="5432" Mode="" Description="Zelfde poort als bij Bananabox-DB." Type="Variable" Display="always" Required="true" Mask="false">5432</Config>
-  <Config Name="Databasenaam" Target="DB_NAME" Default="bananabox" Mode="" Description="Zelfde als bij Bananabox-DB." Type="Variable" Display="always" Required="true" Mask="false">bananabox</Config>
-  <Config Name="Databasegebruiker" Target="DB_USER" Default="bananabox" Mode="" Description="Zelfde als bij Bananabox-DB." Type="Variable" Display="always" Required="true" Mask="false">bananabox</Config>
-  <Config Name="Databasewachtwoord" Target="DB_PASSWORD" Default="" Mode="" Description="Zelfde als bij Bananabox-DB." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Database-adres" Target="DB_HOST" Default="" Mode="" Description="IP-adres van je PostgreSQL-database, bijvoorbeeld 192.168.1.10." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Databasepoort" Target="DB_PORT" Default="5432" Mode="" Description="Poort van je PostgreSQL-database." Type="Variable" Display="always" Required="true" Mask="false">5432</Config>
+  <Config Name="Databasenaam" Target="DB_NAME" Default="bananabox" Mode="" Description="Naam van de database die je voor Bananabox hebt aangemaakt." Type="Variable" Display="always" Required="true" Mask="false">bananabox</Config>
+  <Config Name="Databasegebruiker" Target="DB_USER" Default="bananabox" Mode="" Description="Gebruiker van die database." Type="Variable" Display="always" Required="true" Mask="false">bananabox</Config>
+  <Config Name="Databasewachtwoord" Target="DB_PASSWORD" Default="" Mode="" Description="Wachtwoord van die databasegebruiker." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Admin-naam" Target="ADMIN_USER" Default="" Mode="" Description="Beheerdersaccount. Wordt alleen bij de eerste start aangemaakt." Type="Variable" Display="always" Required="true" Mask="false"></Config>
   <Config Name="Admin-wachtwoord" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Minimaal 8 tekens. Alleen bij de eerste start gebruikt." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Alleen https" Target="COOKIE_SECURE" Default="false" Mode="" Description="Zet op true als je de app uitsluitend via https opent." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
