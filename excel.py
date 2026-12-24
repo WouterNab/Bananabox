@@ -57,14 +57,17 @@ def clean_players(value):
     return n if 0 < n < 1000 else None
 
 
-def read_workbook(stream):
-    """Geeft (games, waarschuwingen). Zoekt zelf de kopregel op."""
+def read_workbook(stream, present=None):
+    """Geeft (games, waarschuwingen). Vult 'present' met de velden die een kolom hebben. Zoekt zelf de kopregel op."""
     wb = openpyxl.load_workbook(stream, read_only=True, data_only=True)
     for ws in wb.worksheets:
         rows = ws.iter_rows(values_only=True)
         for number, row in enumerate(rows, start=1):
             head = [str(c or "").strip().lower() for c in row]
             if "title" in head and "platform" in head:
+                if present is not None:
+                    present.update(f for label, f in COLUMNS if label.lower() in head)
+                    present.update(f for f in FEATURES if f.lower() in head)
                 return _read_rows(rows, head, number)
             if number >= 10:
                 break

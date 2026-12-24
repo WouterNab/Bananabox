@@ -51,6 +51,16 @@ Zet in het Docker-scherm **autostart** aan, met de database boven Bananabox.
 Alleen exacte titels op een bekend platform worden automatisch gekoppeld. De rest
 kies je per game met **Zoek cover**. Eigen foto's worden niet overschreven.
 
+## Excel opnieuw importeren
+
+- **Verschillen bekijken:** per regel kiezen wat je overneemt. Verwijderen staat standaard uit.
+- **Overschrijven:** het bestand wint; games die er niet in staan blijven bewaard.
+- **Eerst wissen:** de collectie en hoesfoto's worden vervangen.
+
+Games worden gekoppeld op platform, titel en editie. Pas je in Excel een titel of
+platform aan, dan zie je dat als een nieuwe game plus een game die alleen in
+Bananabox staat.
+
 ## Bijwerken
 
 Staat er bij Bananabox **update ready** (of na **Check for Updates**), klik dan op

@@ -434,20 +434,75 @@ $("#editlock").onchange = run(async e => {
   catch (error) { box.checked = editLock; throw error; }
   editLock = box.checked;
 });
+/* ---------- import ---------- */
+let pending = null;  // bestand en controlegetal van de getoonde verschillen
+async function doImport(data) {
+  const r = await api("/api/import", "POST", data);
+  $("#importform").reset(); $("#diff").close(); $("#settings").close();
+  await load();
+  toast(`${r.imported} toegevoegd, ${r.updated} bijgewerkt, ${r.deleted} verwijderd`
+    + (r.warnings.length ? `, ${r.warnings.length} waarschuwing(en)` : ""));
+  if (r.warnings.length) alert(r.warnings.join("\n"));
+}
+function diffSection(title, items, checked, key, describe) {
+  if (!items.length) return [];
+  const head = el("label", "check diffhead"), all = el("input"), list = el("div");
+  all.type = "checkbox"; all.checked = checked;
+  head.append(all, ` ${title} (${items.length})`);
+  list.append(...items.map(item => {
+    const row = el("label", "diffrow"), box = el("input"), text = el("span");
+    box.type = "checkbox"; box.checked = checked; box.value = key(item);
+    text.append(el("strong", null, item.title), el("span", "sub", " · " + [item.platform, item.edition].filter(Boolean).join(" · ")));
+    for (const line of describe ? describe(item) : []) text.append(el("span", "change", line));
+    row.append(box, text);
+    return row;
+  }));
+  all.onchange = () => $$("input", list).forEach(b => b.checked = all.checked);
+  list.onchange = () => all.checked = $$("input", list).every(b => b.checked);
+  return [head, list];
+}
+function showDiff(d, file) {
+  pending = {file, fingerprint: d.fingerprint};
+  $("#diffsummary").textContent = `${d.same} games zijn gelijk. Vink aan wat je wilt doorvoeren.`;
+  $("#diffbody").replaceChildren(
+    ...diffSection("Gewijzigd", d.changed, true, i => "c" + i.id,
+      i => i.changes.map(c => `${c.field}: ${c.old || "(leeg)"} → ${c.new || "(leeg)"}`)),
+    ...diffSection("Nieuw in het bestand", d.new, true, i => "n" + i.index),
+    ...diffSection("Alleen in Bananabox: aanvinken om te verwijderen", d.removed, false, i => "r" + i.id));
+  const nothing = !d.changed.length && !d.new.length && !d.removed.length;
+  if (nothing) $("#diffsummary").textContent = "Geen verschillen: het bestand is gelijk aan je collectie.";
+  $("#diffapply").hidden = nothing;
+  $("#diff").showModal();
+  $("#diff").scrollTop = 0;
+}
 $("#importform").onsubmit = run(async e => {
   e.preventDefault();
-  const f = e.target, data = new FormData(f);
-  if (f.replace.checked && !confirm("Weet je zeker dat je de huidige collectie wilt vervangen?")) return;
-  if (!f.replace.checked && games.length && !confirm("De games worden toegevoegd aan je collectie; dit kan dubbele regels geven. Doorgaan?")) return;
+  const f = e.target, file = f.file.files[0], mode = f.mode.value;
+  const data = new FormData();
+  data.append("file", file);
   const button = $("button", f);
   button.disabled = true;
   try {
-    const r = await api("/api/import", "POST", data);
-    f.reset(); $("#settings").close();
-    await load();
-    toast(`${r.imported} games geïmporteerd` + (r.warnings.length ? `, ${r.warnings.length} waarschuwing(en)` : ""));
-    if (r.warnings.length) alert(r.warnings.join("\n"));
+    const d = await api("/api/import/preview", "POST", data);
+    if (mode === "select" && d.current) return showDiff(d, file);
+    if (mode === "wipe" && d.current && !confirm(`Je ${d.current} games en hun hoesfoto's worden gewist. Daarna worden ${d.total} games geïmporteerd. Doorgaan?`)) return;
+    if (mode === "overwrite" && d.current && !confirm(`Overschreven: ${d.changed.length}\nToegevoegd: ${d.new.length}\nNiet in het bestand, blijft bewaard: ${d.removed.length}\n\nDoorgaan?`)) return;
+    data.append("mode", mode === "select" ? "overwrite" : mode);
+    await doImport(data);
   } finally { button.disabled = false; }
+});
+$("#diffapply").onclick = run(async () => {
+  const selected = $$("#diffbody .diffrow input:checked").map(b => b.value);
+  if (!selected.length) return toast("Niets aangevinkt.");
+  const removals = selected.filter(v => v[0] === "r").length;
+  if (removals && !confirm(`${removals} game(s) definitief verwijderen en de overige keuzes doorvoeren?`)) return;
+  const data = new FormData();
+  data.append("file", pending.file);
+  data.append("mode", "select");
+  data.append("fingerprint", pending.fingerprint);
+  data.append("selected", JSON.stringify(selected));
+  $("#diffapply").disabled = true;
+  try { await doImport(data); } finally { $("#diffapply").disabled = false; }
 });
 $("#passwordform").onsubmit = run(async e => {
   e.preventDefault();

@@ -1,4 +1,6 @@
 import hmac
+import io
+import json
 import os
 import secrets
 import time
@@ -13,6 +15,7 @@ import coverjob
 import db
 import excel
 import igdb
+import importer
 
 FIELDS = [f for _, f in excel.COLUMNS]
 MIN_PASSWORD = 8
@@ -320,26 +323,92 @@ def create_app():
         return jsonify(ok=True)
 
     # ---------- import en export ----------
-    @app.post("/api/import")
-    @login_required
-    def import_excel():
+    def read_upload():
         upload = request.files.get("file")
         if not upload:
             abort(400, "Kies eerst een bestand.")
+        content, present = upload.read(), set()
         try:
-            games, warnings = excel.read_workbook(upload.stream)
+            games, warnings = excel.read_workbook(io.BytesIO(content), present)
         except Exception as exc:  # kapot of verkeerd bestand
             message = str(exc) if isinstance(exc, ValueError) else "Dit is geen geldig .xlsx-bestand."
             abort(400, message)
         if not games:
             abort(400, "Geen games gevonden in het bestand.")
-        replace = request.form.get("replace") == "1"
+        return content, games, warnings, present
+
+    def collection(con):
+        rows = con.execute("SELECT * FROM games WHERE owner_id=%s ORDER BY id",
+                           (g.user["id"],)).fetchall()
+        for row in rows:
+            row["features"] = [f for f in row["features"].split(",") if f]
+        return rows
+
+    def stored(game):
+        return {**game, "features": ",".join(game["features"])}
+
+    @app.post("/api/import/preview")
+    @login_required
+    def import_preview():
+        content, games, warnings, present = read_upload()
+        with db.connect() as con:
+            current = collection(con)
+        diff = importer.compare(current, games, present)
+        return jsonify(
+            fingerprint=importer.fingerprint(current, content),
+            current=len(current), total=len(games), same=diff["same"],
+            changed=[{k: c[k] for k in ("id", "title", "platform", "changes")}
+                     for c in diff["changed"]],
+            new=[{"index": n["index"], **{k: n["game"][k] for k in ("title", "platform", "edition")}}
+                 for n in diff["new"]],
+            removed=[{k: r[k] for k in ("id", "title", "platform", "edition")}
+                     for r in diff["removed"]],
+            warnings=warnings[:20])
+
+    @app.post("/api/import")
+    @login_required
+    def import_excel():
+        """mode: wipe (alles vervangen), overwrite (bestand wint) of select (eigen keuze)."""
+        content, games, warnings, present = read_upload()
+        mode = request.form.get("mode", "overwrite")
+        if mode not in ("wipe", "overwrite", "select"):
+            abort(400, "Onbekende importkeuze.")
+        added, updated, deleted = [], [], []
         with db.connect() as con:  # één transactie: alles of niets
-            if replace:
+            # Voorkom dat twee imports van dezelfde gebruiker elkaar kruisen.
+            con.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (g.user["id"],))
+            current = collection(con)
+            if mode == "wipe":
                 con.execute("DELETE FROM games WHERE owner_id=%s", (g.user["id"],))
-            for game in games:
-                insert_game(con, {**game, "features": ",".join(game["features"])})
-        return jsonify(imported=len(games), warnings=warnings[:20])
+                deleted, added = current, games
+            else:
+                diff = importer.compare(current, games, present)
+                added = [n["game"] for n in diff["new"]]
+                updated = diff["changed"]
+                if mode == "select":
+                    if request.form.get("fingerprint") != importer.fingerprint(current, content):
+                        abort(400, "De collectie of het bestand is intussen gewijzigd. "
+                                   "Bekijk de verschillen opnieuw.")
+                    try:
+                        chosen = set(json.loads(request.form.get("selected", "[]")))
+                    except (ValueError, TypeError):
+                        abort(400, "Ongeldige selectie.")
+                    added = [n["game"] for n in diff["new"] if f"n{n['index']}" in chosen]
+                    updated = [c for c in updated if f"c{c['id']}" in chosen]
+                    deleted = [r for r in diff["removed"] if f"r{r['id']}" in chosen]
+                cols = FIELDS + ["features"]
+                for change in updated:
+                    game = stored(change["game"])
+                    con.execute(f"UPDATE games SET {','.join(c + '=%s' for c in cols)} "
+                                "WHERE id=%s AND owner_id=%s",
+                                [game[c] for c in cols] + [change["id"], g.user["id"]])
+                for game in deleted:
+                    con.execute("DELETE FROM games WHERE id=%s AND owner_id=%s",
+                                (game["id"], g.user["id"]))
+            for game in added:
+                insert_game(con, stored(game))
+        return jsonify(imported=len(added), updated=len(updated), deleted=len(deleted),
+                       warnings=warnings[:20])
 
     @app.get("/api/export")
     @login_required

@@ -85,6 +85,13 @@
   <div id="copies"></div>
 </dialog>
 
+<dialog id="diff">
+  <div class="head"><h2>Verschillen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <p class="note" id="diffsummary"></p>
+  <div id="diffbody"></div>
+  <div class="actions"><span></span><button type="button" data-close>Annuleren</button><button type="button" class="primary" id="diffapply">Doorvoeren</button></div>
+</dialog>
+
 <dialog id="settings">
   <div class="head"><h2>{{ user.username }}</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
   <section><h3>Weergave</h3>
@@ -98,8 +105,10 @@
   <section><h3>Importeren uit Excel</h3>
     <form id="importform">
       <input type="file" name="file" accept=".xlsx" required>
-      <label class="check"><input type="checkbox" name="replace" value="1"> Eerst mijn hele collectie wissen (inclusief hoesfoto's)</label>
-      <button class="primary">Importeren</button>
+      <label class="check"><input type="radio" name="mode" value="select" checked> Verschillen bekijken en per regel kiezen</label>
+      <label class="check"><input type="radio" name="mode" value="overwrite"> Alles overschrijven met het bestand</label>
+      <label class="check"><input type="radio" name="mode" value="wipe"> Eerst mijn hele collectie wissen</label>
+      <button class="primary">Doorgaan</button>
     </form>
   </section>
   <section><h3>Exporteren</h3><a class="button" href="/api/export">Download als Excel</a></section>

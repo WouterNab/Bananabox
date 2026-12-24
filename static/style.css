@@ -94,3 +94,7 @@ nav button[aria-current]{color:var(--text);border-color:var(--line);background:v
 .plain{border:0;padding:0;margin:0;min-width:0}
 .unlock{margin-top:10px;font-weight:600}
 fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea,button:disabled{opacity:.65;cursor:default}
+.diffhead{font-weight:600;font-size:15px;margin-top:14px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.diffrow{flex-direction:row;align-items:flex-start;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);color:var(--text);font-size:14px}
+.diffrow span{min-width:0;overflow-wrap:anywhere}
+.diffrow .change{display:block;color:var(--muted);font-size:13px}
