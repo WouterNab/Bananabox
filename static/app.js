@@ -13,6 +13,8 @@ try { listView = localStorage.getItem("view") === "list"; } catch {}
 
 const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/['’.:\-_!,]/g, "");
+// Zonder spaties en leestekens, zodat "blackflag" ook "Black Flag" vindt.
+const tight = s => norm(s).replace(/[^\p{L}\p{N}]/gu, "");
 const cmp = new Intl.Collator("nl", {numeric: true, sensitivity: "base"}).compare;
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -57,7 +59,7 @@ function fillFilters() {
 function apply() {
   const words = norm($("#q").value).split(/\s+/).filter(Boolean);
   const active = $$("[data-filter]").filter(s => s.value).map(s => [s.dataset.filter, s.value]);
-  shown = games.filter(g => (!pick || pick.has(g.id)) && words.every(w => g.hay.includes(w)) &&
+  shown = games.filter(g => (!pick || pick.has(g.id)) && words.every(w => g.hay.includes(w) || g.tight.includes(w)) &&
     active.every(([f, v]) => f === "features" ? g.features.includes(v) : g[f] === v));
   const sort = $("#sort").value;
   if (sort === "new") shown.sort((a, b) => cmp(b.date_added || "", a.date_added || "") || b.id - a.id);
@@ -113,7 +115,11 @@ new IntersectionObserver(entries => {
 
 async function load() {
   games = await api("/api/games");
-  games.forEach(g => g.hay = norm([g.title, g.series, g.edition, g.platform, g.genre, g.remarks].join(" ")));
+  games.forEach(g => {
+    const fields = [g.title, g.series, g.edition, g.platform, g.genre, g.remarks];
+    g.hay = norm(fields.join(" "));
+    g.tight = fields.map(tight).join(" ");  // per veld, niet over velden heen
+  });
   fillFilters();
   apply();
   if (!$("#dash").hidden) renderDash();
