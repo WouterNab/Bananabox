@@ -1,0 +1,10 @@
+name: Diagnose fotozoeker
+on:
+  push:
+    branches: [diag-commons]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 diag.py
