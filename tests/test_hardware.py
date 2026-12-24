@@ -6,7 +6,7 @@ import commons
 import db
 
 JPEG = b"\xff\xd8\xff" + b"x" * 50
-THUMB = "https://upload.wikimedia.org/a.jpg"
+THUMB = "https://thumb.wikimedia.org/a.jpg"
 
 
 def fake(url):
@@ -38,6 +38,7 @@ pad = add(kind="Controller", name="DualShock 2", quantity=2, parent_id=console).
 assert add(parent_id=None, quantity=0).status_code == 400
 assert add(kind="Controller", parent_id=pad).status_code == 400
 assert commons.suggestion("PS2", "PS2", "Zwart", "Console") == "PlayStation 2 black"
+assert commons.suggestion("PS2 Slim", "PS2", "Zwart", "Console") == "PlayStation 2 Slim black"
 
 found = client.get(f"/api/hardware/{console}/photos").get_json()
 assert found["results"][0]["credit"].startswith("Evan"), found

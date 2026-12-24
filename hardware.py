@@ -134,7 +134,9 @@ def register(app, login_required):
         term = request.args.get("q", "").strip()[:200] or commons.suggestion(
             item["name"], item["platform"], item["color"], item["kind"])
         try:
-            results = commons.search(term)
+            results = commons.search(
+                term, commons.alternatives(item["name"], item["platform"], item["kind"]),
+                item["color"])
         except commons.CommonsError as error:
             abort(400, str(error))
         return jsonify(term=term, results=results)

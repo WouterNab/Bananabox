@@ -2,10 +2,12 @@
 import html
 import json
 import re
+import time
 import urllib.parse
 import urllib.request
 
 API_URL = "https://commons.wikimedia.org/w/api.php"
+IMAGE_HOSTS = ("https://thumb.wikimedia.org/", "https://upload.wikimedia.org/")
 AGENT = "Bananabox/1.0 (https://github.com/WouterNab/Bananabox)"
 # Commons is Engelstalig.
 COLORS = {"zwart": "black", "wit": "white", "grijs": "gray", "zilver": "silver", "rood": "red",
@@ -23,17 +25,42 @@ class CommonsError(Exception):
     """Melding die aan de gebruiker getoond mag worden."""
 
 
+def expand(text):
+    """'PS2 Slim' -> 'PlayStation 2 Slim': op Commons staan de volledige namen."""
+    lower = (text or "").strip().lower()
+    for short in sorted(NAMES, key=len, reverse=True):
+        if lower == short or lower.startswith(short + " "):
+            return NAMES[short] + text.strip()[len(short):]
+    return (text or "").strip()
+
+
+def color_words(color):
+    color = (color or "").strip().lower()
+    return {color, COLORS.get(color, color)} - {""}
+
+
 def suggestion(name, platform, color, kind):
     """Voorstel voor de zoekterm."""
-    words = name or platform or ""
-    words = NAMES.get(words.lower(), words)
-    full = NAMES.get((platform or "").lower(), platform or "")
+    words = expand(name or platform)
+    full = expand(platform)
     if full and kind != "Console" and full.lower() not in words.lower():
         words = f"{full} {words}"
     if kind == "Controller" and "controller" not in words.lower():
         words += " controller"
     color = COLORS.get((color or "").strip().lower(), color or "")
     return f"{words} {color}".strip()
+
+
+def alternatives(name, platform, kind):
+    """Ruimere zoektermen voor als het voorstel te weinig oplevert."""
+    extra = {"Console": "console", "Controller": "controller"}.get(kind, "")
+    broad = f"{expand(platform)} {extra}".strip() if platform else ""
+    return [expand(name), broad]
+
+
+def without_colors(term):
+    colors = set(COLORS) | set(COLORS.values())
+    return " ".join(w for w in term.split() if w.lower() not in colors)
 
 
 def _http(url):
@@ -49,10 +76,19 @@ def _plain(value):
 def _query(**params):
     params.update(action="query", format="json", prop="imageinfo",
                   iiprop="url|extmetadata|mime", iiurlwidth=500)
-    try:
-        data = json.loads(_http(API_URL + "?" + urllib.parse.urlencode(params)))
-    except (OSError, ValueError):
-        raise CommonsError("Wikimedia Commons is niet bereikbaar. Probeer het later opnieuw.") from None
+    url = API_URL + "?" + urllib.parse.urlencode(params)
+    for attempt in range(3):
+        try:
+            data = json.loads(_http(url))
+        except (OSError, ValueError):
+            data = None
+        # Bij drukte geeft Commons een foutmelding terug; dat is iets anders dan 'niets gevonden'.
+        if data is not None and "error" not in data:
+            break
+        if attempt == 2:
+            raise CommonsError("Wikimedia Commons is druk of niet bereikbaar. "
+                               "Probeer het over een minuut opnieuw.")
+        time.sleep(2 * (attempt + 1))
     pages = sorted(data.get("query", {}).get("pages", {}).values(),
                    key=lambda p: p.get("index", 0))
     results = []
@@ -60,7 +96,7 @@ def _query(**params):
         info = (page.get("imageinfo") or [{}])[0]
         thumb = info.get("thumburl", "")
         if (info.get("mime") not in ("image/jpeg", "image/png")
-                or not thumb.startswith("https://upload.wikimedia.org/")):
+                or not thumb.startswith(IMAGE_HOSTS)):
             continue
         meta = info.get("extmetadata", {})
         artist = _plain(meta.get("Artist", {}).get("value")) or "onbekende maker"
@@ -71,9 +107,33 @@ def _query(**params):
     return results
 
 
-def search(term):
-    return _query(generator="search", gsrnamespace=6, gsrlimit=12,
-                  gsrsearch=f"{term} filetype:bitmap")
+def search(term, fallbacks=(), color=None, wanted=8):
+    """Zoekt eerst op de term, daarna ruimer. Foto's met de kleur in de naam komen vooraan.
+
+    Commons noemt de kleur zelden in de titel, dus zonder kleur levert veel meer op.
+    """
+    results, seen, tried = [], set(), set()
+    for attempt in (term, without_colors(term), *map(without_colors, fallbacks)):
+        key = attempt.lower().strip()
+        if not key or key in tried:
+            continue
+        tried.add(key)
+        try:
+            found = _query(generator="search", gsrnamespace=6, gsrlimit=12,
+                           gsrsearch=f"{attempt} filetype:bitmap")
+        except CommonsError:
+            if results:
+                break
+            raise
+        results += [r for r in found if r["title"] not in seen]
+        seen.update(r["title"] for r in found)
+        if len(results) >= wanted:
+            break
+    colors = color_words(color)
+    # Pictogrammen en logo's achteraan, daarbinnen de gevraagde kleur vooraan.
+    results.sort(key=lambda r: (bool(re.search(r"icon|logo", r["title"], re.I)),
+                                not any(c in r["title"].lower() for c in colors)))
+    return results[:16]
 
 
 def fetch(title):

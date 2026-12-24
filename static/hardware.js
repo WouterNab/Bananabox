@@ -97,6 +97,7 @@ function openHardware(h, preset = {}) {
   $("#hwresults").replaceChildren();
   $("#hwphotoq").value = "";
   showPhoto();
+  webLink();
   $("#linked").hidden = !h || h.kind !== "Console";
   if (!$("#linked").hidden)
     $("#linkedlist").replaceChildren(...hardware.filter(c => c.parent_id === h.id)
@@ -141,6 +142,11 @@ $("#linkadd").onclick = () => {
   $("#hweditor").close();
   openHardware(null, {kind: "Controller", platform: parent.platform, parent_id: parent.id});
 };
+function webLink() {
+  const term = $("#hwphotoq").value || [item?.name, item?.platform, item?.color].filter(Boolean).join(" ");
+  $("#hwweb").href = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(term);
+}
+$("#hwphotoq").oninput = webLink;
 async function findPhoto() {
   const target = item, box = $("#hwresults");
   box.replaceChildren(el("p", "note", "Zoeken…"));
@@ -149,6 +155,7 @@ async function findPhoto() {
   catch (e) { box.replaceChildren(el("p", "note", e.message)); return; }
   if (item !== target) return;
   $("#hwphotoq").value = found.term;
+  webLink();
   box.replaceChildren(...found.results.map(r => {
     const b = el("button", "choice"), img = el("img");
     b.type = "button"; b.title = r.credit;
@@ -161,7 +168,7 @@ async function findPhoto() {
     });
     return b;
   }));
-  if (!found.results.length) box.append(el("p", "note", "Niets gevonden. Maak de zoekterm korter, bijvoorbeeld zonder kleur."));
+  if (!found.results.length) box.append(el("p", "note", "Niets gevonden. Pas de zoekterm aan, of upload zelf een foto."));
 }
 $("#hwfind").onclick = run(findPhoto);
 $("#hwphotoq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(findPhoto)(); } };

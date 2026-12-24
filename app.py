@@ -71,7 +71,7 @@ def create_app():
     def headers(response):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self' blob: data: https://images.igdb.com "
-            "https://upload.wikimedia.org; "
+            "https://upload.wikimedia.org https://thumb.wikimedia.org; "
             "frame-ancestors 'none'")
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
