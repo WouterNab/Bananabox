@@ -19,10 +19,19 @@ import hardware
 import igdb
 import importer
 import lists
+import loans
+import series
 
 FIELDS = [f for _, f in excel.COLUMNS]
 MIN_PASSWORD = 8
 PREFERENCES = ("covers", "edit_lock")
+# Wat meelezers op een gedeelde lijst niet zien.
+PRIVATE = ("location", "remarks", "price", "value", "loaned_to", "date_loaned")
+
+
+def floats(row):
+    for field in excel.MONEY_FIELDS:
+        row[field] = None if row[field] is None else float(row[field])
 
 
 def create_app():
@@ -168,13 +177,14 @@ def create_app():
 
     # ---------- games ----------
     def game_json(row, role):
-        for field in ("date_added", "date_completed"):
+        for field in ("date_added", "date_completed", "date_loaned"):
             row[field] = row[field].isoformat() if row[field] else None
+        floats(row)
         row["features"] = [f for f in row["features"].split(",") if f]
         row.pop("owner_id", None)
         row["own"], row["can_edit"] = role == "own", role != "read"
         if role == "read":  # meelezers zien niet waar iets ligt of wat je erbij schreef
-            row["location"] = row["remarks"] = None
+            row.update(dict.fromkeys(PRIVATE))
         return row
 
     def read_payload():
@@ -185,6 +195,9 @@ def create_app():
         game["players"] = excel.clean_players(data.get("players"))
         game["date_added"] = excel.clean_date(data.get("date_added"))
         game["date_completed"] = excel.clean_date(data.get("date_completed"))
+        for field in excel.MONEY_FIELDS:
+            game[field] = excel.clean_money(data.get(field))
+        game["date_loaned"] = excel.loan_date(game["loaned_to"], data.get("date_loaned"))
         if not game["title"] or not game["platform"]:
             abort(400, "Titel en platform zijn verplicht.")
         chosen = data.get("features") or []
@@ -311,6 +324,8 @@ def create_app():
 
     hardware.register(app, login_required)
     lists.register(app, login_required, insert_game)
+    series.register(app, login_required)
+    loans.register(app, login_required, game_access)
 
     # ---------- cover art via IGDB ----------
     def require_igdb():
@@ -387,6 +402,7 @@ def create_app():
                            (list_id,)).fetchall()
         for row in rows:
             row["features"] = [f for f in row["features"].split(",") if f]
+            floats(row)
         return rows
 
     def stored(game):
@@ -472,8 +488,9 @@ def create_app():
         rows = []
         for row, role in found:
             row["features"] = row["features"].split(",")
+            floats(row)
             if role == "read":
-                row["location"] = row["remarks"] = None
+                row.update(dict.fromkeys(PRIVATE))
             rows.append(row)
         return send_file(excel.write_workbook(rows), as_attachment=True,
                          download_name=name + ".xlsx",

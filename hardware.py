@@ -9,7 +9,8 @@ import excel
 
 KINDS = ["Console", "Controller", "Accessoire", "Kabel of voeding", "Overig"]
 STATUSES = ["Werkt", "Deels defect", "Defect", "Niet getest"]
-COLUMNS = ["kind", "platform", "name", "color", "quantity", "status", "notes", "parent_id"]
+COLUMNS = ["kind", "platform", "name", "color", "quantity", "status", "notes", "parent_id",
+           "price", "value", "loaned_to", "date_loaned"]
 
 
 def register(app, login_required):
@@ -50,6 +51,10 @@ def register(app, login_required):
                 abort(400, "Koppelen kan alleen aan een console in dezelfde lijst.")
             item["parent_id"] = parent["id"]
         item["list_id"] = list_id
+        for field in excel.MONEY_FIELDS:
+            item[field] = excel.clean_money(data.get(field))
+        item["loaned_to"] = excel.clean_text("loaned_to", data.get("loaned_to"))
+        item["date_loaned"] = excel.loan_date(item["loaned_to"], data.get("date_loaned"))
         return item
 
     @app.get("/api/hardware")
@@ -69,8 +74,11 @@ def register(app, login_required):
         for row in rows:
             row.pop("owner_id")
             row["own"], row["can_edit"] = role == "own", role != "read"
+            row["date_loaned"] = row["date_loaned"].isoformat() if row["date_loaned"] else None
+            for field in excel.MONEY_FIELDS:
+                row[field] = None if row[field] is None else float(row[field])
             if role == "read":
-                row["notes"] = None
+                row.update(dict.fromkeys(("notes", "price", "value", "loaned_to", "date_loaned")))
         return jsonify(rows)
 
     @app.post("/api/hardware")

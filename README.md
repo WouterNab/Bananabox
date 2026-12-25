@@ -67,6 +67,18 @@ lijst je ziet, of al je lijsten samen.
 - De **wishlist** is voor wat je nog niet hebt. Met **Gekocht** verhuist het naar
   een lijst naar keuze.
 
+## Uitlenen, waarde, spelen en series
+
+- **Uitlenen:** vul bij een game of hardware *Uitgeleend aan* in. De knop
+  **Uitgeleend** boven je collectie toont alles wat nog niet terug is.
+- **Waarde:** *Aankoopprijs* en *Waarde nu* vul je zelf in; het dashboard telt ze op.
+- **Wat zal ik spelen?** kiest een nog niet gespeelde game uit de lijst die je bekijkt.
+- **Series aanvullen** toont welke delen je mist (vereist de IGDB-sleutel
+  van de cover art). Met **+ Wishlist** zet je een deel op je wishlist.
+
+Prijzen en uitleen van games staan ook in de Excel-export. **Eerst wissen** met een
+bestand zonder die kolommen verwijdert ze.
+
 ## Excel opnieuw importeren
 
 Je kiest eerst in welke lijst je importeert. De andere lijsten blijven zoals ze zijn.

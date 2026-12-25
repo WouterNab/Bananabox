@@ -16,7 +16,7 @@ seen = []
 def fake(url, data=None, headers=None):
     if url == igdb.TOKEN_URL:
         return json.dumps({"access_token": "t", "expires_in": 3600}).encode()
-    if url == igdb.API_URL:
+    if url == igdb.API_URL + "games":
         seen.append(data.decode())
         return json.dumps([{"name": "Iets anders", "cover": {"image_id": "co1"}},
                            {"name": "Black Flag", "cover": {"image_id": "co2"}}]).encode()

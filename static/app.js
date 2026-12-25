@@ -118,6 +118,7 @@ function card({found, copies}) {
     : [listView ? g.platform : null, g.edition, g.location].filter(Boolean).join(" · ")));
   if (copies.length === 1 && g.completion)
     info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
+  if (copies.some(c => c.loaned_to)) info.append(el("span", "loaned", "Uitgeleend"));
   b.append(art, info);
   b.onclick = () => {
     anchor = {key: g.key, top: b.getBoundingClientRect().top};
@@ -419,6 +420,7 @@ function renderDash() {
   }
   const grid = el("div", "panels");
   grid.append(
+    worth(),
     bars("Games per platform", "platform"),
     bars("Voortgang", "completion"),
     bars("Locatie", "location"),

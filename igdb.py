@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 TOKEN_URL = "https://id.twitch.tv/oauth2/token"
-API_URL = "https://api.igdb.com/v4/games"
+API_URL = "https://api.igdb.com/v4/"
 IMAGE_URL = "https://images.igdb.com/igdb/image/upload/t_cover_big/{}.jpg"
 
 # Platformnaam uit de collectie (zonder spaties/leestekens) -> IGDB-platformnummer.
@@ -67,7 +67,7 @@ def _get_token():
     return _token["value"]
 
 
-def _query(query):
+def _query(query, endpoint="games"):
     """Maximaal ongeveer 3 aanvragen per seconde (IGDB staat er 4 toe)."""
     global _last_call
     for attempt in range(3):
@@ -76,7 +76,7 @@ def _query(query):
             time.sleep(max(0, _last_call + 0.3 - time.time()))
             _last_call = time.time()
         try:
-            return json.loads(_http(API_URL, query.encode(), {
+            return json.loads(_http(API_URL + endpoint, query.encode(), {
                 "Client-ID": os.environ["IGDB_CLIENT_ID"].strip(),
                 "Authorization": f"Bearer {token}"}))
         except urllib.error.HTTPError as error:
@@ -114,6 +114,41 @@ def search(title, platform=None):
                 "year": time.gmtime(released).tm_year if released and released > 0 else None,
                 "image": image})
     return results
+
+
+def _ask(query, endpoint="games"):
+    try:
+        return _query(query, endpoint)
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        raise IgdbError("IGDB is niet bereikbaar. Heeft de container internet?") from None
+
+
+def find_series(name):
+    term = re.sub(r'["\\;*]', " ", name).strip()
+    if not term:
+        return []
+    rows = _ask(f'fields name,games; where name ~ *"{term}"*; limit 20;', "collections")
+    found = [{"id": r["id"], "name": r.get("name", ""), "games": len(r.get("games", []))}
+             for r in rows if r.get("games")]
+    # Exact dezelfde naam eerst, daarna de grootste reeks.
+    return sorted(found, key=lambda s: (tight(s["name"]) != tight(term), -s["games"]))
+
+
+def series_games(series_id):
+    """Hoofdgames van een reeks: zonder andere edities, uitbreidingen en dergelijke."""
+    rows = _ask("fields name,alternative_names.name,first_release_date; "
+                f"where collections = ({int(series_id)}) & version_parent = null & parent_game = null; "
+                "sort first_release_date asc; limit 500;")
+    result = []
+    for row in rows:
+        released = row.get("first_release_date")
+        result.append({
+            "name": row.get("name", ""),
+            "names": [row.get("name", "")]
+                     + [a.get("name", "") for a in row.get("alternative_names", [])],
+            "year": time.gmtime(released).tm_year if released and released > 0 else None,
+            "upcoming": bool(released and released > time.time())})
+    return result
 
 
 def best_match(title, platform):

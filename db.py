@@ -97,6 +97,12 @@ MIGRATIONS = [
         "CREATE INDEX games_list ON games (list_id)",
         "CREATE INDEX hardware_list ON hardware (list_id)",
     ],
+    [  # 5: aankoopprijs, waarde en uitlenen
+        "ALTER TABLE games ADD COLUMN price NUMERIC(10,2), ADD COLUMN value NUMERIC(10,2), "
+        "ADD COLUMN loaned_to TEXT, ADD COLUMN date_loaned DATE",
+        "ALTER TABLE hardware ADD COLUMN price NUMERIC(10,2), ADD COLUMN value NUMERIC(10,2), "
+        "ADD COLUMN loaned_to TEXT, ADD COLUMN date_loaned DATE",
+    ],
 ]
 
 

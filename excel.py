@@ -13,12 +13,14 @@ COLUMNS = [  # (Excel-kop, databaseveld)
     ("Players", "players"), ("Remarks", "remarks"), ("Game", "cond_game"),
     ("Case", "cond_case"), ("Instructions", "cond_manual"),
     ("Language", "language"), ("Region", "region"), ("Location", "location"),
+    ("Price", "price"), ("Value", "value"), ("Loaned to", "loaned_to"), ("Loaned on", "date_loaned"),
 ]
+MONEY_FIELDS = ["price", "value"]
 FEATURES = ["Move", "Kinect", "VR", "Camera", "3D", "PRO", "Handheld",
             "Instrument", "Plus", "Gun"]
 TEXT_FIELDS = ["platform", "title", "edition", "series", "genre", "completion",
                "remarks", "cond_game", "cond_case", "cond_manual", "language",
-               "region", "location"]
+               "region", "location", "loaned_to"]
 # Alleen duidelijke schrijfvarianten worden gelijkgetrokken.
 ALIASES = {
     "genre": {"vn": "Visual novel", "visual novel": "Visual novel", "rhytm": "Rhythm"},
@@ -57,6 +59,24 @@ def clean_players(value):
     return n if 0 < n < 1000 else None
 
 
+def loan_date(loaned_to, value):
+    """Uitgeleend zonder datum: vandaag. Niet uitgeleend: geen datum."""
+    return (clean_date(value) or dt.date.today()) if loaned_to else None
+
+
+def clean_money(value):
+    """Bedrag in euro's; accepteert ook "€ 1.250,50"."""
+    if isinstance(value, str):
+        value = value.replace("€", "").replace(" ", "")
+        if "," in value:
+            value = value.replace(".", "").replace(",", ".")
+    try:
+        amount = round(float(value), 2)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return amount if 0 <= amount < 10_000_000 else None
+
+
 def read_workbook(stream, present=None):
     """Geeft (games, waarschuwingen). Vult 'present' met de velden die een kolom hebben. Zoekt zelf de kopregel op."""
     wb = openpyxl.load_workbook(stream, read_only=True, data_only=True)
@@ -89,6 +109,10 @@ def _read_rows(rows, head, header_row):
                 game[field] = clean_date(raw)
                 if raw not in (None, "") and game[field] is None:
                     warnings.append(f"Rij {number}: datum '{raw}' niet herkend")
+            elif field in MONEY_FIELDS:
+                game[field] = clean_money(raw)
+                if raw not in (None, "") and game[field] is None:
+                    warnings.append(f"Rij {number}: bedrag '{raw}' niet herkend")
             elif field == "players":
                 game[field] = clean_players(raw)
             else:

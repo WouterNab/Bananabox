@@ -6,6 +6,7 @@
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
 <script src="/static/app.js" defer></script>
 <script src="/static/hardware.js" defer></script>
+<script src="/static/extras.js" defer></script>
 <script src="/static/lists.js" defer></script></head>
 <body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}">
 <header>
@@ -33,7 +34,12 @@
   </div>
 </header>
 <main id="collection">
-  <p id="count" aria-live="polite">Laden…</p>
+  <div class="toolrow">
+    <p id="count" aria-live="polite">Laden…</p>
+    <button type="button" id="playbutton">🎲 Wat zal ik spelen?</button>
+    <button type="button" id="seriesbutton">Series aanvullen</button>
+    <button type="button" id="loanbutton">Uitgeleend</button>
+  </div>
   <div id="games" class="grid"></div>
   <div id="more"></div>
 </main>
@@ -115,6 +121,10 @@
         <label>Aantal<input name="quantity" type="number" min="1" max="999" required></label>
         <label>Status<select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></label>
         <label id="parentrow">Gekoppeld aan<select name="parent_id"></select></label>
+        <label>Aankoopprijs (€)<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Waarde nu (€)<input name="value" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Uitgeleend aan<input name="loaned_to" maxlength="80" placeholder="Niet uitgeleend"></label>
+        <label>Sinds<input name="date_loaned" type="date"></label>
         <label class="full">Opmerkingen<textarea name="notes" rows="2"></textarea></label>
         <fieldset class="full" id="hwphoto"><legend>Foto</legend>
           <img id="hwimg" class="preview" alt="Foto" hidden>
@@ -160,6 +170,10 @@
       <label>Staat game<input name="cond_game" list="l-cond"></label>
       <label>Staat doosje<input name="cond_case" list="l-cond"></label>
       <label>Staat boekje<input name="cond_manual" list="l-cond"></label>
+      <label>Aankoopprijs (€)<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>Waarde nu (€)<input name="value" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>Uitgeleend aan<input name="loaned_to" maxlength="80" placeholder="Niet uitgeleend"></label>
+      <label>Sinds<input name="date_loaned" type="date"></label>
       <label class="full">Opmerkingen<textarea name="remarks" rows="2"></textarea></label>
       <fieldset class="full"><legend>Kenmerken</legend><div id="checks"></div></fieldset>
       <fieldset class="full" id="coverbox"><legend>Hoesfoto</legend>
@@ -180,6 +194,32 @@
     </div>
   </form>
   <div id="lists"></div>
+</dialog>
+
+<dialog id="play">
+  <div class="head"><h2>Wat zal ik spelen?</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="fields">
+    <label>Platform<select id="playplatform"></select></label>
+    <label>Spelers<select id="playplayers"><option value="0">Maakt niet uit</option><option value="2">2 of meer</option><option value="4">4 of meer</option></select></label>
+  </div>
+  <label class="check"><input type="checkbox" id="playstarted"> Ook games waar ik al aan begonnen ben</label>
+  <div id="playresult" aria-live="polite"></div>
+  <div class="actions"><span></span><button type="button" id="playopen">Openen</button><button type="button" class="primary" id="playagain">Kies een andere</button></div>
+</dialog>
+
+<dialog id="series">
+  <div class="head"><h2>Series aanvullen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <form id="seriesform" class="searchrow"><input id="seriesq" type="search" list="seriesnames" placeholder="Naam van de serie…" aria-label="Naam van de serie" required><button class="primary">Zoek</button></form>
+  <datalist id="seriesnames"></datalist>
+  <label id="seriespickrow" hidden>Reeks<select id="seriespick"></select></label>
+  <p class="note" id="seriesnote"></p>
+  <div id="seriesresults"></div>
+  <p class="note">Gegevens van IGDB. Remasters en heruitgaven met een andere titel kunnen als ontbrekend worden getoond.</p>
+</dialog>
+
+<dialog id="loans">
+  <div class="head"><h2>Uitgeleend</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div id="loanlist"></div>
 </dialog>
 
 <dialog id="group">

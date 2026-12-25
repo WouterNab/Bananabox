@@ -140,3 +140,12 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .rename{flex-direction:row!important;flex-wrap:wrap}.rename input{flex:1 1 180px}
 .share{flex-direction:row;justify-content:space-between;align-items:center;gap:10px;color:var(--text);font-size:14px;padding:4px 0}
 @media(max-width:600px){header nav{gap:0}header nav button{padding:4px 7px;font-size:14px}}
+
+.toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.toolrow p{margin:0;flex:1 1 100%}
+.toolrow button{font-size:13px;padding:5px 10px}
+.card .loaned{font-size:12px;font-weight:600;color:var(--accent)}
+#play .fields{margin-bottom:8px}.playpick{display:flex;gap:12px;align-items:center;margin:14px 0}
+.playpick img{width:96px;border-radius:8px;flex:none}.playpick strong{display:block;font-size:18px}
+.seriesrow,.loanrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.seriesrow>span,.loanrow>span{min-width:0;overflow-wrap:anywhere}.seriesrow .sub,.loanrow .sub{display:block}
+.seriesrow button,.loanrow button{flex:none;font-size:13px}.seriesrow.have{opacity:.6}

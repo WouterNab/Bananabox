@@ -51,6 +51,7 @@ function hwCard(group) {
   info.append(el("span", "title", first.name),
     el("span", "sub", [first.kind, first.color].filter(Boolean).join(" · ")),
     el("span", "status", [...new Set(group.map(h => h.status))].join(", ")));
+  if (group.some(h => h.loaned_to)) info.append(el("span", "loaned", "Uitgeleend"));
   b.append(art, info);
   b.onclick = () => group.length > 1 ? hwChoose(group) : openHardware(first);
   return b;
