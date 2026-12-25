@@ -17,6 +17,7 @@ import excel
 import hardware
 import igdb
 import importer
+import lists
 
 FIELDS = [f for _, f in excel.COLUMNS]
 MIN_PASSWORD = 8
@@ -142,7 +143,8 @@ def create_app():
             prefs = {name: preference(con, name) for name in PREFERENCES}
         return render_template("index.html", user=g.user, csrf=csrf_token(),
                                features=excel.FEATURES,
-                               kinds=hardware.KINDS, statuses=hardware.STATUSES, **prefs)
+                               kinds=hardware.KINDS, statuses=hardware.STATUSES,
+                               item_kinds=lists.ITEM_KINDS, **prefs)
 
     def preference(con, name):
         row = con.execute("SELECT value FROM settings WHERE key=%s",
@@ -271,6 +273,7 @@ def create_app():
         return jsonify(ok=True)
 
     hardware.register(app, login_required)
+    lists.register(app, login_required, insert_game)
 
     # ---------- cover art via IGDB ----------
     def require_igdb():
@@ -384,6 +387,7 @@ def create_app():
             con.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (g.user["id"],))
             current = collection(con)
             if mode == "wipe":
+                on_lists = lists.relink_snapshot(con, g.user["id"])
                 con.execute("DELETE FROM games WHERE owner_id=%s", (g.user["id"],))
                 deleted, added = current, games
             else:
@@ -412,6 +416,8 @@ def create_app():
                                 (game["id"], g.user["id"]))
             for game in added:
                 insert_game(con, stored(game))
+            if mode == "wipe":
+                lists.relink(con, g.user["id"], on_lists)
         return jsonify(imported=len(added), updated=len(updated), deleted=len(deleted),
                        warnings=warnings[:20])
 

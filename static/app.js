@@ -248,6 +248,7 @@ function openEditor(g) {
   $("#unlock").checked = false;
   setLocked(Boolean(g) && editLock);
   showCover();
+  run(editorLists)(g);
   $("#coverresults").replaceChildren();
   $("#coverq").value = g ? g.title : "";
   $("#coversearch").hidden = !igdbReady;
@@ -306,10 +307,11 @@ $("#coverdel").onclick = run(async () => {
 function showTab(tab) {
   $("#dash").hidden = tab !== "dash";
   $("#hw").hidden = tab !== "hw";
+  $("#listpage").hidden = tab !== "lists";
   $("#settings").hidden = tab !== "settings";
   $("#menu").toggleAttribute("aria-current", tab === "settings");
   $$("#q, #add, header .filters, #collection").forEach(n => n.hidden = tab !== "collection");
-  for (const name of ["collection", "hw", "dash"])
+  for (const name of ["collection", "hw", "lists", "dash"])
     $("#tab-" + name).toggleAttribute("aria-current", name === tab);
   if (tab === "dash") renderDash();
   scrollTo(0, 0);

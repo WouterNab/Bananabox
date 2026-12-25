@@ -5,10 +5,11 @@
 <title>Bananabox</title><link rel="stylesheet" href="/static/style.css">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
 <script src="/static/app.js" defer></script>
-<script src="/static/hardware.js" defer></script></head>
+<script src="/static/hardware.js" defer></script>
+<script src="/static/lists.js" defer></script></head>
 <body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}">
 <header>
-  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen">☰</button></nav>
+  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen">☰</button></nav>
   <div class="bar">
     <strong class="brand">Bananabox</strong>
     <input id="q" type="search" placeholder="Zoek titel, serie, editie…" autocomplete="off" aria-label="Zoeken">
@@ -36,6 +37,51 @@
 </main>
 
 <main id="dash" hidden></main>
+
+<main id="listpage" hidden>
+  <div id="listoverview">
+    <div class="listhead"><h2>Mijn lijsten</h2><button type="button" id="managebutton">Beheren en delen</button></div>
+    <div class="listgrid" id="ownlists"></div>
+    <h2 id="sharedhead" hidden>Gedeeld met mij</h2>
+    <div class="listgrid" id="sharedlists"></div>
+  </div>
+  <div id="listdetail" hidden>
+    <button type="button" id="listback">← Alle lijsten</button>
+    <div class="listhead"><div><h2 id="listtitle"></h2><span class="note" id="listsub"></span></div></div>
+    <div class="filters">
+      <input id="listq" type="search" placeholder="Zoek in deze lijst…" aria-label="Zoek in deze lijst">
+      <button type="button" id="additem" class="primary">+ Nieuw item</button>
+      <button type="button" id="addowned">+ Uit mijn collectie</button>
+    </div>
+    <div id="listitems"></div>
+  </div>
+</main>
+
+<dialog id="itemeditor">
+  <form id="itemform">
+    <div class="head"><h2 id="itemtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <fieldset id="itemfields" class="plain">
+      <div class="fields">
+        <label class="full freeonly">Naam<input name="title"></label>
+        <label class="freeonly">Soort<select name="kind">{% for k in item_kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+        <label class="freeonly">Platform<select name="platform"></select></label>
+        <label class="full">Opmerking<textarea name="notes" rows="2"></textarea></label>
+      </div>
+    </fieldset>
+    <button type="button" id="itembought" class="primary">✓ Gekocht: naar mijn collectie</button>
+    <button type="button" id="itemopen">Open in mijn collectie</button>
+    <div class="actions">
+      <button type="button" id="itemdelete" class="danger">Van lijst halen</button><span></span>
+      <button type="button" data-close>Sluiten</button><button class="primary" id="itemsave">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="picker">
+  <div class="head"><h2>Uit mijn collectie</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <input id="pickq" type="search" placeholder="Zoek een game…" aria-label="Zoek een game">
+  <div id="pickresults"></div>
+</dialog>
 
 <main id="hw" hidden>
   <div class="filters" id="hwfilters">
@@ -118,6 +164,7 @@
       </fieldset>
     </div>
     </fieldset>
+    <fieldset id="gamelists"><legend>Mijn lijsten</legend><div id="gamelistchecks"></div></fieldset>
     <div class="actions">
       <button type="button" id="delete" class="danger">Verwijderen</button><span></span>
       <button type="button" data-close>Annuleren</button><button class="primary" id="save">Opslaan</button>
@@ -144,6 +191,7 @@
   <div class="settings-layout">
     <nav class="settings-nav" aria-label="Onderdelen">
       <button type="button" data-page="account" aria-current="true">Account</button>
+      <button type="button" data-page="lists">Lijsten</button>
       <button type="button" data-page="display">Weergave</button>
       <button type="button" data-page="covers">Cover art</button>
       <button type="button" data-page="excel">Excel</button>
@@ -171,6 +219,17 @@
           <p class="note">Je wordt op dit apparaat uitgelogd.</p>
           <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Uitloggen</button></form>
         </section>
+      </div>
+
+      <div data-section="lists" hidden>
+        <section class="box">
+          <h3>Nieuwe lijst</h3>
+          <form id="newlist">
+            <label>Naam<input name="name" maxlength="80" required placeholder="Bijv. Favorieten of Uitgeleend"></label>
+            <button class="primary">Lijst aanmaken</button>
+          </form>
+        </section>
+        <div id="managelists"></div>
       </div>
 
       <div data-section="display" hidden>

@@ -73,6 +73,15 @@ zelf of zoek je op Wikimedia Commons. Hardware zit niet in de Excel-import of
 Gebruik je een domeinnaam met https, zet dan bij de container **Alleen https**
 (`COOKIE_SECURE`) op `true`. Inloggen kan daarna niet meer via het http-adres.
 
+## Wishlist en eigen lijsten
+
+Iedere gebruiker heeft een **wishlist** (games en hardware die je nog niet hebt;
+met **Gekocht** verhuizen ze naar je collectie) en kan eigen lijsten maken. Deel
+een lijst via **Instellingen → Lijsten** met andere gebruikers, alleen lezen of
+lezen en bewerken. Anderen zien van gekoppelde games alleen titel, platform,
+editie, status en hoes, niet de locatie of opmerkingen. Bewerken gaat over de
+lijst zelf; niemand anders kan jouw collectie wijzigen.
+
 ## Bijwerken
 
 Staat er bij Bananabox **update ready** (of na **Check for Updates**), klik dan op

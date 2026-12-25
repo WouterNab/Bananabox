@@ -47,6 +47,25 @@ MIGRATIONS = [
             hardware_id INTEGER PRIMARY KEY REFERENCES hardware(id) ON DELETE CASCADE,
             image BYTEA NOT NULL, version BIGINT NOT NULL, credit TEXT)""",
     ],
+    [  # 3: wishlist en eigen lijsten
+        """CREATE TABLE lists (
+            id SERIAL PRIMARY KEY,
+            owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name TEXT NOT NULL, kind TEXT NOT NULL)""",
+        "CREATE UNIQUE INDEX lists_wishlist ON lists (owner_id) WHERE kind = 'wishlist'",
+        """CREATE TABLE list_items (
+            id SERIAL PRIMARY KEY,
+            list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+            game_id INTEGER REFERENCES games(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL, title TEXT, platform TEXT, notes TEXT,
+            added_by INTEGER REFERENCES users(id) ON DELETE SET NULL)""",
+        "CREATE UNIQUE INDEX list_items_game ON list_items (list_id, game_id)",
+        """CREATE TABLE list_shares (
+            list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            can_edit BOOLEAN NOT NULL,
+            PRIMARY KEY (list_id, user_id))""",
+    ],
 ]
 
 
