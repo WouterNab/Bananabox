@@ -101,6 +101,10 @@ de game al hebt. Een onbekende code koppel je één keer aan een game (of je maa
 een nieuwe game mee). Op Android (Chrome) kijkt de camera direct mee; op iPhone maak
 je een foto van de code. Rechtstreeks meekijken werkt alleen via https.
 
+Je kunt ook een **foto van de voorkant** maken: Bananabox leest de tekst op het
+hoesje en toont de games die erbij passen. Dat gebeurt op je eigen server. Houd het
+doosje recht en goed verlicht; bij sierletters lukt het niet altijd.
+
 Zoeken verdraagt typfouten: vindt de gewone zoekopdracht niets, dan zie je wat erop
 lijkt. Sorteren en filteren kan op waarde, score en speeltijd. Score en speeltijd
 komen uit de game-informatie: haal die voor al je games op via **☰ →

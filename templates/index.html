@@ -263,10 +263,11 @@
 </dialog>
 
 <dialog id="scan">
-  <div class="head"><h2>Scan streepjescode</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="head"><h2>Scannen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
   <video id="scanvideo" playsinline muted hidden></video>
   <p class="note" id="scannote" aria-live="polite"></p>
   <label class="button" id="scanphotolabel">Maak een foto van de streepjescode<input id="scanfile" type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="button" id="scanfrontlabel">Maak een foto van de voorkant<input id="scanfront" type="file" accept="image/*" capture="environment" hidden></label>
   <form id="scanform" class="searchrow"><input id="scancode" inputmode="numeric" placeholder="Of typ het nummer" aria-label="Nummer onder de streepjescode"><button>Zoek</button></form>
   <div id="scanresults"></div>
 </dialog>

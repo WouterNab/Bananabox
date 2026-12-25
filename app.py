@@ -17,6 +17,7 @@ import barcode
 import coverjob
 import db
 import excel
+import frontcover
 import hardware
 import igdb
 import importer
@@ -382,6 +383,16 @@ def create_app():
     @login_required
     def barcode_read():
         return jsonify(code=barcode.read(request.get_data()))
+
+    # ---------- game herkennen aan een foto van de voorkant ----------
+    @app.post("/api/frontcover")
+    @login_required
+    def frontcover_read():
+        words = frontcover.read_words(request.get_data())
+        with db.connect() as con:
+            games = con.execute("SELECT id, title, platform FROM games WHERE owner_id=%s",
+                                (g.user["id"],)).fetchall()
+        return jsonify(ids=[game["id"] for game in frontcover.rank(words, games)])
 
     # ---------- cover art via IGDB ----------
     def require_igdb():

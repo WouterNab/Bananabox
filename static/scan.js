@@ -2,6 +2,7 @@
 // Streepjescode scannen. Gebruikt de hulpfuncties uit app.js.
 const scanner = $("#scan"), video = $("#scanvideo");
 let stream = null, scanRound = 0;  // elke keer openen of sluiten maakt oudere acties ongeldig
+let pendingCode = null;  // gescande streepjescode die nog bij geen game hoort
 
 function stopCamera() {
   stream?.getTracks().forEach(t => t.stop());
@@ -36,6 +37,7 @@ async function openScan() {
   const round = ++scanRound;
   stopCamera();
   scanner.classList.remove("linking");
+  pendingCode = null;
   $("#scanresults").replaceChildren();
   $("#scancode").value = "";
   $("#scannote").textContent = "";
@@ -75,42 +77,92 @@ async function lookUp(text) {
   other.onclick = () => linkTo(code, pool);
   box.replaceChildren(...known.map(g => resultRow(g, () => show(g))), againButton(), other);
 }
-// Typ een deel van de naam en tik de game aan waar de code bij hoort.
-function linkTo(code, pool) {
-  scanner.classList.add("linking");  // alleen nog het zoeken in beeld
-  $("#scannote").textContent = `Code ${code}. Bij welke game hoort hij? Typ een deel van de naam en tik de game aan.`;
+// Tik op een game: hoort er een nieuwe code bij, dan koppelen; anders openen.
+async function choose(g) {
+  const code = pendingCode;
+  if (!code) return show(g);
+  if (!g.can_edit) return show(g);
+  if (g.barcode && g.barcode !== code && !confirm("Deze game heeft al een andere streepjescode. Vervangen?")) return;
+  await api("/api/games/" + g.id, "PUT", {...g, barcode: code});
+  await load();
+  toast("Streepjescode gekoppeld");
+  show(games.find(x => x.id === g.id) || {...g, barcode: code});
+}
+function coverRow(g) {
+  const row = resultRow(g, () => choose(g));
+  if (g.cover) {
+    const img = el("img");
+    img.src = `/api/games/${g.id}/cover?v=${g.cover}`;
+    img.alt = "";
+    row.classList.add("withcover");
+    row.prepend(img);
+  }
+  return row;
+}
+// Zoeken op een deel van de naam.
+function nameSearch(pool) {
   const search = el("input"), found = el("div");
   search.type = "search";
   search.placeholder = "Naam van de game…";
   search.setAttribute("aria-label", "Naam van de game");
   search.autocomplete = "off";
-  const mine = [...pool.values()].filter(g => g.can_edit && g.barcode !== code);
   search.oninput = () => {
     const words = norm(search.value).split(/\s+/).filter(Boolean);
-    const matches = f => mine.filter(g => words.every(w => f(prepare(g), w)));
+    const matches = f => [...pool.values()].filter(g => words.every(w => f(prepare(g), w)));
     let hits = words.length ? matches(exactly) : [];
     if (words.length && !hits.length) hits = matches(roughly);
     hits.sort((a, b) => cmp(a.title, b.title) || cmp(a.platform, b.platform));
-    found.replaceChildren(...hits.slice(0, 50).map(g => resultRow(g, async () => {
-      if (g.barcode && !confirm("Deze game heeft al een andere streepjescode. Vervangen?")) return;
-      await api("/api/games/" + g.id, "PUT", {...g, barcode: code});
-      await load();
-      toast("Streepjescode gekoppeld");
-      show(games.find(x => x.id === g.id) || {...g, barcode: code});
-    })));
+    found.replaceChildren(...hits.slice(0, 50).map(g => resultRow(g, () => choose(g))));
     if (hits.length > 50) found.append(el("p", "note", "Er zijn er meer. Typ iets preciezer."));
     if (words.length && !hits.length) found.append(el("p", "note", "Niet in je collectie."));
   };
-  const add = el("button", "primary", "+ Nieuwe game met deze code");
+  return [search, found];
+}
+function addButton() {
+  const code = pendingCode, add = el("button", "primary", code ? "+ Nieuwe game met deze code" : "+ Nieuwe game");
   add.type = "button";
   add.onclick = () => {
     scanner.close();
     openEditor(null);
-    form.barcode.value = code;
+    if (code) form.barcode.value = code;
   };
-  $("#scanresults").replaceChildren(search, found, add, againButton());
+  return add;
+}
+// Typ een deel van de naam en tik de game aan waar de code bij hoort.
+function linkTo(code, pool) {
+  pendingCode = code;
+  scanner.classList.add("linking");  // de knoppen voor de streepjescode zijn nu niet meer nodig
+  $("#scannote").textContent = `Code ${code}. Bij welke game hoort hij? Typ een deel van de naam en tik de game aan, of maak een foto van de voorkant.`;
+  const [search, found] = nameSearch(pool);
+  $("#scanresults").replaceChildren(search, found, addButton(), againButton());
   search.focus();
 }
+// Foto van de voorkant: de server leest de tekst en zoekt de titels erbij.
+$("#scanfront").onchange = run(async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const round = ++scanRound;
+  stopCamera();
+  $("#scanresults").replaceChildren();
+  $("#scannote").textContent = "Voorkant bekijken…";
+  let ids, all;
+  try {
+    ids = (await api("/api/frontcover", "POST", await shrink(file, 2400))).ids;
+    all = await api("/api/games?list=all");
+  } catch (error) {
+    if (round === scanRound) $("#scannote").textContent = "";
+    throw error;
+  }
+  if (round !== scanRound) return;
+  const pool = new Map(games.concat(all).map(g => [g.id, g]));
+  const hits = ids.map(id => pool.get(id)).filter(Boolean);
+  $("#scannote").textContent = hits.length ? "Is het een van deze? Tik hem aan."
+    : "Niets herkend. Probeer het recht van voren met goed licht, of typ een deel van de naam.";
+  scanner.classList.add("linking");  // zodat de gevonden games meteen in beeld staan
+  const [search, found] = nameSearch(pool);
+  $("#scanresults").replaceChildren(...hits.map(coverRow), search, found, addButton(), againButton());
+});
 function prepare(g) {
   if (!g.hay) {
     g.fuzzy = [g.title, g.series, g.edition, g.platform].map(tight).join(" ");
