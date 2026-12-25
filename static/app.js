@@ -306,6 +306,8 @@ $("#coverdel").onclick = run(async () => {
 function showTab(tab) {
   $("#dash").hidden = tab !== "dash";
   $("#hw").hidden = tab !== "hw";
+  $("#settings").hidden = tab !== "settings";
+  $("#menu").toggleAttribute("aria-current", tab === "settings");
   $$("#q, #add, header .filters, #collection").forEach(n => n.hidden = tab !== "collection");
   for (const name of ["collection", "hw", "dash"])
     $("#tab-" + name).toggleAttribute("aria-current", name === tab);
@@ -457,7 +459,11 @@ async function loadUsers() {
     return li;
   }));
 }
-$("#menu").onclick = run(async () => { $("#settings").showModal(); await coverStatus(); await loadUsers(); });
+$("#menu").onclick = run(async () => { showTab("settings"); await coverStatus(); await loadUsers(); });
+$$(".settings-nav button").forEach(button => button.onclick = () => {
+  $$(".settings-nav button").forEach(b => b.toggleAttribute("aria-current", b === button));
+  $$("[data-section]").forEach(n => n.hidden = n.dataset.section !== button.dataset.page);
+});
 $("#showcovers").onchange = run(async e => {
   const box = e.target;
   try { await api("/api/preferences", "PUT", {covers: box.checked}); }
@@ -475,8 +481,9 @@ $("#editlock").onchange = run(async e => {
 let pending = null;  // bestand en controlegetal van de getoonde verschillen
 async function doImport(data) {
   const r = await api("/api/import", "POST", data);
-  $("#importform").reset(); $("#diff").close(); $("#settings").close();
+  $("#importform").reset(); $("#diff").close();
   await load();
+  showTab("collection");
   toast(`${r.imported} toegevoegd, ${r.updated} bijgewerkt, ${r.deleted} verwijderd`
     + (r.warnings.length ? `, ${r.warnings.length} waarschuwing(en)` : ""));
   if (r.warnings.length) alert(r.warnings.join("\n"));

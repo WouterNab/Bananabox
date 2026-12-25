@@ -8,12 +8,11 @@
 <script src="/static/hardware.js" defer></script></head>
 <body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}">
 <header>
-  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-dash">Dashboard</button></nav>
+  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen">☰</button></nav>
   <div class="bar">
     <strong class="brand">Bananabox</strong>
     <input id="q" type="search" placeholder="Zoek titel, serie, editie…" autocomplete="off" aria-label="Zoeken">
     <button id="add" class="primary" aria-label="Game toevoegen">+<span class="wide"> Game</span></button>
-    <button id="menu" aria-label="Beheer en account">☰</button>
   </div>
   <div class="filters">
     <select data-filter="platform" aria-label="Platform"></select>
@@ -140,43 +139,95 @@
   <div class="actions"><span></span><button type="button" data-close>Annuleren</button><button type="button" class="primary" id="diffapply">Doorvoeren</button></div>
 </dialog>
 
-<dialog id="settings">
-  <div class="head"><h2>{{ user.username }}</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-  <section><h3>Weergave</h3>
-    <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> Cover art tonen</label>
-    <label class="check"><input type="checkbox" id="editlock" {% if edit_lock %}checked{% endif %}> Bewerkbeveiliging (eerst "Bewerken" aanvinken)</label>
-    <p class="note" id="coverstatus">Laden…</p>
-    <button type="button" id="fetchcovers" hidden>Ontbrekende covers ophalen</button>
-    <button type="button" id="stopcovers" hidden>Stoppen</button>
-    <p class="note">Covers komen van <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>.</p>
-  </section>
-  <section><h3>Importeren uit Excel</h3>
-    <form id="importform">
-      <input type="file" name="file" accept=".xlsx" required>
-      <label class="check"><input type="radio" name="mode" value="select" checked> Verschillen bekijken en per regel kiezen</label>
-      <label class="check"><input type="radio" name="mode" value="overwrite"> Alles overschrijven met het bestand</label>
-      <label class="check"><input type="radio" name="mode" value="wipe"> Eerst mijn hele collectie wissen</label>
-      <button class="primary">Doorgaan</button>
-    </form>
-  </section>
-  <section><h3>Exporteren</h3><a class="button" href="/api/export">Download als Excel</a></section>
-  <section><h3>Wachtwoord wijzigen</h3>
-    <form id="passwordform">
-      <input type="password" name="current" placeholder="Huidig wachtwoord" autocomplete="current-password" required>
-      <input type="password" name="password" placeholder="Nieuw wachtwoord (min. 8)" autocomplete="new-password" minlength="8" required>
-      <button>Wijzigen</button>
-    </form>
-  </section>
-  {% if user.is_admin %}
-  <section><h3>Gebruikers</h3><ul id="users"></ul>
-    <form id="userform">
-      <input name="username" placeholder="Gebruikersnaam" autocapitalize="none" autocomplete="off" required>
-      <input type="password" name="password" placeholder="Wachtwoord (min. 8)" autocomplete="new-password" minlength="8" required>
-      <button>Gebruiker toevoegen</button>
-    </form>
-  </section>
-  {% endif %}
-  <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Uitloggen</button></form>
-</dialog>
+<main id="settings" hidden>
+  <h1>Instellingen</h1>
+  <div class="settings-layout">
+    <nav class="settings-nav" aria-label="Onderdelen">
+      <button type="button" data-page="account" aria-current="true">Account</button>
+      <button type="button" data-page="display">Weergave</button>
+      <button type="button" data-page="covers">Cover art</button>
+      <button type="button" data-page="excel">Excel</button>
+      {% if user.is_admin %}<button type="button" data-page="users">Gebruikers</button>{% endif %}
+    </nav>
+    <div class="settings-pages">
+
+      <div data-section="account">
+        <section class="box">
+          <div class="profile">
+            <span class="avatar" aria-hidden="true">{{ user.username[:1]|upper }}</span>
+            <div><strong>{{ user.username }}</strong><span class="note">{{ "Beheerder" if user.is_admin else "Gebruiker" }}</span></div>
+          </div>
+        </section>
+        <section class="box">
+          <h3>Wachtwoord wijzigen</h3>
+          <form id="passwordform">
+            <label>Huidig wachtwoord<input type="password" name="current" autocomplete="current-password" required></label>
+            <label>Nieuw wachtwoord (minimaal 8 tekens)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <button class="primary">Wachtwoord wijzigen</button>
+          </form>
+        </section>
+        <section class="box">
+          <h3>Uitloggen</h3>
+          <p class="note">Je wordt op dit apparaat uitgelogd.</p>
+          <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Uitloggen</button></form>
+        </section>
+      </div>
+
+      <div data-section="display" hidden>
+        <section class="box">
+          <h3>Bewerken</h3>
+          <label class="check"><input type="checkbox" id="editlock" {% if edit_lock %}checked{% endif %}> Bewerkbeveiliging</label>
+          <p class="note">Aan: een game of hardware opent alleen-lezen tot je "Bewerken" aanvinkt.</p>
+        </section>
+      </div>
+
+      <div data-section="covers" hidden>
+        <section class="box">
+          <h3>Weergave</h3>
+          <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> Cover art tonen</label>
+        </section>
+        <section class="box">
+          <h3>Automatisch ophalen</h3>
+          <p class="note" id="coverstatus">Laden…</p>
+          <button type="button" id="fetchcovers" class="primary" hidden>Ontbrekende covers ophalen</button>
+          <button type="button" id="stopcovers" hidden>Stoppen</button>
+          <p class="note">Covers komen van <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>.</p>
+        </section>
+      </div>
+
+      <div data-section="excel" hidden>
+        <section class="box">
+          <h3>Importeren</h3>
+          <form id="importform">
+            <label>Excelbestand (.xlsx)<input type="file" name="file" accept=".xlsx" required></label>
+            <label class="check"><input type="radio" name="mode" value="select" checked> Verschillen bekijken en per regel kiezen</label>
+            <label class="check"><input type="radio" name="mode" value="overwrite"> Alles overschrijven met het bestand</label>
+            <label class="check"><input type="radio" name="mode" value="wipe"> Eerst mijn hele collectie wissen</label>
+            <button class="primary">Doorgaan</button>
+          </form>
+        </section>
+        <section class="box">
+          <h3>Exporteren</h3>
+          <p class="note">Download je games als Excelbestand. Hardware en hoesfoto's zitten er niet in.</p>
+          <a class="button" href="/api/export">Download als Excel</a>
+        </section>
+      </div>
+
+      {% if user.is_admin %}
+      <div data-section="users" hidden>
+        <section class="box"><h3>Gebruikers</h3><ul id="users"></ul></section>
+        <section class="box">
+          <h3>Gebruiker toevoegen</h3>
+          <form id="userform">
+            <label>Gebruikersnaam<input name="username" autocapitalize="none" autocomplete="off" required></label>
+            <label>Wachtwoord (minimaal 8 tekens)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <button class="primary">Gebruiker toevoegen</button>
+          </form>
+        </section>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</main>
 <div id="toast" role="status" popover="manual"></div>
 </body></html>
