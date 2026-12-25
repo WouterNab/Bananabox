@@ -155,3 +155,6 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .summary{line-height:1.5;white-space:pre-line}.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.shots img{width:100%;border-radius:8px}
 #viewmore a,#viewsource a{color:var(--accent)}
 #gameview .actions button{padding-left:12px;padding-right:12px;white-space:nowrap}
+.pricelinks{margin:0 0 8px;font-size:14px}.pricelinks a{color:var(--accent);margin-right:10px;white-space:nowrap;display:inline-block;padding:4px 0}
+#viewworth{margin-bottom:12px}
+.barrow.money{grid-template-columns:minmax(80px,34%) 1fr auto}.barrow.money .num{min-width:92px;text-align:right}.barrow.money small{display:block;opacity:.65;font-size:11px}

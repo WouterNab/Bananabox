@@ -131,6 +131,27 @@ function worth() {
   const box = panel("Waarde", "Opgeteld van wat je zelf hebt ingevuld. Bij hardware telt de prijs per stuk.");
   const own = games.filter(g => g.can_edit), hw = el("p", null, "Hardware: laden…");
   box.append(el("p", null, "Games in deze weergave: " + totals(own)), hw);
+  const platforms = new Map();
+  for (const g of own) {
+    const p = platforms.get(g.platform) || {sum: 0, filled: 0, total: 0};
+    p.total++;
+    if (g.value != null) { p.sum += g.value; p.filled++; }
+    platforms.set(g.platform, p);
+  }
+  const rows = [...platforms].filter(([, p]) => p.filled).sort((a, b) => b[1].sum - a[1].sum || cmp(a[0], b[0]));
+  if (rows.length) box.append(el("h4", null, "Waarde per platform"));
+  for (const [name, p] of rows) {
+    const row = el("button", "barrow money"), track = el("span", "track"), fill = el("span", "fill");
+    fill.style.width = (rows[0][1].sum ? p.sum / rows[0][1].sum * 100 : 0) + "%";
+    track.append(fill);
+    row.type = "button";
+    row.title = `${name}: ${euro.format(p.sum)}, ${p.filled} van ${p.total} games ingevuld`;
+    const amount = el("span", "num", euro.format(p.sum));
+    amount.append(el("small", null, `${p.filled} van ${p.total}`));
+    row.append(el("span", "name", name), track, amount);
+    row.onclick = () => drill("platform", name);
+    box.append(row);
+  }
   run(async () => {
     const rows = await api("/api/hardware?list=all");
     hw.textContent = "Al je hardware: " + totals(rows);

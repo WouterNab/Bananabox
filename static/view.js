@@ -68,6 +68,24 @@ function showInfo(game, data) {
   }
   $("#viewsource").replaceChildren(...(sources.length ? ["Gegevens van ", ...sources.flatMap((a, i) => i ? [" en ", a] : [a])] : []));
 }
+// Zoeklinks: de gebruiker kijkt zelf en vult het bedrag in.
+function priceLinks(g) {
+  const term = encodeURIComponent(`${g.title} ${g.platform}`);
+  $("#priceebay").href = `https://www.ebay.nl/sch/i.html?_nkw=${term}&LH_Sold=1&LH_Complete=1`;
+  $("#pricemarkt").href = `https://www.marktplaats.nl/q/${term}/`;
+  $("#pricechart").href = `https://www.pricecharting.com/search-products?type=videogames&q=${term}`;
+  $("#valueform").hidden = !g.can_edit;
+  $("#valueform").elements.value.value = g.value ?? "";
+}
+$("#valueform").onsubmit = run(async e => {
+  e.preventDefault();
+  const g = viewing, input = e.target.elements.value;
+  const value = input.value === "" ? null : Number(input.value);
+  await api("/api/games/" + g.id, "PUT", {...g, value});
+  await load();
+  if (viewing?.id === g.id) viewing = games.find(x => x.id === g.id) || {...g, value};
+  toast("Waarde opgeslagen");
+});
 async function openView(g) {
   viewing = g;
   $("#viewtitle").textContent = g.title;
@@ -82,6 +100,7 @@ async function openView(g) {
   } else art.append(el("span", "arttitle", g.title));
   $("#viewart").replaceChildren(art);
   ownFacts(g);
+  priceLinks(g);
   $("#viewmore").replaceChildren();
   $("#viewsource").replaceChildren();
   $("#viewmatch").hidden = true;
@@ -92,11 +111,11 @@ async function openView(g) {
   $("#gameview").scrollTop = 0;
   try {
     const data = await api(`/api/games/${g.id}/info`);
-    if (viewing !== g) return;
+    if (viewing?.id !== g.id) return;
     showInfo(g, data);
     $("#viewwrong").hidden = !g.can_edit || !data.configured;
   } catch (e) {
-    if (viewing === g) $("#viewnote").textContent = e.message;
+    if (viewing?.id === g.id) $("#viewnote").textContent = e.message;
   }
 }
 async function searchMatch() {
@@ -105,7 +124,7 @@ async function searchMatch() {
   let results;
   try { results = await api(`/api/games/${g.id}/info/search?q=${encodeURIComponent($("#matchq").value)}`); }
   catch (e) { box.replaceChildren(el("p", "note", e.message)); return; }
-  if (viewing !== g) return;
+  if (viewing?.id !== g.id) return;
   box.replaceChildren(...results.map(r => {
     const row = el("button", "duprow");
     row.type = "button";
@@ -113,7 +132,7 @@ async function searchMatch() {
     row.onclick = run(async () => {
       row.disabled = true;
       const data = await api(`/api/games/${g.id}/info`, "POST", {id: r.id});
-      if (viewing !== g) return;
+      if (viewing?.id !== g.id) return;
       $("#viewmatch").hidden = true;
       showInfo(g, data);
     });

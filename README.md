@@ -94,6 +94,12 @@ release, omschrijving en meer. Met **Bewerken** pas je je eigen gegevens aan. Vi
   Klopt de game niet, kies dan de juiste via **Andere game**.
 - HowLongToBeat heeft geen officiële API; je krijgt een zoeklink.
 
+## Waarde van je collectie
+
+In het gamescherm staan zoeklinks naar eBay (verkochte items), Marktplaats en
+PriceCharting. Vul het bedrag in bij **Waarde nu**. Het dashboard toont het
+totaal en de waarde per platform, voor de lijst die je kiest.
+
 ## Excel opnieuw importeren
 
 Je kiest eerst in welke lijst je importeert. De andere lijsten blijven zoals ze zijn.
