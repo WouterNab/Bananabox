@@ -108,6 +108,9 @@ MIGRATIONS = [
             game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
             data TEXT NOT NULL, fetched BIGINT NOT NULL)""",
     ],
+    [  # 7: streepjescode per game
+        "ALTER TABLE games ADD COLUMN barcode TEXT",
+    ],
 ]
 
 

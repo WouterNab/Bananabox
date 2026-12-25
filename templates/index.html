@@ -8,7 +8,9 @@
 <script src="/static/hardware.js" defer></script>
 <script src="/static/extras.js" defer></script>
 <script src="/static/view.js" defer></script>
-<script src="/static/lists.js" defer></script></head>
+<script src="/static/lists.js" defer></script>
+<script src="/static/scan.js" defer></script>
+<script src="/static/nav.js" defer></script></head>
 <body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen">☰</button></nav>
@@ -26,9 +28,22 @@
     <select data-filter="series" aria-label="Serie"></select>
     <select data-filter="genre" aria-label="Genre"></select>
     <select data-filter="features" aria-label="Kenmerk"></select>
+    <select data-range="hours" aria-label="Speeltijd">
+      <option value="">Elke speeltijd</option><option value="0-5">Tot 5 uur</option><option value="0-10">Tot 10 uur</option>
+      <option value="0-20">Tot 20 uur</option><option value="0-40">Tot 40 uur</option><option value="40-">Meer dan 40 uur</option>
+    </select>
+    <select data-range="score" aria-label="Score">
+      <option value="">Elke score</option><option value="90-">Score 90+</option><option value="80-">Score 80+</option><option value="70-">Score 70+</option>
+    </select>
+    <select data-range="value" aria-label="Waarde">
+      <option value="">Elke waarde</option><option value="set">Waarde ingevuld</option><option value="none">Geen waarde</option>
+      <option value="25-">Boven € 25</option><option value="50-">Boven € 50</option>
+    </select>
     <select id="sort" aria-label="Sorteren">
       <option value="title">Titel A-Z</option><option value="platform">Platform</option>
       <option value="series">Serie</option><option value="new">Laatst toegevoegd</option>
+      <option value="value">Hoogste waarde</option><option value="score">Hoogste score</option>
+      <option value="hours">Kortste speeltijd</option>
     </select>
     <button id="view">Lijst</button>
     <button id="reset" hidden>Wis filters</button>
@@ -37,6 +52,7 @@
 <main id="collection">
   <div class="toolrow">
     <p id="count" aria-live="polite">Laden…</p>
+    <button type="button" id="scanbutton">📷 Scan</button>
     <button type="button" id="playbutton">🎲 Wat zal ik spelen?</button>
     <button type="button" id="seriesbutton">Series aanvullen</button>
     <button type="button" id="loanbutton">Uitgeleend</button>
@@ -188,6 +204,7 @@
       <label>Spelers<input name="players" type="number" min="1" max="999"></label>
       <label>Taal<input name="language" list="l-language"></label>
       <label>Regio<input name="region" list="l-region"></label>
+      <label>Streepjescode<input name="barcode" inputmode="numeric" maxlength="20"></label>
       <label>Toegevoegd<input name="date_added" type="date"></label>
       <label>Uitgespeeld<input name="date_completed" type="date"></label>
       <label>Staat game<input name="cond_game" list="l-cond"></label>
@@ -243,6 +260,15 @@
 <dialog id="loans">
   <div class="head"><h2>Uitgeleend</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
   <div id="loanlist"></div>
+</dialog>
+
+<dialog id="scan">
+  <div class="head"><h2>Scan streepjescode</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <video id="scanvideo" playsinline muted hidden></video>
+  <p class="note" id="scannote" aria-live="polite"></p>
+  <label class="button" id="scanphotolabel">Maak een foto van de streepjescode<input id="scanfile" type="file" accept="image/*" capture="environment" hidden></label>
+  <form id="scanform" class="searchrow"><input id="scancode" inputmode="numeric" placeholder="Of typ het nummer" aria-label="Nummer onder de streepjescode"><button>Zoek</button></form>
+  <div id="scanresults"></div>
 </dialog>
 
 <dialog id="group">
@@ -307,6 +333,13 @@
       </div>
 
       <div data-section="info" hidden>
+        <section class="box">
+          <h3>Voor al je games ophalen</h3>
+          <p class="note" id="infostatus">Laden…</p>
+          <button type="button" id="fetchinfo" class="primary" hidden>Informatie ophalen</button>
+          <button type="button" id="stopinfo" hidden>Stoppen</button>
+          <p class="note">Nodig om op score en speeltijd te sorteren en filteren. Bij een grote collectie duurt dit ongeveer een uur.</p>
+        </section>
         <section class="box">
           <h3>Tonen bij een game</h3>
           <div id="infoparts">{% for key, label in parts %}<label class="check"><input type="checkbox" value="{{ key }}" {% if key in shown_parts %}checked{% endif %}> {{ label }}</label>{% endfor %}</div>

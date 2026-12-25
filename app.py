@@ -12,6 +12,7 @@ from flask import (Flask, Response, abort, g, jsonify, redirect,
                    render_template, request, send_file, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import barcode
 import coverjob
 import db
 import excel
@@ -19,6 +20,7 @@ import hardware
 import igdb
 import importer
 import info
+import infojob
 import lists
 import loans
 import series
@@ -200,6 +202,7 @@ def create_app():
         for field in ("date_added", "date_completed", "date_loaned"):
             row[field] = row[field].isoformat() if row[field] else None
         floats(row)
+        row.update(info.brief(row.pop("info", None), row))
         row["features"] = [f for f in row["features"].split(",") if f]
         row.pop("owner_id", None)
         row["own"], row["can_edit"] = role == "own", role != "read"
@@ -250,8 +253,9 @@ def create_app():
 
     def visible_games(con, chosen):
         """De games van een lijst (ook de extra's), of alle eigen games; elk met de rol."""
-        select = ("SELECT games.*, covers.version AS cover FROM games "
-                  "LEFT JOIN covers ON covers.game_id = games.id WHERE ")
+        select = ("SELECT games.*, covers.version AS cover, game_info.data AS info FROM games "
+                  "LEFT JOIN covers ON covers.game_id = games.id "
+                  "LEFT JOIN game_info ON game_info.game_id = games.id WHERE ")
         order = " ORDER BY lower(title), platform, games.id"
         if chosen == "all":
             rows = con.execute(select + "owner_id=%s" + order, (g.user["id"],)).fetchall()
@@ -347,6 +351,30 @@ def create_app():
     series.register(app, login_required)
     loans.register(app, login_required, game_access)
     info.register(app, login_required, game_access)
+
+    @app.get("/api/info/status")
+    @login_required
+    def info_status():
+        return jsonify(infojob.status(g.user["id"]))
+
+    @app.post("/api/info/fetch")
+    @login_required
+    def info_fetch():
+        require_igdb()
+        infojob.start(g.user["id"])
+        return jsonify(infojob.status(g.user["id"]))
+
+    @app.post("/api/info/stop")
+    @login_required
+    def info_stop():
+        infojob.stop(g.user["id"])
+        return jsonify(ok=True)
+
+    # ---------- streepjescode uit een foto ----------
+    @app.post("/api/barcode")
+    @login_required
+    def barcode_read():
+        return jsonify(code=barcode.read(request.get_data()))
 
     # ---------- cover art via IGDB ----------
     def require_igdb():

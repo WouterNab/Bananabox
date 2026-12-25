@@ -14,13 +14,14 @@ COLUMNS = [  # (Excel-kop, databaseveld)
     ("Case", "cond_case"), ("Instructions", "cond_manual"),
     ("Language", "language"), ("Region", "region"), ("Location", "location"),
     ("Price", "price"), ("Value", "value"), ("Loaned to", "loaned_to"), ("Loaned on", "date_loaned"),
+    ("Barcode", "barcode"),
 ]
 MONEY_FIELDS = ["price", "value"]
 FEATURES = ["Move", "Kinect", "VR", "Camera", "3D", "PRO", "Handheld",
             "Instrument", "Plus", "Gun"]
 TEXT_FIELDS = ["platform", "title", "edition", "series", "genre", "completion",
                "remarks", "cond_game", "cond_case", "cond_manual", "language",
-               "region", "location", "loaned_to"]
+               "region", "location", "loaned_to", "barcode"]
 # Alleen duidelijke schrijfvarianten worden gelijkgetrokken.
 ALIASES = {
     "genre": {"vn": "Visual novel", "visual novel": "Visual novel", "rhytm": "Rhythm"},
@@ -28,9 +29,21 @@ ALIASES = {
 }
 
 
+def clean_barcode(value):
+    """Alleen cijfers; een UPC van 12 cijfers wordt de gelijke EAN van 13."""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    digits = "".join(c for c in str(value) if c in "0123456789")
+    if not 6 <= len(digits) <= 20:
+        return None
+    return "0" + digits if len(digits) == 12 else digits
+
+
 def clean_text(field, value):
     if value is None:
         return None
+    if field == "barcode":
+        return clean_barcode(value)
     text = str(value).strip()[:2000]
     if not text:
         return None

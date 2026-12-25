@@ -94,6 +94,20 @@ release, omschrijving en meer. Met **Bewerken** pas je je eigen gegevens aan. Vi
   Klopt de game niet, kies dan de juiste via **Andere game**.
 - HowLongToBeat heeft geen officiële API; je krijgt een zoeklink.
 
+## Scannen, zoeken en sorteren
+
+**📷 Scan** in de collectie leest de streepjescode van een doosje en laat zien of je
+de game al hebt. Een onbekende code koppel je één keer aan een game (of je maakt er
+een nieuwe game mee). Op Android (Chrome) kijkt de camera direct mee; op iPhone maak
+je een foto van de code. Rechtstreeks meekijken werkt alleen via https.
+
+Zoeken verdraagt typfouten: vindt de gewone zoekopdracht niets, dan zie je wat erop
+lijkt. Sorteren en filteren kan op waarde, score en speeltijd. Score en speeltijd
+komen uit de game-informatie: haal die voor al je games op via **☰ →
+Game-informatie** (bij een grote collectie ongeveer een uur).
+
+De terugknop van je telefoon sluit eerst het geopende venster.
+
 ## Waarde van je collectie
 
 In het gamescherm staan zoeklinks naar eBay (verkochte items), Marktplaats en

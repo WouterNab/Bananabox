@@ -58,20 +58,70 @@ function fillFilters() {
     select.value = old in counts ? old : "";
   }
 }
+// Komt 'word' ergens in 'text' voor met hooguit 'max' typfouten (ook verwisselde letters)?
+function near(text, word, max) {
+  let before = null, prev = Array.from({length: word.length + 1}, (_, i) => i);
+  for (let j = 0; j < text.length; j++) {
+    const row = [0];
+    for (let i = 1; i <= word.length; i++) {
+      let d = Math.min(prev[i - 1] + (word[i - 1] === text[j] ? 0 : 1), prev[i] + 1, row[i - 1] + 1);
+      if (before && i > 1 && word[i - 1] === text[j - 1] && word[i - 2] === text[j])
+        d = Math.min(d, before[i - 2] + 1);
+      row[i] = d;
+    }
+    if (row[word.length] <= max) return true;
+    before = prev; prev = row;
+  }
+  return false;
+}
+const exactly = (g, w) => g.hay.includes(w) || g.tight.includes(w);
+// Korte woorden en woorden met cijfers (FIFA 19) moeten precies kloppen.
+function roughly(g, w) {
+  const word = tight(w);
+  if (exactly(g, w)) return true;
+  if (word.length < 4 || /\d/.test(word)) return false;
+  return near(g.fuzzy, word, word.length < 8 ? 1 : 2);
+}
+// "0-10" = tot en met 10, "40-" = meer dan 40, "set" = ingevuld, "none" = leeg.
+function inRange(field, value, spec) {
+  if (spec === "none") return value == null;
+  if (value == null) return false;
+  if (spec === "set") return true;
+  const [from, to] = spec.split("-");
+  if (field === "score") return value >= +from;
+  return to ? value <= +to : value > +from;
+}
 // keep = true: na opslaan op dezelfde plek in de lijst blijven.
 function apply(keep) {
   const words = norm($("#q").value).split(/\s+/).filter(Boolean);
   const active = $$("[data-filter]").filter(s => s.value).map(s => [s.dataset.filter, s.value]);
-  shown = games.filter(g => (!pick || pick.has(g.id)) && words.every(w => g.hay.includes(w) || g.tight.includes(w)) &&
-    active.every(([f, v]) => f === "features" ? g.features.includes(v) : g[f] === v));
-  const sort = $("#sort").value;
+  const ranges = $$("[data-range]").filter(s => s.value).map(s => [s.dataset.range, s.value]);
+  const chosen = games.filter(g => (!pick || pick.has(g.id)) &&
+    active.every(([f, v]) => f === "features" ? g.features.includes(v) : g[f] === v) &&
+    ranges.every(([f, v]) => inRange(f, g[f], v)));
+  shown = chosen.filter(g => words.every(w => exactly(g, w)));
+  // Niets gevonden: kijk of er iets met een typfout bedoeld is.
+  const guessed = words.length > 0 && !shown.length;
+  if (guessed) shown = chosen.filter(g => words.every(w => roughly(g, w)));
+  const sort = $("#sort").value, byTitle = (a, b) => cmp(a.title, b.title);
+  const missingLast = (a, b, order) => (a == null) - (b == null) || (a == null ? 0 : order * (a - b));
   if (sort === "new") shown.sort((a, b) => cmp(b.date_added || "", a.date_added || "") || b.id - a.id);
-  else shown.sort((a, b) => cmp(a[sort] || "\uffff", b[sort] || "\uffff") || cmp(a.title, b.title));
-  $("#reset").hidden = !active.length && !words.length && !pick;
+  else if (sort === "value" || sort === "score")
+    shown.sort((a, b) => missingLast(a[sort], b[sort], -1) || byTitle(a, b));
+  else if (sort === "hours") shown.sort((a, b) => missingLast(a.hours, b.hours, 1) || byTitle(a, b));
+  else shown.sort((a, b) => cmp(a[sort] || "\uffff", b[sort] || "\uffff") || byTitle(a, b));
+  $("#reset").hidden = !active.length && !ranges.length && !words.length && !pick;
   const total = new Set(games.map(g => g.key)).size, copies = shown.length;
   shown = group(shown);
   $("#count").textContent = (shown.length === total ? `${total} titels` : `${shown.length} van ${total} titels`)
     + ` · ${copies} exemplaren`;
+  if (guessed && copies) $("#count").textContent = "Niets precies zo gevonden, wel dit: " + $("#count").textContent;
+  // Score en speeltijd zijn er pas als de informatie is opgehaald.
+  const unknown = [["hours", "speeltijd"], ["score", "score"]]
+    .filter(([field]) => sort === field || ranges.some(r => r[0] === field))
+    .map(([field, name]) => [games.filter(g => g[field] == null).length, name])
+    .filter(([without]) => without).map(([without, name]) => `${without} zonder ${name}`);
+  if (unknown.length) $("#count").textContent += ` · ${unknown.join(", ")} (ophalen via ☰ → Game-informatie)`;
   if (keep !== true) limit = PAGE;
   render();
 }
@@ -185,7 +235,8 @@ async function load() {
   games = loaded;
   games.forEach(g => {
     g.key = tight(g.title) || g.title;
-    const fields = [g.title, g.series, g.edition, g.platform, g.genre, g.remarks];
+    g.fuzzy = [g.title, g.series, g.edition, g.platform].map(tight).join(" ");
+    const fields = [g.title, g.series, g.edition, g.platform, g.genre, g.remarks, g.barcode];
     g.hay = norm(fields.join(" "));
     g.tight = fields.map(tight).join(" ");  // per veld, niet over velden heen
   });
@@ -312,9 +363,9 @@ $("#delete").onclick = run(async () => {
   editor.close();
   await load();
 });
-async function shrink(file) {
+async function shrink(file, size = 700) {
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Dit beeldformaat wordt niet ondersteund."); });
-  const scale = Math.min(1, 700 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
   const canvas = el("canvas");
   canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
   const context = canvas.getContext("2d");
@@ -619,8 +670,8 @@ async function changeList() {
 }
 $("#listpick").onchange = run(changeList);
 $("#q").oninput = apply;
-$$("[data-filter], #sort").forEach(s => s.onchange = apply);
-$("#reset").onclick = () => { pick = null; $("#q").value = ""; $$("[data-filter]").forEach(s => s.value = ""); apply(); };
+$$("[data-filter], [data-range], #sort").forEach(s => s.onchange = apply);
+$("#reset").onclick = () => { pick = null; $("#q").value = ""; $$("[data-filter], [data-range]").forEach(s => s.value = ""); apply(); };
 $("#view").onclick = () => {
   listView = !listView;
   try { localStorage.setItem("view", listView ? "list" : "grid"); } catch {}

@@ -86,6 +86,11 @@ $("#valueform").onsubmit = run(async e => {
   if (viewing?.id === g.id) viewing = games.find(x => x.id === g.id) || {...g, value};
   toast("Waarde opgeslagen");
 });
+// Zodat sorteren en filteren meteen kloppen, zonder alles opnieuw te laden.
+function remember(id, data) {
+  const g = games.find(x => x.id === id);
+  if (g && data.configured) Object.assign(g, {score: data.score, hours: data.hours});
+}
 async function openView(g) {
   viewing = g;
   $("#viewtitle").textContent = g.title;
@@ -113,6 +118,7 @@ async function openView(g) {
     const data = await api(`/api/games/${g.id}/info`);
     if (viewing?.id !== g.id) return;
     showInfo(g, data);
+    remember(g.id, data);
     $("#viewwrong").hidden = !g.can_edit || !data.configured;
   } catch (e) {
     if (viewing?.id === g.id) $("#viewnote").textContent = e.message;
@@ -135,6 +141,7 @@ async function searchMatch() {
       if (viewing?.id !== g.id) return;
       $("#viewmatch").hidden = true;
       showInfo(g, data);
+      remember(g.id, data);
     });
     return row;
   }));
@@ -154,3 +161,26 @@ $("#infoparts").onchange = run(async e => {
   catch (error) { e.target.checked = !e.target.checked; throw error; }
   shownParts = new Set(chosen);
 });
+
+/* ---------- informatie voor alle games ophalen ---------- */
+let infoTimer = null, infoRunning = false;
+async function infoStatus() {
+  clearTimeout(infoTimer);
+  const s = await api("/api/info/status");
+  $("#fetchinfo").hidden = !s.configured || s.running;
+  $("#stopinfo").hidden = !s.running;
+  const missing = games.filter(g => g.hours == null && g.score == null).length;
+  $("#infostatus").textContent = !s.configured
+    ? "Staat uit: vul IGDB_CLIENT_ID en IGDB_CLIENT_SECRET in bij de container."
+    : s.running && !s.total ? "Bezig…"
+    : s.running ? `Bezig: ${s.done} van ${s.total} bekeken, ${s.found} gevonden. Je kunt dit venster sluiten.`
+    : s.error ? `${s.error} Start opnieuw om verder te gaan.`
+    : s.done ? `Klaar: ${s.found} van ${s.done} gevonden.`
+    : `Zonder score en speeltijd in deze lijst: ${missing}.`;
+  if (s.running) infoTimer = setTimeout(run(infoStatus), 4000);
+  if (infoRunning && !s.running) await load();
+  infoRunning = s.running;
+}
+$("#fetchinfo").onclick = run(async () => { await api("/api/info/fetch", "POST"); infoRunning = true; await infoStatus(); });
+$("#stopinfo").onclick = run(async () => { await api("/api/info/stop", "POST"); await infoStatus(); });
+$("#menu").addEventListener("click", run(infoStatus));

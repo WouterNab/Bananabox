@@ -128,6 +128,50 @@ def metacritic(title):
     return None
 
 
+def key_for(game):
+    return f"{igdb.tight(game['title'])}|{igdb.tight(game['platform'])}"
+
+
+def brief(raw, game):
+    """Score en normale speeltijd in uren, voor sorteren en filteren."""
+    data = json.loads(raw) if raw else {}
+    if data.get("for") != key_for(game):
+        data = {}
+    critic = data.get("metacritic") or {}
+    beat = data.get("time") or {}
+    seconds = beat.get("normally") or beat.get("hastily") or beat.get("completely")
+    return {"score": critic.get("score") or data.get("critics"),
+            "hours": round(seconds / 3600, 1) if seconds else None}
+
+
+def fresh(data, fetched):
+    return time.time() - fetched <= (FRESH if data["found"] else RETRY)
+
+
+def store(game_id, data, fetched=None):
+    with db.connect() as con:
+        # De game kan intussen verwijderd zijn.
+        if con.execute("SELECT 1 FROM games WHERE id=%s FOR UPDATE", (game_id,)).fetchone():
+            con.execute("INSERT INTO game_info VALUES (%s,%s,%s) ON CONFLICT (game_id) "
+                        "DO UPDATE SET data=EXCLUDED.data, fetched=EXCLUDED.fetched",
+                        (game_id, json.dumps(data), int(fetched or time.time())))
+
+
+def collect(game, igdb_id, chosen):
+    data = details(igdb_id) if igdb_id else None
+    data = data or {}
+    data["metacritic"] = metacritic(data.get("name") or game["title"])
+    data.update({"for": key_for(game), "found": bool(data.get("igdb_id")), "chosen": chosen})
+    return data
+
+
+def refresh(game, cached):
+    """Haalt opnieuw op; een eerder zelf gekozen game blijft gekozen."""
+    chosen = bool(cached and cached.get("chosen"))
+    igdb_id = cached["igdb_id"] if chosen else match(game["title"], game["platform"])
+    return collect(game, igdb_id, chosen)
+
+
 def register(app, login_required, game_access):
     def load(game_id, need="read"):
         with db.connect() as con:
@@ -135,43 +179,24 @@ def register(app, login_required, game_access):
             row = con.execute("SELECT data, fetched FROM game_info WHERE game_id=%s",
                               (game_id,)).fetchone()
         cached = json.loads(row["data"]) if row else None
-        key = f"{igdb.tight(game['title'])}|{igdb.tight(game['platform'])}"
-        if cached and cached.get("for") != key:
+        if cached and cached.get("for") != key_for(game):
             cached = None  # titel of platform is aangepast
-        return game, key, cached, int(row["fetched"]) if row else 0
-
-    def store(game_id, data):
-        with db.connect() as con:
-            # De game kan intussen verwijderd zijn.
-            if con.execute("SELECT 1 FROM games WHERE id=%s FOR UPDATE", (game_id,)).fetchone():
-                con.execute("INSERT INTO game_info VALUES (%s,%s,%s) ON CONFLICT (game_id) "
-                            "DO UPDATE SET data=EXCLUDED.data, fetched=EXCLUDED.fetched",
-                            (game_id, json.dumps(data), int(time.time())))
-
-    def collect(game, key, igdb_id, chosen):
-        data = details(igdb_id) if igdb_id else None
-        data = data or {}
-        data["metacritic"] = metacritic(data.get("name") or game["title"])
-        data.update({"for": key, "found": bool(data.get("igdb_id")), "chosen": chosen})
-        return data
+        return game, cached, int(row["fetched"]) if row else 0
 
     @app.get("/api/games/<int:game_id>/info")
     @login_required
     def game_info(game_id):
-        game, key, cached, fetched = load(game_id)
+        game, cached, fetched = load(game_id)
         if not igdb.configured():
             return jsonify(configured=False)
-        age = time.time() - fetched
-        if not cached or age > (FRESH if cached["found"] else RETRY):
+        if not cached or not fresh(cached, fetched):
             try:
-                chosen = bool(cached and cached.get("chosen"))
-                igdb_id = cached["igdb_id"] if chosen else match(game["title"], game["platform"])
-                cached = collect(game, key, igdb_id, chosen)
+                cached = refresh(game, cached)
                 store(game_id, cached)
             except igdb.IgdbError as error:
                 if not cached:  # oude gegevens zijn beter dan een foutmelding
                     abort(400, str(error))
-        return jsonify(configured=True, info=cached)
+        return jsonify(configured=True, info=cached, **brief(json.dumps(cached), game))
 
     @app.get("/api/games/<int:game_id>/info/search")
     @login_required
@@ -189,13 +214,13 @@ def register(app, login_required, game_access):
     @app.post("/api/games/<int:game_id>/info")
     @login_required
     def info_choose(game_id):
-        game, key, *_ = load(game_id, "edit")
+        game, *_ = load(game_id, "edit")
         igdb_id = (request.get_json(silent=True) or {}).get("id")
         if not igdb.configured() or not isinstance(igdb_id, int) or igdb_id < 1:
             abort(400, "Ongeldige keuze.")
         try:
-            data = collect(game, key, igdb_id, True)
+            data = collect(game, igdb_id, True)
         except igdb.IgdbError as error:
             abort(400, str(error))
         store(game_id, data)
-        return jsonify(configured=True, info=data)
+        return jsonify(configured=True, info=data, **brief(json.dumps(data), game))
