@@ -57,7 +57,7 @@ function showInfo(game, data) {
     if (on("trailer") && info.video)
       more.append(el("p")), more.lastChild.append(link("https://www.youtube.com/watch?v=" + encodeURIComponent(info.video), "Bekijk de trailer"));
     $("#viewnote").textContent = info.found ? ""
-      : "Niet automatisch gevonden bij IGDB." + (game.can_edit ? " Kies de juiste game via \"Andere game\"." : "");
+      : "Niet automatisch gevonden bij IGDB." + (game.can_edit ? " Kies de juiste game via \"Bewerken\"." : "");
     if (info.found) sources.push(link("https://www.igdb.com", "IGDB"));
     if (info.metacritic && on("score")) sources.push(link("https://rawg.io", "RAWG"));
   }
@@ -110,8 +110,6 @@ async function openView(g) {
   showOwn(g);
   $("#viewmore").replaceChildren();
   $("#viewsource").replaceChildren();
-  $("#viewmatch").hidden = true;
-  $("#viewwrong").hidden = true;
   $("#viewedit").hidden = !g.can_edit;
   $("#viewnote").textContent = "Informatie laden…";
   $("#gameview").showModal();
@@ -121,18 +119,25 @@ async function openView(g) {
     if (viewing?.id !== g.id) return;
     showInfo(g, data);
     remember(g.id, data);
-    $("#viewwrong").hidden = !g.can_edit || !data.configured;
   } catch (e) {
     if (viewing?.id === g.id) $("#viewnote").textContent = e.message;
   }
 }
+/* ---------- in het bewerkscherm: de juiste game bij IGDB kiezen ---------- */
+function resetMatch(g) {
+  $("#matchbox").hidden = !g || !g.can_edit || !igdbReady;
+  $("#matchopen").hidden = false;
+  $("#matchsearch").hidden = true;
+  $("#matchresults").replaceChildren();
+  $("#matchq").value = g ? g.title : "";
+}
 async function searchMatch() {
-  const g = viewing, box = $("#matchresults");
+  const g = current, box = $("#matchresults");
   box.replaceChildren(el("p", "note", "Zoeken…"));
   let results;
   try { results = await api(`/api/games/${g.id}/info/search?q=${encodeURIComponent($("#matchq").value)}`); }
   catch (e) { box.replaceChildren(el("p", "note", e.message)); return; }
-  if (viewing?.id !== g.id) return;
+  if (current !== g) return;
   box.replaceChildren(...results.map(r => {
     const row = el("button", "duprow");
     row.type = "button";
@@ -140,22 +145,22 @@ async function searchMatch() {
     row.onclick = run(async () => {
       row.disabled = true;
       const data = await api(`/api/games/${g.id}/info`, "POST", {id: r.id});
-      if (viewing?.id !== g.id) return;
-      $("#viewmatch").hidden = true;
-      showInfo(g, data);
       remember(g.id, data);
+      toast("Informatie aangepast");
+      if (current !== g) return;
+      box.replaceChildren(el("p", "note", "Gekozen: " + r.name));
     });
     return row;
   }));
   if (!results.length) box.append(el("p", "note", "Niets gevonden. Probeer een andere titel."));
 }
-$("#viewwrong").onclick = () => {
-  $("#viewmatch").hidden = false;
-  $("#matchq").value = viewing.title;
+$("#matchopen").onclick = () => {
+  $("#matchopen").hidden = true;
+  $("#matchsearch").hidden = false;
   run(searchMatch)();
-  $("#matchform").scrollIntoView({block: "nearest"});
 };
-$("#matchform").onsubmit = run(async e => { e.preventDefault(); await searchMatch(); });
+$("#matchfind").onclick = run(searchMatch);
+$("#matchq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(searchMatch)(); } };
 $("#viewedit").onclick = () => { $("#gameview").close(); openEditor(viewing); };
 $("#infoparts").onchange = run(async e => {
   const chosen = $$("#infoparts input:checked").map(b => b.value);

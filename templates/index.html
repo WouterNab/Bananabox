@@ -185,13 +185,9 @@
   </div>
   <div id="viewmore"></div>
   <p class="note" id="viewnote" aria-live="polite"></p>
-  <div id="viewmatch" hidden>
-    <form id="matchform" class="searchrow"><input id="matchq" type="search" aria-label="Zoek de juiste game"><button>Zoek</button></form>
-    <div id="matchresults"></div>
-  </div>
   <p class="note" id="viewsource"></p>
   <div class="actions">
-    <button type="button" id="viewwrong">Andere game</button><span></span>
+    <span></span>
     <button type="button" data-close>Sluiten</button><button type="button" class="primary" id="viewedit">Bewerken</button>
   </div>
 </dialog>
@@ -235,6 +231,14 @@
           <div id="coverresults"></div>
         </div>
         <button type="button" id="coverdel" class="danger" hidden>Foto verwijderen</button>
+      </fieldset>
+      <fieldset class="full" id="matchbox" hidden><legend>Game-informatie</legend>
+        <p class="note">Klopt de speeltijd, score of uitgever niet? Kies hier de juiste game. Je keuze wordt meteen opgeslagen.</p>
+        <button type="button" id="matchopen">Andere game kiezen</button>
+        <div id="matchsearch" hidden>
+          <div class="searchrow"><input id="matchq" type="search" aria-label="Zoek de juiste game"><button type="button" id="matchfind">Zoek</button></div>
+          <div id="matchresults"></div>
+        </div>
       </fieldset>
     </div>
     </fieldset>

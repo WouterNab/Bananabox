@@ -333,6 +333,7 @@ function openEditor(g) {
   $("#coverresults").replaceChildren();
   $("#coverq").value = g ? g.title : "";
   $("#coversearch").hidden = !igdbReady || !mayEdit;
+  resetMatch(g);
   editor.showModal();
   editor.scrollTop = 0;
 }

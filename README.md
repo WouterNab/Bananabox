@@ -91,7 +91,7 @@ release, omschrijving en meer. Met **Bewerken** pas je je eigen gegevens aan. Vi
   container de variabele `RAWG_API_KEY` toe. Zonder sleutel zie je de
   critici-score van IGDB.
 - Gegevens worden bij het eerste openen opgehaald en in je database bewaard.
-  Klopt de game niet, kies dan de juiste via **Andere game**.
+  Klopt de game niet, kies dan de juiste via **Bewerken → Andere game kiezen**.
 - HowLongToBeat heeft geen officiële API; je krijgt een zoeklink.
 
 ## Scannen, zoeken en sorteren
