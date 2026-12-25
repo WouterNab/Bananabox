@@ -162,3 +162,5 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 #scanvideo{width:100%;max-height:50vh;object-fit:cover;border-radius:10px;background:#000}
 #scanphotolabel{display:block;text-align:center;margin:8px 0;cursor:pointer}
 #scan .searchrow{margin-bottom:10px}#scanresults>input{width:100%;margin-bottom:8px}#scanresults>button:not(.duprow){margin:10px 8px 0 0}
+/* Koppelen: zoekveld bovenaan, zodat het toetsenbord de resultaten niet afdekt. */
+#scan.linking{margin-top:10px}#scan.linking #scanphotolabel,#scan.linking #scanform{display:none}
