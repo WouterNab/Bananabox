@@ -89,7 +89,8 @@ $("#valueform").onsubmit = run(async e => {
 // Zodat sorteren en filteren meteen kloppen, zonder alles opnieuw te laden.
 function remember(id, data) {
   const g = games.find(x => x.id === id);
-  if (g && data.configured) Object.assign(g, {score: data.score, hours: data.hours});
+  if (g && data.configured)
+    Object.assign(g, {score: data.score, hours: data.hours, genres: data.genres, year: data.year});
 }
 async function openView(g) {
   viewing = g;
@@ -106,6 +107,7 @@ async function openView(g) {
   $("#viewart").replaceChildren(art);
   ownFacts(g);
   priceLinks(g);
+  showOwn(g);
   $("#viewmore").replaceChildren();
   $("#viewsource").replaceChildren();
   $("#viewmatch").hidden = true;

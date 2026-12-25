@@ -304,7 +304,7 @@ def register(app, login_required, insert_game):
                 game = {f: None for _, f in excel.COLUMNS}
                 game.update(title=item["title"], platform=item["platform"] or "Onbekend",
                             remarks=item["notes"], completion="Not started",
-                            date_added=dt.date.today(), features="")
+                            date_added=dt.date.today(), features="", playing=False)
                 insert_game(con, game, to)
             else:
                 con.execute(

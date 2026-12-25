@@ -112,6 +112,18 @@ Game-informatie** (bij een grote collectie ongeveer een uur).
 
 De terugknop van je telefoon sluit eerst het geopende venster.
 
+## Spelen, sterren en eigen foto's
+
+Open een game om 1 tot 5 **sterren** te geven (je kunt erop sorteren) of om hem op
+**Nu aan het spelen** te zetten; die staan bovenaan de collectie. Heeft een game nog
+geen cover, dan maak je er zelf een foto van en snijd je die bij.
+
+Bij **📷 Scan** zet je **Reeks scannen** aan om doosje na doosje te verwerken zonder
+het venster opnieuw te openen.
+
+Het dashboard toont ook hoe compleet je games zijn (game, doosje, boekje), wat je
+nog moet spelen en uit welke genres en jaren je collectie komt.
+
 ## Waarde van je collectie
 
 In het gamescherm staan zoeklinks naar eBay (verkochte items), Marktplaats en

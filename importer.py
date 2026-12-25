@@ -28,6 +28,8 @@ def _changes(old, merged):
             a, b = [f for f in excel.FEATURES if f in a], b
             a, b = ", ".join(a), ", ".join(b)
         if a != b:
+            if field == "playing":
+                a, b = ("Ja" if a else "Nee"), ("Ja" if b else "Nee")
             result.append({"field": "Kenmerken" if field == "features" else LABELS[field],
                            "old": "" if a is None else str(a), "new": "" if b is None else str(b)})
     return result

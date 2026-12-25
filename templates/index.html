@@ -8,6 +8,7 @@
 <script src="/static/hardware.js?v={{ v }}" defer></script>
 <script src="/static/extras.js?v={{ v }}" defer></script>
 <script src="/static/view.js?v={{ v }}" defer></script>
+<script src="/static/more.js?v={{ v }}" defer></script>
 <script src="/static/lists.js?v={{ v }}" defer></script>
 <script src="/static/scan.js?v={{ v }}" defer></script>
 <script src="/static/nav.js?v={{ v }}" defer></script></head>
@@ -44,12 +45,14 @@
       <option value="series">Serie</option><option value="new">Laatst toegevoegd</option>
       <option value="value">Hoogste waarde</option><option value="score">Hoogste score</option>
       <option value="hours">Kortste speeltijd</option>
+      <option value="rating">Mijn beoordeling</option>
     </select>
     <button id="view">Lijst</button>
     <button id="reset" hidden>Wis filters</button>
   </div>
 </header>
 <main id="collection">
+  <section id="nowplaying" hidden><h2>Nu aan het spelen</h2><div id="playingrow"></div></section>
   <div class="toolrow">
     <p id="count" aria-live="polite">Laden…</p>
     <button type="button" id="scanbutton">📷 Scan</button>
@@ -170,6 +173,12 @@
     <div id="viewart"></div>
     <div><p class="sub" id="viewsub"></p><dl id="viewfacts"></dl></div>
   </div>
+  <div id="viewown">
+    <div id="viewstars" role="group" aria-label="Mijn beoordeling"></div>
+    <button type="button" id="viewplaying" aria-pressed="false">▶ Nu aan het spelen</button>
+    <button type="button" id="viewshot" hidden>Gebruik mijn scanfoto als cover</button>
+    <label class="button" id="viewphoto">📷 Eigen foto als cover<input id="viewphotofile" type="file" accept="image/*" capture="environment" hidden></label>
+  </div>
   <div id="viewworth">
     <p class="pricelinks">Prijs opzoeken: <a id="priceebay" target="_blank" rel="noopener noreferrer">eBay verkocht</a> <a id="pricemarkt" target="_blank" rel="noopener noreferrer">Marktplaats</a> <a id="pricechart" target="_blank" rel="noopener noreferrer">PriceCharting</a></p>
     <form id="valueform" class="searchrow"><input name="value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Waarde nu (€)" aria-label="Waarde nu in euro"><button>Opslaan</button></form>
@@ -200,6 +209,8 @@
       <label>Serie<input name="series" list="l-series"></label>
       <label>Genre<input name="genre" list="l-genre"></label>
       <label>Status<select name="completion"></select></label>
+      <label>Mijn beoordeling<select name="rating"><option value="">-</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select></label>
+      <label class="check"><input type="checkbox" name="playing" value="true"> Nu aan het spelen</label>
       <label>Locatie<input name="location" list="l-location"></label>
       <label>Spelers<input name="players" type="number" min="1" max="999"></label>
       <label>Taal<input name="language" list="l-language"></label>
@@ -264,12 +275,21 @@
 
 <dialog id="scan">
   <div class="head"><h2>Scannen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <label class="check"><input type="checkbox" id="scanseries"> Reeks scannen (meerdere achter elkaar)</label>
   <video id="scanvideo" playsinline muted hidden></video>
   <p class="note" id="scannote" aria-live="polite"></p>
   <label class="button" id="scanphotolabel">Maak een foto van de streepjescode<input id="scanfile" type="file" accept="image/*" capture="environment" hidden></label>
   <label class="button" id="scanfrontlabel">Maak een foto van de voorkant<input id="scanfront" type="file" accept="image/*" capture="environment" hidden></label>
   <form id="scanform" class="searchrow"><input id="scancode" inputmode="numeric" placeholder="Of typ het nummer" aria-label="Nummer onder de streepjescode"><button>Zoek</button></form>
   <div id="scanresults"></div>
+  <div id="scanlogbox" hidden><h3 id="scanlogtitle"></h3><ul id="scanlog"></ul></div>
+</dialog>
+
+<dialog id="crop">
+  <div class="head"><h2>Foto bijsnijden</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <p class="note">Sleep de hoeken tot alleen het doosje in het kader staat.</p>
+  <div id="cropstage"><img id="cropimg" alt="Jouw foto"><div id="cropbox"><span data-corner="nw"></span><span data-corner="ne"></span><span data-corner="sw"></span><span data-corner="se"></span></div></div>
+  <div class="actions"><span></span><button type="button" data-close>Annuleren</button><button type="button" class="primary" id="cropok">Als cover gebruiken</button></div>
 </dialog>
 
 <dialog id="group">

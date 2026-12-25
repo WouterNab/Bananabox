@@ -140,7 +140,9 @@ def brief(raw, game):
     critic = data.get("metacritic") or {}
     beat = data.get("time") or {}
     seconds = beat.get("normally") or beat.get("hastily") or beat.get("completely")
-    return {"score": critic.get("score") or data.get("critics"),
+    released = data.get("released")
+    return {"genres": data.get("genres") or [], "year": int(released[:4]) if released else None,
+            "score": critic.get("score") or data.get("critics"),
             "hours": round(seconds / 3600, 1) if seconds else None}
 
 

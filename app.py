@@ -231,6 +231,8 @@ def create_app():
         game["date_loaned"] = excel.loan_date(game["loaned_to"], data.get("date_loaned"))
         if not game["title"] or not game["platform"]:
             abort(400, "Titel en platform zijn verplicht.")
+        game["rating"] = excel.clean_rating(data.get("rating"))
+        game["playing"] = excel.clean_flag(data.get("playing"))
         chosen = data.get("features") or []
         game["features"] = ",".join(f for f in excel.FEATURES if f in chosen)
         return game, data.get("list_id")

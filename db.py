@@ -111,6 +111,10 @@ MIGRATIONS = [
     [  # 7: streepjescode per game
         "ALTER TABLE games ADD COLUMN barcode TEXT",
     ],
+    [  # 8: eigen beoordeling en "nu aan het spelen"
+        "ALTER TABLE games ADD COLUMN rating SMALLINT, "
+        "ADD COLUMN playing BOOLEAN NOT NULL DEFAULT FALSE",
+    ],
 ]
 
 

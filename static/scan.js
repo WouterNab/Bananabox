@@ -3,6 +3,23 @@
 const scanner = $("#scan"), video = $("#scanvideo");
 let stream = null, scanRound = 0;  // elke keer openen of sluiten maakt oudere acties ongeldig
 let pendingCode = null;  // gescande streepjescode die nog bij geen game hoort
+let lastCode = null;  // net verwerkt: de camera ziet hetzelfde doosje nog
+let scanned = [];  // bij "reeks scannen": wat er al voorbij is gekomen
+const inSeries = () => $("#scanseries").checked;
+
+function showLog() {
+  $("#scanlogbox").hidden = !scanned.length;
+  const linked = scanned.filter(s => s.linked).length;
+  $("#scanlogtitle").textContent = `${scanned.length} gescand` + (linked ? ` · ${linked} gekoppeld` : "");
+  $("#scanlog").replaceChildren(...scanned.map(s => el("li", null, s.text)));
+}
+// Bij een reeks: onthouden en door naar de volgende.
+async function next(text, linked = false) {
+  scanned.unshift({text, linked});
+  showLog();
+  await openScan();
+}
+const gameLabel = g => [g.title, g.platform, g.edition].filter(Boolean).join(" · ");
 
 function stopCamera() {
   stream?.getTracks().forEach(t => t.stop());
@@ -27,7 +44,7 @@ async function startCamera(round) {
     if (round !== scanRound || !stream) return;
     const [found] = await detector.detect(video).catch(() => []);
     if (round !== scanRound) return;
-    if (found) run(lookUp)(found.rawValue);
+    if (found && !(inSeries() && normalCode(found.rawValue) === lastCode)) run(lookUp)(found.rawValue);
     else setTimeout(look, 250);
   };
   look();
@@ -70,7 +87,9 @@ async function lookUp(text) {
   // Je eigen games, plus wat je in de gekozen (gedeelde) lijst mag bewerken.
   const pool = new Map(games.concat(all).map(g => [g.id, g]));
   const known = [...pool.values()].filter(g => g.barcode === code);
+  lastCode = code;
   if (!known.length) return linkTo(code, pool);
+  if (inSeries()) return next("✓ Heb je al: " + known.map(gameLabel).join(", "));
   $("#scannote").textContent = "✓ Deze heb je al:";
   const other = el("button", null, "Aan een andere game koppelen");
   other.type = "button";
@@ -78,18 +97,19 @@ async function lookUp(text) {
   box.replaceChildren(...known.map(g => resultRow(g, () => show(g))), againButton(), other);
 }
 // Tik op een game: hoort er een nieuwe code bij, dan koppelen; anders openen.
-async function choose(g) {
+async function pickGame(g, shot) {
+  if (shot) scanShot = {id: g.id, file: shot};
   const code = pendingCode;
-  if (!code) return show(g);
-  if (!g.can_edit) return show(g);
+  if (!code || !g.can_edit) return inSeries() ? next("✓ Heb je al: " + gameLabel(g)) : show(g);
   if (g.barcode && g.barcode !== code && !confirm("Deze game heeft al een andere streepjescode. Vervangen?")) return;
   await api("/api/games/" + g.id, "PUT", {...g, barcode: code});
   await load();
   toast("Streepjescode gekoppeld");
+  if (inSeries()) return next("🔗 Gekoppeld: " + gameLabel(g), true);
   show(games.find(x => x.id === g.id) || {...g, barcode: code});
 }
-function coverRow(g) {
-  const row = resultRow(g, () => choose(g));
+function coverRow(g, shot) {
+  const row = resultRow(g, () => pickGame(g, shot));
   if (g.cover) {
     const img = el("img");
     img.src = `/api/games/${g.id}/cover?v=${g.cover}`;
@@ -112,7 +132,7 @@ function nameSearch(pool) {
     let hits = words.length ? matches(exactly) : [];
     if (words.length && !hits.length) hits = matches(roughly);
     hits.sort((a, b) => cmp(a.title, b.title) || cmp(a.platform, b.platform));
-    found.replaceChildren(...hits.slice(0, 50).map(g => resultRow(g, () => choose(g))));
+    found.replaceChildren(...hits.slice(0, 50).map(g => resultRow(g, () => pickGame(g))));
     if (hits.length > 50) found.append(el("p", "note", "Er zijn er meer. Typ iets preciezer."));
     if (words.length && !hits.length) found.append(el("p", "note", "Niet in je collectie."));
   };
@@ -161,7 +181,7 @@ $("#scanfront").onchange = run(async e => {
     : "Niets herkend. Probeer het recht van voren met goed licht, of typ een deel van de naam.";
   scanner.classList.add("linking");  // zodat de gevonden games meteen in beeld staan
   const [search, found] = nameSearch(pool);
-  $("#scanresults").replaceChildren(...hits.map(coverRow), search, found, addButton(), againButton());
+  $("#scanresults").replaceChildren(...hits.map(g => coverRow(g, file)), search, found, addButton(), againButton());
 });
 function prepare(g) {
   if (!g.hay) {
@@ -174,7 +194,10 @@ function prepare(g) {
 function againButton() {
   const b = el("button", null, "Nog een scannen");
   b.type = "button";
-  b.onclick = run(openScan);
+  b.onclick = run(async () => {
+    if (inSeries() && pendingCode) return next("– Overgeslagen: " + pendingCode);
+    await openScan();
+  });
   return b;
 }
 // Foto van de code: de server leest hem (werkt ook op iPhone).
@@ -195,6 +218,11 @@ $("#scanfile").onchange = run(async e => {
   else $("#scannote").textContent = "Geen streepjescode herkend. Houd de code recht, scherp en goed verlicht, of typ het nummer.";
 });
 $("#scanform").onsubmit = run(async e => { e.preventDefault(); await lookUp($("#scancode").value); });
-$("#scanbutton").onclick = run(openScan);
+$("#scanbutton").onclick = run(async () => {
+  scanned = [];
+  lastCode = scanShot = null;
+  showLog();
+  await openScan();
+});
 scanner.addEventListener("close", () => { if (!scanner.open) { scanRound++; stopCamera(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopCamera(); });

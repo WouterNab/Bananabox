@@ -106,7 +106,7 @@ function apply(keep) {
   const sort = $("#sort").value, byTitle = (a, b) => cmp(a.title, b.title);
   const missingLast = (a, b, order) => (a == null) - (b == null) || (a == null ? 0 : order * (a - b));
   if (sort === "new") shown.sort((a, b) => cmp(b.date_added || "", a.date_added || "") || b.id - a.id);
-  else if (sort === "value" || sort === "score")
+  else if (sort === "value" || sort === "score" || sort === "rating")
     shown.sort((a, b) => missingLast(a[sort], b[sort], -1) || byTitle(a, b));
   else if (sort === "hours") shown.sort((a, b) => missingLast(a.hours, b.hours, 1) || byTitle(a, b));
   else shown.sort((a, b) => cmp(a[sort] || "\uffff", b[sort] || "\uffff") || byTitle(a, b));
@@ -124,6 +124,7 @@ function apply(keep) {
   if (unknown.length) $("#count").textContent += ` · ${unknown.join(", ")} (ophalen via ☰ → Game-informatie)`;
   if (keep !== true) limit = PAGE;
   render();
+  renderPlaying();
 }
 // Eén tegel per titel. De volgorde volgt het eerste gevonden exemplaar.
 function group(matches) {
@@ -168,6 +169,8 @@ function card({found, copies}) {
     : [listView ? g.platform : null, g.edition, g.location].filter(Boolean).join(" · ")));
   if (copies.length === 1 && g.completion)
     info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
+  const stars = Math.max(0, ...copies.map(c => c.rating || 0));
+  if (stars) info.append(el("span", "rated", "★".repeat(stars)));
   if (copies.some(c => c.loaned_to)) info.append(el("span", "loaned", "Uitgeleend"));
   b.append(art, info);
   b.onclick = () => {
@@ -318,6 +321,7 @@ function openEditor(g) {
     for (const input of form.elements)
       if (input.name && input.type !== "checkbox") input.value = g[input.name] ?? "";
     $$("[name=features]", form).forEach(c => c.checked = g.features.includes(c.value));
+    form.playing.checked = g.playing;
   } else {
     form.completion.value = "Not started";
     form.date_added.value = new Date().toLocaleDateString("sv");
@@ -470,6 +474,10 @@ function renderDash() {
   grid.append(
     worth(),
     bars("Games per platform", "platform"),
+    backlog(),
+    completeness(),
+    genrePanel(),
+    yearPanel(),
     bars("Voortgang", "completion"),
     bars("Locatie", "location"),
     bars("Grootste series", "series", 10, "Top 10."),

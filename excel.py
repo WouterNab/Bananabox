@@ -15,6 +15,7 @@ COLUMNS = [  # (Excel-kop, databaseveld)
     ("Language", "language"), ("Region", "region"), ("Location", "location"),
     ("Price", "price"), ("Value", "value"), ("Loaned to", "loaned_to"), ("Loaned on", "date_loaned"),
     ("Barcode", "barcode"),
+    ("Rating", "rating"), ("Playing", "playing"),
 ]
 MONEY_FIELDS = ["price", "value"]
 FEATURES = ["Move", "Kinect", "VR", "Camera", "3D", "PRO", "Handheld",
@@ -70,6 +71,19 @@ def clean_players(value):
     except (TypeError, ValueError, OverflowError):
         return None
     return n if 0 < n < 1000 else None
+
+
+def clean_rating(value):
+    """Eigen beoordeling: 1 tot en met 5 sterren."""
+    try:
+        n = int(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if 1 <= n <= 5 else None
+
+
+def clean_flag(value):
+    return str(value).strip().lower() in ("yes", "ja", "true", "1")
 
 
 def loan_date(loaned_to, value):
@@ -128,6 +142,10 @@ def _read_rows(rows, head, header_row):
                     warnings.append(f"Rij {number}: bedrag '{raw}' niet herkend")
             elif field == "players":
                 game[field] = clean_players(raw)
+            elif field == "rating":
+                game[field] = clean_rating(raw)
+            elif field == "playing":
+                game[field] = clean_flag(raw)
             else:
                 game[field] = clean_text(field, raw)
         if not game["title"] or not game["platform"]:
@@ -147,7 +165,7 @@ def write_workbook(games):
     headers = ["Id"] + [c[0] for c in COLUMNS] + FEATURES
     ws.append(headers)
     for n, game in enumerate(games, start=1):
-        ws.append([n] + [game[f] for _, f in COLUMNS]
+        ws.append([n] + [("Yes" if game[f] else "No") if f == "playing" else game[f] for _, f in COLUMNS]
                   + ["Yes" if f in game["features"] else "No" for f in FEATURES])
         for cell in ws[n + 1]:
             if isinstance(cell.value, str):
