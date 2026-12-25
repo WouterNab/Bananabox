@@ -1,72 +1,105 @@
-"""Wishlist en eigen lijsten, te delen met andere gebruikers (lezen of bewerken)."""
+"""Lijsten: games, hardware en de wishlist. Delen met andere gebruikers (lezen of bewerken)."""
 import datetime as dt
 
-from flask import Response, abort, g, jsonify, request
+from flask import abort, g, jsonify, request
 
 import db
 import excel
 import hardware
 
 ITEM_KINDS = ["Game"] + hardware.KINDS
+ROLES = ["read", "edit", "own"]
+DEFAULTS = (("games", "Mijn collectie"), ("hardware", "Mijn hardware"))
 
 
-def relink_snapshot(con, owner_id):
-    """Onthoudt welke games op lijsten staan, voordat de collectie wordt gewist."""
+def require(role, need):
+    """Zonder toegang doen we alsof het niet bestaat."""
+    if not role:
+        abort(404, "Niet gevonden.")
+    if ROLES.index(role) < ROLES.index(need):
+        abort(403, "Je mag dit niet wijzigen.")
+
+
+def share_role(con, list_id):
+    share = con.execute("SELECT can_edit FROM list_shares WHERE list_id=%s AND user_id=%s",
+                        (list_id, g.user["id"])).fetchone()
+    return share and ("edit" if share["can_edit"] else "read")
+
+
+def access(con, list_id, need="read", kind=None):
+    """need: read, edit of own."""
+    row = con.execute("SELECT l.*, u.username AS owner FROM lists l "
+                      "JOIN users u ON u.id = l.owner_id WHERE l.id=%s", (list_id,)).fetchone()
+    role = row and ("own" if row["owner_id"] == g.user["id"] else share_role(con, list_id))
+    require(role, need)
+    if kind and row["kind"] != kind:
+        abort(400, "Dit is het verkeerde soort lijst.")
+    row["role"] = role
+    return row
+
+
+def ensure_defaults(con):
+    """Elke gebruiker heeft minstens een gameslijst, een hardwarelijst en een wishlist."""
+    uid = g.user["id"]
+    for kind, name in DEFAULTS:
+        con.execute("INSERT INTO lists (owner_id, name, kind, is_default) SELECT %s,%s,%s,TRUE "
+                    "WHERE NOT EXISTS (SELECT 1 FROM lists WHERE owner_id=%s AND kind=%s) "
+                    "ON CONFLICT DO NOTHING", (uid, name, kind, uid, kind))
+    con.execute("INSERT INTO lists (owner_id, name, kind) VALUES (%s,'Wishlist','wishlist') "
+                "ON CONFLICT DO NOTHING", (uid,))
+
+
+def target(con, value, kind, need="edit"):
+    """De gekozen lijst, of anders de eerste eigen lijst van dit soort."""
+    if value in (None, ""):
+        ensure_defaults(con)
+        value = con.execute("SELECT id FROM lists WHERE owner_id=%s AND kind=%s "
+                            "ORDER BY is_default DESC, id LIMIT 1",
+                            (g.user["id"], kind)).fetchone()["id"]
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        abort(400, "Onbekende lijst.")
+    return access(con, value, need, kind)
+
+
+def relink_snapshot(con, list_id):
+    """Onthoudt op welke andere lijsten deze games staan, voordat de lijst wordt gewist."""
     return con.execute(
         "SELECT i.list_id, i.notes, i.added_by, x.platform, x.title, x.edition "
-        "FROM list_items i JOIN games x ON x.id = i.game_id WHERE x.owner_id=%s", (owner_id,)).fetchall()
+        "FROM list_items i JOIN games x ON x.id = i.game_id WHERE x.list_id=%s", (list_id,)).fetchall()
 
 
-def relink(con, owner_id, snapshot):
-    """Koppelt na opnieuw importeren dezelfde games weer aan hun lijsten.
-
-    Staat een game niet meer in het bestand, dan blijft hij als los item op de lijst.
-    """
+def relink(con, list_id, snapshot):
+    """Koppelt na opnieuw importeren dezelfde games weer aan die andere lijsten."""
     def key(game):
         return tuple((game[f] or "").strip().lower() for f in ("platform", "title", "edition"))
 
     free = {}
-    for game in con.execute("SELECT id, platform, title, edition FROM games WHERE owner_id=%s "
-                            "ORDER BY id", (owner_id,)).fetchall():
+    for game in con.execute("SELECT id, platform, title, edition FROM games WHERE list_id=%s "
+                            "ORDER BY id", (list_id,)).fetchall():
         free.setdefault(key(game), []).append(game["id"])
     used = {}
     for item in snapshot:
         candidates = free.get(key(item), [])
         index = used.get((item["list_id"], key(item)), 0)
         used[(item["list_id"], key(item))] = index + 1
-        game_id = candidates[index] if index < len(candidates) else None
-        con.execute(
-            "INSERT INTO list_items (list_id, game_id, kind, title, platform, notes, added_by) "
-            "VALUES (%s,%s,'Game',%s,%s,%s,%s)",
-            (item["list_id"], game_id, None if game_id else item["title"],
-             None if game_id else item["platform"], item["notes"], item["added_by"]))
+        if index < len(candidates):
+            con.execute(
+                "INSERT INTO list_items (list_id, game_id, kind, notes, added_by) "
+                "VALUES (%s,%s,'Game',%s,%s)",
+                (item["list_id"], candidates[index], item["notes"], item["added_by"]))
 
 
 def register(app, login_required, insert_game):
-    def access(con, list_id, need="read"):
-        """need: read, edit of own. Zonder toegang doen we alsof de lijst niet bestaat."""
-        row = con.execute("SELECT l.*, u.username AS owner FROM lists l "
-                          "JOIN users u ON u.id = l.owner_id WHERE l.id=%s", (list_id,)).fetchone()
-        role = None
-        if row and row["owner_id"] == g.user["id"]:
-            role = "own"
-        elif row:
-            share = con.execute("SELECT can_edit FROM list_shares WHERE list_id=%s AND user_id=%s",
-                                (list_id, g.user["id"])).fetchone()
-            if share:
-                role = "edit" if share["can_edit"] else "read"
-        if not role:
-            abort(404, "Lijst niet gevonden.")
-        if ["read", "edit", "own"].index(role) < ["read", "edit", "own"].index(need):
-            abort(403, "Je mag deze lijst niet wijzigen.")
-        row["role"] = role
-        return row
-
     def body():
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             abort(400, "Ongeldige gegevens.")
         return data
+
+    def wishlist(con, list_id, need="read"):
+        return access(con, list_id, need, "wishlist")
 
     def get_item(con, list_id, item_id):
         row = con.execute("SELECT * FROM list_items WHERE id=%s AND list_id=%s",
@@ -88,16 +121,18 @@ def register(app, login_required, insert_game):
     @login_required
     def all_lists():
         with db.connect() as con:
-            con.execute("INSERT INTO lists (owner_id, name, kind) VALUES (%s,'Wishlist','wishlist') "
-                        "ON CONFLICT DO NOTHING", (g.user["id"],))
+            ensure_defaults(con)
             rows = con.execute(
                 "SELECT l.id, l.name, l.kind, u.username AS owner, "
                 "CASE WHEN l.owner_id=%s THEN 'own' WHEN s.can_edit THEN 'edit' ELSE 'read' END AS role, "
-                "(SELECT count(*) FROM list_items i WHERE i.list_id=l.id) AS items "
+                "(SELECT count(*) FROM list_items i WHERE i.list_id=l.id) "
+                "+ (SELECT count(*) FROM games x WHERE x.list_id=l.id) "
+                "+ (SELECT count(*) FROM hardware h WHERE h.list_id=l.id) AS items "
                 "FROM lists l JOIN users u ON u.id=l.owner_id "
                 "LEFT JOIN list_shares s ON s.list_id=l.id AND s.user_id=%s "
                 "WHERE l.owner_id=%s OR s.user_id IS NOT NULL "
-                "ORDER BY (l.kind<>'wishlist'), lower(l.name), l.id",
+                "ORDER BY CASE l.kind WHEN 'games' THEN 0 WHEN 'hardware' THEN 1 ELSE 2 END, "
+                "l.is_default DESC, lower(l.name), l.id",
                 (g.user["id"], g.user["id"], g.user["id"])).fetchall()
             shares = con.execute(
                 "SELECT s.list_id, s.user_id, s.can_edit FROM list_shares s "
@@ -119,9 +154,13 @@ def register(app, login_required, insert_game):
     @login_required
     def create_list():
         name = list_name()
+        kind = body().get("kind")
+        if kind not in ("games", "hardware"):
+            abort(400, "Kies of het een lijst voor games of hardware is.")
         with db.connect() as con:
-            row = con.execute("INSERT INTO lists (owner_id, name, kind) VALUES (%s,%s,'custom') "
-                              "RETURNING id", (g.user["id"], name)).fetchone()
+            ensure_defaults(con)
+            row = con.execute("INSERT INTO lists (owner_id, name, kind) VALUES (%s,%s,%s) "
+                              "RETURNING id", (g.user["id"], name, kind)).fetchone()
         return jsonify(row), 201
 
     @app.put("/api/lists/<int:list_id>")
@@ -137,9 +176,16 @@ def register(app, login_required, insert_game):
     @app.delete("/api/lists/<int:list_id>")
     @login_required
     def delete_list(list_id):
+        """Verwijdert ook de games of hardware die in deze lijst thuishoren."""
         with db.connect() as con:
-            if access(con, list_id, "own")["kind"] == "wishlist":
+            # Voorkomt dat twee verzoeken samen de laatste twee lijsten verwijderen.
+            con.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (g.user["id"],))
+            kind = access(con, list_id, "own")["kind"]
+            if kind == "wishlist":
                 abort(400, "De wishlist kan niet worden verwijderd.")
+            if con.execute("SELECT count(*) AS n FROM lists WHERE owner_id=%s AND kind=%s",
+                           (g.user["id"], kind)).fetchone()["n"] < 2:
+                abort(400, "Dit is je enige lijst van dit soort. Maak eerst een andere.")
             con.execute("DELETE FROM lists WHERE id=%s", (list_id,))
         return jsonify(ok=True)
 
@@ -163,77 +209,25 @@ def register(app, login_required, insert_game):
                             (list_id, user_id, role == "edit"))
         return jsonify(ok=True)
 
-    # ---------- items ----------
-    @app.get("/api/lists/<int:list_id>/items")
+    # ---------- games op een extra lijst ----------
+    @app.post("/api/lists/<int:list_id>/games/<int:game_id>")
     @login_required
-    def list_items(list_id):
+    def link_game(list_id, game_id):
         with db.connect() as con:
-            info = access(con, list_id)
-            # Van gekoppelde games delen we alleen deze velden, niet locatie of opmerkingen.
-            rows = con.execute(
-                "SELECT i.id, i.game_id, i.kind, i.notes, "
-                "COALESCE(x.title, i.title) AS title, COALESCE(x.platform, i.platform) AS platform, "
-                "x.edition, x.completion, c.version AS cover "
-                "FROM list_items i LEFT JOIN games x ON x.id=i.game_id "
-                "LEFT JOIN covers c ON c.game_id=i.game_id "
-                "WHERE i.list_id=%s ORDER BY lower(COALESCE(x.title, i.title)), i.id",
-                (list_id,)).fetchall()
-        return jsonify(list={k: info[k] for k in ("id", "name", "kind", "owner", "role")}, items=rows)
-
-    @app.post("/api/lists/<int:list_id>/items")
-    @login_required
-    def add_item(list_id):
-        data = body()
-        with db.connect() as con:
-            if data.get("game_id"):
-                # Games uit de collectie koppelen kan alleen de eigenaar van de lijst.
-                info = access(con, list_id, "own")
-                if info["kind"] == "wishlist":
-                    abort(400, "Op de wishlist staan games die je nog niet hebt.")
-                if not isinstance(data["game_id"], int) or not con.execute(
-                        "SELECT 1 FROM games WHERE id=%s AND owner_id=%s",
-                        (data["game_id"], g.user["id"])).fetchone():
-                    abort(404, "Game niet gevonden.")
+            access(con, list_id, "own", "games")
+            game = con.execute("SELECT list_id FROM games WHERE id=%s AND owner_id=%s",
+                               (game_id, g.user["id"])).fetchone()
+            if not game:
+                abort(404, "Game niet gevonden.")
+            if game["list_id"] != list_id:
                 con.execute("INSERT INTO list_items (list_id, game_id, kind, added_by) "
                             "VALUES (%s,%s,'Game',%s) ON CONFLICT DO NOTHING",
-                            (list_id, data["game_id"], g.user["id"]))
-            else:
-                access(con, list_id, "edit")
-                item = free_item(data)
-                con.execute("INSERT INTO list_items (list_id, kind, title, platform, notes, added_by) "
-                            "VALUES (%s,%s,%s,%s,%s,%s)",
-                            (list_id, item["kind"], item["title"], item["platform"], item["notes"],
-                             g.user["id"]))
+                            (list_id, game_id, g.user["id"]))
         return jsonify(ok=True), 201
-
-    @app.put("/api/lists/<int:list_id>/items/<int:item_id>")
-    @login_required
-    def update_item(list_id, item_id):
-        data = body()
-        with db.connect() as con:
-            access(con, list_id, "edit")
-            if get_item(con, list_id, item_id)["game_id"]:
-                con.execute("UPDATE list_items SET notes=%s WHERE id=%s",
-                            (excel.clean_text("remarks", data.get("notes")), item_id))
-            else:
-                item = free_item(data)
-                con.execute("UPDATE list_items SET kind=%s, title=%s, platform=%s, notes=%s "
-                            "WHERE id=%s", (item["kind"], item["title"], item["platform"],
-                                            item["notes"], item_id))
-        return jsonify(ok=True)
-
-    @app.delete("/api/lists/<int:list_id>/items/<int:item_id>")
-    @login_required
-    def delete_item(list_id, item_id):
-        with db.connect() as con:
-            access(con, list_id, "edit")
-            get_item(con, list_id, item_id)
-            con.execute("DELETE FROM list_items WHERE id=%s", (item_id,))
-        return jsonify(ok=True)
 
     @app.delete("/api/lists/<int:list_id>/games/<int:game_id>")
     @login_required
-    def remove_game(list_id, game_id):
+    def unlink_game(list_id, game_id):
         with db.connect() as con:
             access(con, list_id, "own")
             con.execute("DELETE FROM list_items WHERE list_id=%s AND game_id=%s", (list_id, game_id))
@@ -245,43 +239,77 @@ def register(app, login_required, insert_game):
         with db.connect() as con:
             rows = con.execute(
                 "SELECT l.id, l.name, EXISTS(SELECT 1 FROM list_items i WHERE i.list_id=l.id "
-                "AND i.game_id=%s) AS member FROM lists l WHERE l.owner_id=%s AND l.kind='custom' "
+                "AND i.game_id=x.id) AS member FROM lists l JOIN games x ON x.owner_id=l.owner_id "
+                "WHERE x.id=%s AND l.owner_id=%s AND l.kind='games' AND l.id<>x.list_id "
                 "ORDER BY lower(l.name), l.id", (game_id, g.user["id"])).fetchall()
         return jsonify(rows)
 
-    @app.get("/api/lists/<int:list_id>/items/<int:item_id>/cover")
+    # ---------- wishlist ----------
+    @app.get("/api/lists/<int:list_id>/items")
     @login_required
-    def item_cover(list_id, item_id):
+    def list_items(list_id):
         with db.connect() as con:
-            access(con, list_id)
-            game_id = get_item(con, list_id, item_id)["game_id"]
-            row = con.execute("SELECT image FROM covers WHERE game_id=%s", (game_id,)).fetchone()
-        if not row:
-            abort(404, "Geen hoes.")
-        response = Response(bytes(row["image"]), mimetype="image/jpeg")
-        response.headers["Cache-Control"] = "private, max-age=3600"
-        return response
+            info = wishlist(con, list_id)
+            rows = con.execute("SELECT id, kind, title, platform, notes FROM list_items "
+                               "WHERE list_id=%s ORDER BY lower(title), id", (list_id,)).fetchall()
+        return jsonify(list={k: info[k] for k in ("id", "name", "kind", "owner", "role")}, items=rows)
+
+    @app.post("/api/lists/<int:list_id>/items")
+    @login_required
+    def add_item(list_id):
+        item = free_item(body())
+        with db.connect() as con:
+            wishlist(con, list_id, "edit")
+            con.execute("INSERT INTO list_items (list_id, kind, title, platform, notes, added_by) "
+                        "VALUES (%s,%s,%s,%s,%s,%s)",
+                        (list_id, item["kind"], item["title"], item["platform"], item["notes"],
+                         g.user["id"]))
+        return jsonify(ok=True), 201
+
+    @app.put("/api/lists/<int:list_id>/items/<int:item_id>")
+    @login_required
+    def update_item(list_id, item_id):
+        item = free_item(body())
+        with db.connect() as con:
+            wishlist(con, list_id, "edit")
+            get_item(con, list_id, item_id)
+            con.execute("UPDATE list_items SET kind=%s, title=%s, platform=%s, notes=%s "
+                        "WHERE id=%s", (item["kind"], item["title"], item["platform"],
+                                        item["notes"], item_id))
+        return jsonify(ok=True)
+
+    @app.delete("/api/lists/<int:list_id>/items/<int:item_id>")
+    @login_required
+    def delete_item(list_id, item_id):
+        with db.connect() as con:
+            wishlist(con, list_id, "edit")
+            get_item(con, list_id, item_id)
+            con.execute("DELETE FROM list_items WHERE id=%s", (item_id,))
+        return jsonify(ok=True)
 
     @app.post("/api/lists/<int:list_id>/items/<int:item_id>/bought")
     @login_required
     def bought(list_id, item_id):
-        """Van de wishlist naar de eigen collectie of hardware."""
+        """Van de wishlist naar een eigen games- of hardwarelijst."""
+        chosen = (request.get_json(silent=True) or {}).get("list_id")
         with db.connect() as con:
-            if access(con, list_id, "own")["kind"] != "wishlist":
-                abort(400, "Dit kan alleen vanaf de wishlist.")
+            wishlist(con, list_id, "own")
             item = get_item(con, list_id, item_id)
+            is_game = item["kind"] == "Game"
+            to = target(con, chosen, "games" if is_game else "hardware", "own")
             # Eerst verwijderen: twee keer klikken levert zo nooit twee games op.
             if not con.execute("DELETE FROM list_items WHERE id=%s RETURNING id", (item_id,)).fetchone():
                 abort(404, "Niet gevonden.")
-            if item["kind"] == "Game":
+            if is_game:
                 game = {f: None for _, f in excel.COLUMNS}
                 game.update(title=item["title"], platform=item["platform"] or "Onbekend",
                             remarks=item["notes"], completion="Not started",
                             date_added=dt.date.today(), features="")
-                insert_game(con, game)
+                insert_game(con, game, to)
             else:
                 con.execute(
-                    "INSERT INTO hardware (owner_id, kind, platform, name, status, notes) "
-                    "VALUES (%s,%s,%s,%s,'Niet getest',%s)",
-                    (g.user["id"], item["kind"], item["platform"], item["title"], item["notes"]))
-        return jsonify(kind=item["kind"])
+                    "INSERT INTO hardware (owner_id, list_id, kind, platform, name, status, notes) "
+                    "VALUES (%s,%s,%s,%s,%s,'Niet getest',%s)",
+                    (g.user["id"], to["id"], item["kind"], item["platform"], item["title"],
+                     item["notes"]))
+        return jsonify(kind=item["kind"], list=to["name"])

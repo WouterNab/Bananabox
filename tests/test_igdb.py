@@ -29,12 +29,15 @@ client = app.create_app().test_client()
 with db.connect() as con:
     user = con.execute("SELECT * FROM users ORDER BY id LIMIT 1").fetchone()
     con.execute("DELETE FROM games")
-    ids = [con.execute("INSERT INTO games (owner_id, platform, title) VALUES (%s,%s,%s) RETURNING id",
-                       (user["id"], platform, title)).fetchone()["id"]
-           for platform, title in [("PS3", "Blackflag"), ("PS3", "Onbekend"), ("Evercade", "Black Flag")]]
 with client.session_transaction() as session:
     session.update(uid=user["id"], sv=user["session_version"], csrf="c")
 header = {"X-CSRF-Token": "c"}
+target = next(l["id"] for l in client.get("/api/lists").get_json()["lists"] if l["kind"] == "games")
+with db.connect() as con:
+    ids = [con.execute("INSERT INTO games (owner_id, list_id, platform, title) "
+                       "VALUES (%s,%s,%s,%s) RETURNING id",
+                       (user["id"], target, platform, title)).fetchone()["id"]
+           for platform, title in [("PS3", "Blackflag"), ("PS3", "Onbekend"), ("Evercade", "Black Flag")]]
 
 assert client.post("/api/covers/fetch", headers=header).status_code == 200
 for _ in range(100):

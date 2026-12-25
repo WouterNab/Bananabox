@@ -103,7 +103,9 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea,butt
 .results .choice img{width:100%;height:90px;object-fit:contain}
 #hwitems .art{aspect-ratio:4/3}#hwitems .art img{object-fit:contain;background:#fff}
 #hwfile{width:100%;margin-bottom:8px}
-#hwadd{order:-1}
+#hwadd{order:-1}.filters .listpick,.listpick{font-weight:600;border-color:var(--accent)}
+#dash .filters{margin-bottom:8px}#buybox{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:8px}
+#buybox label{flex:1 1 180px}
 #hweditor a{color:var(--accent)}
 #menu{margin-left:auto}#menu[aria-current]{border-color:var(--accent);color:var(--accent)}
 #settings{max-width:900px;margin:0 auto}
@@ -134,7 +136,7 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .thumb{width:48px;height:64px;flex:none;border-radius:6px;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}
 .itemtext{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.itemtext .note{margin:0}
 #pickq{width:100%;margin:12px 0}
-#itembought,#itemopen{margin-bottom:6px}
+
 .rename{flex-direction:row!important;flex-wrap:wrap}.rename input{flex:1 1 180px}
 .share{flex-direction:row;justify-content:space-between;align-items:center;gap:10px;color:var(--text);font-size:14px;padding:4px 0}
 @media(max-width:600px){header nav{gap:0}header nav button{padding:4px 7px;font-size:14px}}

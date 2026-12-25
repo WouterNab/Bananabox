@@ -1,14 +1,61 @@
 "use strict";
-// Wishlist en eigen lijsten. Gebruikt de hulpfuncties uit app.js.
+// Lijsten en wishlist. Gebruikt de hulpfuncties uit app.js.
 let myLists = [], people = [], openList = null, listItems = [], listItem = null;
 const itemForm = $("#itemform");
 const ROLE = {own: "", read: "Alleen lezen", edit: "Lezen en bewerken"};
+const TYPE = {games: "Games", hardware: "Hardware", wishlist: "Wishlist"};
+const NEW_LIST = "__nieuw__";
+const ownLists = kind => myLists.filter(l => l.kind === kind && l.role === "own");
+const listName = l => l.role === "own" ? l.name : `${l.name} (van ${l.owner})`;
 
+// Bovenaan Collectie en Hardware: alle eigen lijsten samen, of één lijst.
+function fillPick(select, kind, key) {
+  let old = select.value;
+  if (!old) try { old = localStorage.getItem(key); } catch {}
+  const options = myLists.filter(l => l.kind === kind).map(l => new Option(listName(l), l.id));
+  if (ownLists(kind).length > 1) options.unshift(new Option("Alle mijn lijsten", "all"));
+  select.replaceChildren(...options);
+  select.value = options.some(o => o.value === old) ? old : options[0].value;
+}
+function fillOwn(select, extra = []) {
+  const old = select.value;
+  select.replaceChildren(...ownLists("games").map(l => new Option(l.name, l.id)), ...extra);
+  if ([...select.options].some(o => o.value === old)) select.value = old;
+}
 async function loadLists() {
   const data = await api("/api/lists");
   myLists = data.lists;
   people = data.people;
+  fillPick($("#listpick"), "games", "list");
+  fillPick($("#hwpick"), "hardware", "hwlist");
+  fillOwn($("#importlist"), [new Option("+ Nieuwe lijst…", NEW_LIST)]);
+  const chosen = $("#exportlist").value;
+  fillOwn($("#exportlist"));
+  if (ownLists("games").length > 1) $("#exportlist").add(new Option("Alle mijn lijsten", "all"));
+  if (chosen) $("#exportlist").value = chosen;
+  exportLink();
+  listButtons();
 }
+function listButtons() {
+  const chosen = myLists.find(l => l.id === +$("#listpick").value);
+  const hidden = $("#collection").hidden;
+  $("#add").hidden = hidden || chosen?.role === "read";
+  $("#addlinked").hidden = hidden || chosen?.role !== "own" || ownLists("games").length < 2;
+}
+function exportLink() {
+  $("#exportlink").href = "/api/export?list=" + ($("#exportlist").value || "all");
+}
+$("#exportlist").onchange = exportLink;
+$("#importlist").onchange = run(async e => {
+  const select = e.target;
+  if (select.value !== NEW_LIST) return;
+  const name = (prompt("Naam van de nieuwe gameslijst:") || "").trim();
+  select.selectedIndex = 0;
+  if (!name) return;
+  const made = await api("/api/lists", "POST", {name, kind: "games"});
+  await loadLists();
+  select.value = made.id;
+});
 
 /* ---------- tabblad ---------- */
 function showOverview() {
@@ -19,17 +66,30 @@ function showOverview() {
     const b = el("button", "listtile");
     b.type = "button";
     const shared = Object.keys(l.shares).length;
-    b.append(el("strong", null, (l.kind === "wishlist" ? "★ " : "") + l.name),
+    b.append(el("span", "note", TYPE[l.kind]),
+      el("strong", null, (l.kind === "wishlist" ? "★ " : "") + l.name),
       el("span", "sub", `${l.items} ${l.items === 1 ? "item" : "items"}`),
       el("span", "note", l.role === "own" ? (shared ? `Gedeeld met ${shared}` : "Privé")
         : `Van ${l.owner} · ${ROLE[l.role]}`));
-    b.onclick = run(() => showList(l.id));
+    b.onclick = run(() => openTile(l));
     return b;
   };
   $("#ownlists").replaceChildren(...myLists.filter(l => l.role === "own").map(tile));
   const others = myLists.filter(l => l.role !== "own");
   $("#sharedhead").hidden = !others.length;
   $("#sharedlists").replaceChildren(...others.map(tile));
+}
+async function openTile(list) {
+  if (list.kind === "games") {
+    $("#listpick").value = list.id;
+    $("#reset").onclick();
+    showTab("collection");
+    await changeList();
+  } else if (list.kind === "hardware") {
+    $("#hwpick").value = list.id;
+    showTab("hw");
+    await changeHwList();
+  } else await showList(list.id);
 }
 async function showList(id) {
   const data = await api(`/api/lists/${id}/items`);
@@ -40,7 +100,6 @@ async function showList(id) {
   $("#listtitle").textContent = openList.name;
   $("#listsub").textContent = openList.role === "own" ? "" : `Van ${openList.owner} · ${ROLE[openList.role]}`;
   $("#additem").hidden = openList.role === "read";
-  $("#addowned").hidden = openList.role !== "own" || openList.kind === "wishlist";
   $("#listq").value = "";
   renderItems();
 }
@@ -55,39 +114,34 @@ function itemRow(item) {
   const row = el("button", "item");
   row.type = "button";
   const art = el("span", "thumb h" + hue(item.platform || ""));
-  if (showCovers && item.cover) {
-    const img = el("img");
-    img.src = `/api/lists/${openList.id}/items/${item.id}/cover?v=${item.cover}`;
-    img.alt = ""; img.loading = "lazy";
-    art.append(img);
-  }
   const text = el("span", "itemtext");
   text.append(el("strong", null, item.title),
-    el("span", "sub", [item.kind === "Game" ? null : item.kind, item.platform, item.edition,
-      item.game_id ? "uit collectie" : null].filter(Boolean).join(" · ")));
+    el("span", "sub", [item.kind === "Game" ? null : item.kind, item.platform].filter(Boolean).join(" · ")));
   if (item.notes) text.append(el("span", "note", item.notes));
   row.append(art, text);
   row.onclick = () => openItem(item);
   return row;
 }
 
-/* ---------- item ---------- */
+/* ---------- wens ---------- */
 function openItem(item) {
   listItem = item;
   itemForm.reset();
-  const mayEdit = openList.role !== "read", linked = Boolean(item?.game_id);
+  const mayEdit = openList.role !== "read";
   fillPlatforms(item?.platform || "", itemForm.platform);
   for (const input of itemForm.elements)
     if (input.name) input.value = item?.[input.name] ?? (input.name === "kind" ? "Game" : "");
   itemForm.platform.required = false;
   $("#itemtitle").textContent = !item ? "Toevoegen" : item.title;
   $("#itemfields").disabled = !mayEdit;
-  $$(".freeonly", itemForm).forEach(n => n.hidden = linked);
-  itemForm.title.required = !linked;
   $("#itemsave").hidden = !mayEdit;
   $("#itemdelete").hidden = !item || !mayEdit;
-  $("#itembought").hidden = !item || openList.kind !== "wishlist" || openList.role !== "own";
-  $("#itemopen").hidden = !linked || openList.role !== "own";
+  $("#buybox").hidden = !item || openList.role !== "own";
+  if (!$("#buybox").hidden) {
+    const lists = ownLists(item.kind === "Game" ? "games" : "hardware");
+    $("#buyto").replaceChildren(...lists.map(l => new Option(l.name, l.id)));
+    $("#buyrow").hidden = lists.length < 2;
+  }
   $("#itemeditor").showModal();
 }
 async function refreshList() {
@@ -104,7 +158,7 @@ itemForm.onsubmit = run(async e => {
   toast("Opgeslagen");
 });
 $("#itemdelete").onclick = run(async () => {
-  if (!confirm(`"${listItem.title}" van deze lijst halen?`)) return;
+  if (!confirm(`"${listItem.title}" van de wishlist halen?`)) return;
   await api(itemUrl(), "DELETE");
   await refreshList();
 });
@@ -112,23 +166,19 @@ $("#itembought").onclick = run(async () => {
   const button = $("#itembought");
   button.disabled = true;
   try {
-    const r = await api(itemUrl() + "/bought", "POST");
+    const r = await api(itemUrl() + "/bought", "POST", {list_id: $("#buyto").value});
     await refreshList();
     await load();
-    toast(r.kind === "Game" ? "Toegevoegd aan je collectie" : "Toegevoegd aan je hardware");
+    toast("Toegevoegd aan " + r.list);
   } finally { button.disabled = false; }
 });
-$("#itemopen").onclick = () => {
-  const game = games.find(g => g.id === listItem.game_id);
-  $("#itemeditor").close();
-  if (game) openEditor(game);
-};
 
-/* ---------- uit de collectie toevoegen ---------- */
+/* ---------- game uit een andere lijst erbij zetten ---------- */
+let pickable = [];
 function renderPicker() {
   const words = norm($("#pickq").value).split(/\s+/).filter(Boolean);
-  const onList = new Set(listItems.map(i => i.game_id));
-  const found = words.length ? games.filter(g => words.every(w => g.hay.includes(w) || g.tight.includes(w))) : [];
+  const onList = new Set(games.map(g => g.id));
+  const found = words.length ? pickable.filter(g => words.every(w => g.tight.includes(tight(w)))) : [];
   $("#pickresults").replaceChildren(...found.slice(0, 50).map(game => {
     const row = el("button", "duprow");
     row.type = "button";
@@ -137,8 +187,8 @@ function renderPicker() {
       [game.platform, game.edition, onList.has(game.id) ? "✓ op lijst" : null].filter(Boolean).join(" · ")));
     row.onclick = run(async () => {
       row.disabled = true;
-      await api(`/api/lists/${openList.id}/items`, "POST", {game_id: game.id});
-      await showList(openList.id);
+      await api(`/api/lists/${$("#listpick").value}/games/${game.id}`, "POST");
+      await load();
       await loadLists();
       renderPicker();
     });
@@ -147,53 +197,79 @@ function renderPicker() {
   if (words.length && !found.length) $("#pickresults").append(el("p", "note", "Geen games gevonden."));
   if (found.length > 50) $("#pickresults").append(el("p", "note", "Typ verder om de lijst korter te maken."));
 }
+$("#addlinked").onclick = run(async () => {
+  pickable = await api("/api/games?list=all");
+  pickable.forEach(g => g.tight = [g.title, g.series, g.edition, g.platform].map(v => tight(v || "")).join(" "));
+  $("#pickq").value = "";
+  renderPicker();
+  $("#picker").showModal();
+});
 
-/* ---------- lijstjes in het bewerkscherm van een game ---------- */
+/* ---------- vinkjes in het bewerkscherm van een game ---------- */
 async function editorLists(game) {
   const box = $("#gamelists"), list = $("#gamelistchecks");
-  box.hidden = !game;
+  box.hidden = true;
   list.replaceChildren();
-  if (!game) return;
+  if (!game?.own) return;
   const rows = await api(`/api/games/${game.id}/lists`);
   if (current !== game) return;
+  box.hidden = !rows.length;
   list.replaceChildren(...rows.map(l => {
     const label = el("label", "check"), check = el("input");
     check.type = "checkbox";
     check.checked = l.member;
     check.onchange = run(async () => {
       try {
-        if (check.checked) await api(`/api/lists/${l.id}/items`, "POST", {game_id: game.id});
-        else await api(`/api/lists/${l.id}/games/${game.id}`, "DELETE");
+        await api(`/api/lists/${l.id}/games/${game.id}`, check.checked ? "POST" : "DELETE");
         toast(check.checked ? `Op ${l.name} gezet` : `Van ${l.name} gehaald`);
+        await load();
+        await loadLists();
       } catch (e) { check.checked = !check.checked; throw e; }
     });
     label.append(check, " " + l.name);
     return label;
   }));
-  if (!rows.length) list.append(el("p", "note", "Maak eerst een lijst via Instellingen → Lijsten."));
 }
 
 /* ---------- beheer in Instellingen ---------- */
+async function afterManage() {
+  await loadLists();
+  renderManage();
+  await load();  // de gekozen lijst kan verdwenen of hernoemd zijn
+}
+async function removeList(l) {
+  const what = l.kind === "hardware" ? "hardware" : "games";
+  if (!l.items) {
+    if (!confirm(`Lege lijst "${l.name}" verwijderen?`)) return;
+  } else {
+    const typed = prompt(`LET OP: alle ${what} die in "${l.name}" thuishoren worden definitief verwijderd, `
+      + `met foto's. Typ de naam van de lijst om door te gaan.`);
+    if (typed === null) return;
+    if (typed.trim() !== l.name) return toast("Naam klopt niet, niets verwijderd.");
+  }
+  await api("/api/lists/" + l.id, "DELETE");
+  await afterManage();
+}
 function renderManage() {
   $("#managelists").replaceChildren(...myLists.filter(l => l.role === "own").map(l => {
     const box = el("section", "box");
+    box.append(el("p", "note", `${TYPE[l.kind]} · ${l.items} ${l.items === 1 ? "item" : "items"}`));
     if (l.kind === "wishlist") box.append(el("h3", null, "★ " + l.name));
     else {
-      const form = el("form", "rename"), input = el("input"), save = el("button", null, "Naam opslaan"),
-        remove = el("button", "danger", "Verwijderen");
+      const form = el("form", "rename"), input = el("input"), save = el("button", null, "Naam opslaan");
       input.value = l.name; input.required = true; input.maxLength = 80; input.setAttribute("aria-label", "Naam van de lijst");
-      remove.type = "button";
       form.onsubmit = run(async e => {
         e.preventDefault();
         await api("/api/lists/" + l.id, "PUT", {name: input.value});
-        await loadLists(); renderManage(); toast("Naam opgeslagen");
+        await afterManage(); toast("Naam opgeslagen");
       });
-      remove.onclick = run(async () => {
-        if (!confirm(`Lijst "${l.name}" verwijderen? Je games blijven in je collectie.`)) return;
-        await api("/api/lists/" + l.id, "DELETE");
-        await loadLists(); renderManage();
-      });
-      form.append(input, save, remove);
+      form.append(input, save);
+      if (ownLists(l.kind).length > 1) {
+        const remove = el("button", "danger", "Verwijderen");
+        remove.type = "button";
+        remove.onclick = run(() => removeList(l));
+        form.append(remove);
+      }
       box.append(form);
     }
     box.append(el("p", "note", "Delen met"));
@@ -230,5 +306,6 @@ $("#newlist").onsubmit = run(async e => {
 });
 $("#listq").oninput = renderItems;
 $("#additem").onclick = () => openItem(null);
-$("#addowned").onclick = () => { $("#pickq").value = ""; renderPicker(); $("#picker").showModal(); };
 $("#pickq").oninput = renderPicker;
+
+run(async () => { await loadLists(); await load(); await coverStatus(); })();

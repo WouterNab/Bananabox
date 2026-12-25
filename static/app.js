@@ -131,8 +131,10 @@ function openGroup(copies) {
   $("#copies").replaceChildren(...sorted.map(g => {
     const row = el("button", "duprow");
     row.type = "button";
+    const inList = $("#listpick").value === "all" && ownLists("games").length > 1
+      ? myLists.find(l => l.id === g.list_id)?.name : null;
     row.append(el("span", "name", [g.platform, g.edition].filter(Boolean).join(" · ")),
-      el("span", "sub", [g.location, STATUS[g.completion] || g.completion].filter(Boolean).join(" · ")));
+      el("span", "sub", [inList, g.location, STATUS[g.completion] || g.completion].filter(Boolean).join(" · ")));
     row.onclick = () => { $("#group").close(); openEditor(g); };
     return row;
   }));
@@ -158,7 +160,7 @@ function render() {
   $("#view").textContent = listView ? "Tegels" : "Lijst";
   box.replaceChildren(...shown.slice(0, limit).map(card));
   if (!shown.length) box.append(el("p", "empty", games.length ? "Geen games gevonden."
-    : "Nog geen games. Open ☰ om je Excelbestand te importeren, of voeg een game toe met +."));
+    : "Nog geen games in deze lijst. Open ☰ om een Excelbestand te importeren, of voeg een game toe met +."));
   watchMore();
 }
 const loader = new IntersectionObserver(entries => {
@@ -176,7 +178,10 @@ function watchMore() {
 
 async function load() {
   const y = scrollY, again = games.length > 0;
-  games = await api("/api/games");
+  const chosen = $("#listpick").value || "all";
+  const loaded = await api("/api/games?list=" + chosen);
+  if (chosen !== ($("#listpick").value || "all")) return;  // intussen een andere lijst gekozen
+  games = loaded;
   games.forEach(g => {
     g.key = tight(g.title) || g.title;
     const fields = [g.title, g.series, g.edition, g.platform, g.genre, g.remarks];
@@ -218,12 +223,32 @@ function fillPlatforms(selected, select = form.platform) {
 function setLocked(locked) {
   $("#lock").disabled = $("#save").disabled = $("#delete").disabled = locked;
 }
+// Keuzelijst met de lijst waarin iets thuishoort; alleen de eigenaar kan verplaatsen.
+// Iets nieuws kan in elke lijst die je mag bewerken.
+function fillHome(select, kind, listId, own, isNew) {
+  const home = myLists.find(l => l.id === listId);
+  const options = isNew ? myLists.filter(l => l.kind === kind && l.role !== "read")
+    : own ? ownLists(kind) : [home].filter(Boolean);
+  select.replaceChildren(...options.map(l => new Option(listName(l), l.id)));
+  if (!own && !isNew && !home) select.add(new Option("Lijst van iemand anders", listId));
+  select.value = listId;
+  select.disabled = !own && !isNew;
+}
+// De lijst voor iets nieuws: de gekozen lijst, of je eerste eigen lijst.
+function newTarget(picker, kind) {
+  return +$(picker).value || ownLists(kind)[0]?.id;
+}
 $("#unlock").onchange = e => setLocked(!e.target.checked);
 function openEditor(g) {
   current = g;
   form.reset();
-  $("#formtitle").textContent = g ? "Game bewerken" : "Game toevoegen";
-  $("#delete").hidden = $("#coverbox").hidden = !g;
+  const mayEdit = !g || g.can_edit;
+  $("#formtitle").textContent = !g ? "Game toevoegen" : mayEdit ? "Game bewerken" : g.title;
+  $("#coverbox").hidden = !g || (!mayEdit && !g.cover);
+  $("#delete").hidden = !g || !mayEdit;
+  $("#save").hidden = !mayEdit;
+  $("#readonly").hidden = mayEdit;
+  $("#coverfile").hidden = !mayEdit;
   const lists = ["edition", "series", "genre", "location", "language", "region"]
     .map(f => [f, values(f)]);
   lists.push(["cond", ["Like new", "Very good", "Good", "Acceptable", "Unacceptable", "Missing", "Not available"]]);
@@ -236,6 +261,8 @@ function openEditor(g) {
   fillPlatforms(g ? g.platform : $("[data-filter=platform]").value);
   const statuses = [...new Set([...Object.keys(STATUS), ...values("completion")])];
   form.completion.replaceChildren(new Option("-", ""), ...statuses.map(v => new Option(STATUS[v] || v, v)));
+  const target = g ? g.list_id : newTarget("#listpick", "games");
+  fillHome(form.list_id, "games", target, g?.own, !g);
   if (g) {
     for (const input of form.elements)
       if (input.name && input.type !== "checkbox") input.value = g[input.name] ?? "";
@@ -244,14 +271,15 @@ function openEditor(g) {
     form.completion.value = "Not started";
     form.date_added.value = new Date().toLocaleDateString("sv");
   }
-  $("#unlockrow").hidden = !g || !editLock;
+  $("#unlockrow").hidden = !g || !editLock || !mayEdit;
   $("#unlock").checked = false;
-  setLocked(Boolean(g) && editLock);
+  setLocked(Boolean(g) && (editLock || !mayEdit));
   showCover();
+  $("#coverdel").hidden ||= !mayEdit;
   run(editorLists)(g);
   $("#coverresults").replaceChildren();
   $("#coverq").value = g ? g.title : "";
-  $("#coversearch").hidden = !igdbReady;
+  $("#coversearch").hidden = !igdbReady || !mayEdit;
   editor.showModal();
   editor.scrollTop = 0;
 }
@@ -268,12 +296,20 @@ form.onsubmit = run(async e => {
   const data = Object.fromEntries(new FormData(form));
   data.features = $$("[name=features]:checked", form).map(c => c.value);
   await api(current ? "/api/games/" + current.id : "/api/games", current ? "PUT" : "POST", data);
+  // Nieuw in of verplaatst naar een andere lijst dan je bekijkt: ga daar dan heen.
+  const moved = data.list_id && (!current || +data.list_id !== current.list_id);
+  if (moved && +$("#listpick").value && $("#listpick").value !== data.list_id) {
+    $("#listpick").value = data.list_id;
+    await changeList();
+  }
   editor.close();
   await load();
+  await loadLists();
   toast("Opgeslagen");
 });
 $("#delete").onclick = run(async () => {
-  if (!confirm(`"${current.title}" (${current.platform}) verwijderen?`)) return;
+  const extra = current.own ? "\nOok van andere lijsten waarop deze game staat." : "";
+  if (!confirm(`"${current.title}" (${current.platform}) definitief verwijderen?${extra}`)) return;
   await api("/api/games/" + current.id, "DELETE");
   editor.close();
   await load();
@@ -311,6 +347,7 @@ function showTab(tab) {
   $("#settings").hidden = tab !== "settings";
   $("#menu").toggleAttribute("aria-current", tab === "settings");
   $$("#q, #add, header .filters, #collection").forEach(n => n.hidden = tab !== "collection");
+  listButtons();
   for (const name of ["collection", "hw", "lists", "dash"])
     $("#tab-" + name).toggleAttribute("aria-current", name === tab);
   if (tab === "dash") renderDash();
@@ -390,7 +427,13 @@ function renderDash() {
     dupList("Dubbel", "Zelfde titel, platform en editie.", exact, x => `${x[0].platform} · ${x.length}x`),
     dupList("Op meerdere platforms", "Zelfde titel op verschillende platforms.", multi,
       x => [...new Set(x.map(g => g.platform))].join(", ")));
-  $("#dash").replaceChildren(tiles, grid);
+  const pickRow = el("div", "filters"), select = el("select", "listpick");
+  select.setAttribute("aria-label", "Lijst");
+  select.append(...[...$("#listpick").options].map(o => new Option(o.text, o.value)));
+  select.value = $("#listpick").value;
+  select.onchange = () => { $("#listpick").value = select.value; run(changeList)(); };
+  pickRow.append(select);
+  $("#dash").replaceChildren(pickRow, tiles, grid);
 }
 $("#tab-dash").onclick = () => showTab("dash");
 $("#tab-collection").onclick = () => showTab("collection");
@@ -461,7 +504,7 @@ async function loadUsers() {
     return li;
   }));
 }
-$("#menu").onclick = run(async () => { showTab("settings"); await coverStatus(); await loadUsers(); });
+$("#menu").onclick = run(async () => { showTab("settings"); await loadLists(); await coverStatus(); await loadUsers(); });
 $$(".settings-nav button").forEach(button => button.onclick = () => {
   $$(".settings-nav button").forEach(b => b.toggleAttribute("aria-current", b === button));
   $$("[data-section]").forEach(n => n.hidden = n.dataset.section !== button.dataset.page);
@@ -483,9 +526,12 @@ $("#editlock").onchange = run(async e => {
 let pending = null;  // bestand en controlegetal van de getoonde verschillen
 async function doImport(data) {
   const r = await api("/api/import", "POST", data);
+  const list = data.get("list_id");
   $("#importform").reset(); $("#diff").close();
-  await load();
+  await loadLists();
+  $("#listpick").value = list;
   showTab("collection");
+  await changeList();
   toast(`${r.imported} toegevoegd, ${r.updated} bijgewerkt, ${r.deleted} verwijderd`
     + (r.warnings.length ? `, ${r.warnings.length} waarschuwing(en)` : ""));
   if (r.warnings.length) alert(r.warnings.join("\n"));
@@ -507,8 +553,8 @@ function diffSection(title, items, checked, key, describe) {
   list.onchange = () => all.checked = $$("input", list).every(b => b.checked);
   return [head, list];
 }
-function showDiff(d, file) {
-  pending = {file, fingerprint: d.fingerprint};
+function showDiff(d, file, list) {
+  pending = {file, list, fingerprint: d.fingerprint};
   $("#diffsummary").textContent = `${d.same} games zijn gelijk. Vink aan wat je wilt doorvoeren.`;
   $("#diffbody").replaceChildren(
     ...diffSection("Gewijzigd", d.changed, true, i => "c" + i.id,
@@ -516,7 +562,7 @@ function showDiff(d, file) {
     ...diffSection("Nieuw in het bestand", d.new, true, i => "n" + i.index),
     ...diffSection("Alleen in Bananabox: aanvinken om te verwijderen", d.removed, false, i => "r" + i.id));
   const nothing = !d.changed.length && !d.new.length && !d.removed.length;
-  if (nothing) $("#diffsummary").textContent = "Geen verschillen: het bestand is gelijk aan je collectie.";
+  if (nothing) $("#diffsummary").textContent = `Geen verschillen: het bestand is gelijk aan "${d.list}".`;
   $("#diffapply").hidden = nothing;
   $("#diff").showModal();
   $("#diff").scrollTop = 0;
@@ -524,15 +570,17 @@ function showDiff(d, file) {
 $("#importform").onsubmit = run(async e => {
   e.preventDefault();
   const f = e.target, file = f.file.files[0], mode = f.mode.value;
-  const data = new FormData();
+  const data = new FormData(), list = $("#importlist").value;
+  if (!+list) return toast("Kies eerst een lijst.");
   data.append("file", file);
+  data.append("list_id", list);
   const button = $("button", f);
   button.disabled = true;
   try {
     const d = await api("/api/import/preview", "POST", data);
-    if (mode === "select" && d.current) return showDiff(d, file);
-    if (mode === "wipe" && d.current && !confirm(`Je ${d.current} games en hun hoesfoto's worden gewist. Daarna worden ${d.total} games geïmporteerd. Doorgaan?`)) return;
-    if (mode === "overwrite" && d.current && !confirm(`Overschreven: ${d.changed.length}\nToegevoegd: ${d.new.length}\nNiet in het bestand, blijft bewaard: ${d.removed.length}\n\nDoorgaan?`)) return;
+    if (mode === "select" && d.current) return showDiff(d, file, list);
+    if (mode === "wipe" && d.current && !confirm(`De ${d.current} games in "${d.list}" en hun hoesfoto's worden gewist. Daarna worden ${d.total} games geïmporteerd. Doorgaan?`)) return;
+    if (mode === "overwrite" && d.current && !confirm(`Lijst: ${d.list}\nOverschreven: ${d.changed.length}\nToegevoegd: ${d.new.length}\nNiet in het bestand, blijft bewaard: ${d.removed.length}\n\nDoorgaan?`)) return;
     data.append("mode", mode === "select" ? "overwrite" : mode);
     await doImport(data);
   } finally { button.disabled = false; }
@@ -544,6 +592,7 @@ $("#diffapply").onclick = run(async () => {
   if (removals && !confirm(`${removals} game(s) definitief verwijderen en de overige keuzes doorvoeren?`)) return;
   const data = new FormData();
   data.append("file", pending.file);
+  data.append("list_id", pending.list);
   data.append("mode", "select");
   data.append("fingerprint", pending.fingerprint);
   data.append("selected", JSON.stringify(selected));
@@ -563,6 +612,13 @@ if ($("#userform")) $("#userform").onsubmit = run(async e => {
 
 $$("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 $("#add").onclick = () => openEditor(null);
+async function changeList() {
+  try { localStorage.setItem("list", $("#listpick").value); } catch {}
+  pick = null; limit = PAGE; games = [];
+  listButtons();
+  await load();
+}
+$("#listpick").onchange = run(changeList);
 $("#q").oninput = apply;
 $$("[data-filter], #sort").forEach(s => s.onchange = apply);
 $("#reset").onclick = () => { pick = null; $("#q").value = ""; $$("[data-filter]").forEach(s => s.value = ""); apply(); };
@@ -571,4 +627,4 @@ $("#view").onclick = () => {
   try { localStorage.setItem("view", listView ? "list" : "grid"); } catch {}
   render();
 };
-run(async () => { await load(); await coverStatus(); })();
+// Het opstarten staat onderaan lists.js, omdat eerst de lijsten nodig zijn.

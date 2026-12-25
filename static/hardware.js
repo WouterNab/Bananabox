@@ -4,7 +4,9 @@ let hardware = [], item = null;
 const hwform = $("#hwform");
 
 async function loadHardware() {
-  hardware = await api("/api/hardware");
+  hardware = await api("/api/hardware?list=" + ($("#hwpick").value || "all"));
+  const chosen = myLists.find(l => l.id === +$("#hwpick").value);
+  $("#hwadd").hidden = chosen?.role === "read";
   const select = $("#hwplatform"), old = select.value;
   const platforms = [...new Set(hardware.map(h => h.platform).filter(Boolean))].sort(cmp);
   select.replaceChildren(new Option("Alle platforms", ""), ...platforms.map(p => new Option(p, p)));
@@ -29,7 +31,7 @@ function renderHardware() {
   $("#hwcount").textContent = `${matches.reduce((n, h) => n + h.quantity, 0)} stuks`;
   $("#hwitems").replaceChildren(...sorted.map(hwCard));
   if (!sorted.length) $("#hwitems").append(el("p", "empty", hardware.length ? "Niets gevonden."
-    : "Nog geen hardware. Voeg je eerste console toe met + Hardware."));
+    : "Nog geen hardware in deze lijst. Voeg iets toe met + Hardware."));
 }
 const hwKindOrder = h => [...hwform.kind.options].findIndex(o => o.value === h.kind);
 function hwCard(group) {
@@ -78,25 +80,39 @@ function showPhoto() {
   if (item?.photo) img.src = `/api/hardware/${item.id}/cover?v=${item.photo}`;
   $("#hwcredit").textContent = item?.photo && item.credit ? "Foto: " + item.credit : "";
 }
+// Koppelen kan alleen aan een console in dezelfde lijst.
+function fillConsoles(selected) {
+  const list = +hwform.list_id.value;
+  const consoles = hardware.filter(p => p.kind === "Console" && p.id !== item?.id && p.list_id === list);
+  hwform.parent_id.replaceChildren(new Option("Niet gekoppeld", ""), ...consoles.map(p =>
+    new Option([p.name, p.color].filter(Boolean).join(" · "), p.id)));
+  hwform.parent_id.value = consoles.some(p => p.id === selected) ? selected : "";
+}
 function openHardware(h, preset = {}) {
   item = h;
   hwform.reset();
-  const data = h || {kind: "Console", quantity: 1, status: "Werkt", ...preset};
+  const mayEdit = !h || h.can_edit;
+  const data = h || {kind: "Console", quantity: 1, status: "Werkt",
+    list_id: newTarget("#hwpick", "hardware"), ...preset};
+  fillHome(hwform.list_id, "hardware", data.list_id, h?.own, !h);
   fillPlatforms(data.platform || "", hwform.platform);
-  const consoles = hardware.filter(p => p.kind === "Console" && p.id !== h?.id);
-  hwform.parent_id.replaceChildren(new Option("Niet gekoppeld", ""), ...consoles.map(p =>
-    new Option([p.name, p.color].filter(Boolean).join(" · "), p.id)));
   for (const input of hwform.elements)
     if (input.name) input.value = data[input.name] ?? "";
+  fillConsoles(data.parent_id);
   $("#parentrow").hidden = data.kind === "Console";
-  $("#hwtitle").textContent = h ? "Hardware bewerken" : "Hardware toevoegen";
-  $("#hwdelete").hidden = $("#hwphoto").hidden = !h;
-  $("#hwunlockrow").hidden = !h || !editLock;
+  $("#hwtitle").textContent = !h ? "Hardware toevoegen" : mayEdit ? "Hardware bewerken" : h.name;
+  $("#hwdelete").hidden = !h || !mayEdit;
+  $("#hwphoto").hidden = !h || (!mayEdit && !h.photo);
+  $("#hwsave").hidden = $("#linkadd").hidden = !mayEdit;
+  $("#hwreadonly").hidden = mayEdit;
+  for (const n of $$("#hwphoto .searchrow, #hwphoto p:not(#hwcredit), #hwfile")) n.hidden = !mayEdit;
+  $("#hwunlockrow").hidden = !h || !editLock || !mayEdit;
   $("#hwunlock").checked = false;
-  hwLocked(Boolean(h) && editLock);
+  hwLocked(Boolean(h) && (editLock || !mayEdit));
   $("#hwresults").replaceChildren();
   $("#hwphotoq").value = "";
   showPhoto();
+  $("#hwphotodel").hidden ||= !mayEdit;
   webLink();
   $("#linked").hidden = !h || h.kind !== "Console";
   if (!$("#linked").hidden)
@@ -115,6 +131,7 @@ async function hwSaved(id) {
 }
 hwform.kind.onchange = () => $("#parentrow").hidden = hwform.kind.value === "Console";
 hwform.platform.onchange = newPlatform;
+hwform.list_id.onchange = () => fillConsoles(+hwform.parent_id.value);
 $("#hwunlock").onchange = e => hwLocked(!e.target.checked);
 hwform.onsubmit = run(async e => {
   e.preventDefault();
@@ -122,6 +139,11 @@ hwform.onsubmit = run(async e => {
   const isNew = !item;
   const saved = await api(isNew ? "/api/hardware" : "/api/hardware/" + item.id, isNew ? "POST" : "PUT", data);
   await hwSaved(saved.id);
+  // Staat het nu in een andere lijst dan je bekijkt, ga daar dan heen.
+  if (!item && data.list_id) {
+    $("#hwpick").value = data.list_id;
+    await hwSaved(saved.id);
+  }
   $("#hweditor").close();
   // Na toevoegen direct openblijven, zodat je een foto en controllers kunt toevoegen.
   if (isNew) {
@@ -140,7 +162,8 @@ $("#hwdelete").onclick = run(async () => {
 $("#linkadd").onclick = () => {
   const parent = item;
   $("#hweditor").close();
-  openHardware(null, {kind: "Controller", platform: parent.platform, parent_id: parent.id});
+  openHardware(null, {kind: "Controller", platform: parent.platform, parent_id: parent.id,
+    list_id: parent.list_id});
 };
 function webLink() {
   const term = $("#hwphotoq").value || [item?.name, item?.platform, item?.color].filter(Boolean).join(" ");
@@ -183,6 +206,11 @@ $("#hwphotodel").onclick = run(async () => {
   await hwSaved(item.id); showPhoto();
 });
 
+async function changeHwList() {
+  try { localStorage.setItem("hwlist", $("#hwpick").value); } catch {}
+  await loadHardware();
+}
+$("#hwpick").onchange = run(changeHwList);
 $("#tab-hw").onclick = run(async () => { showTab("hw"); await loadHardware(); });
 $("#hwadd").onclick = () => openHardware(null);
 $("#hwq").oninput = renderHardware;

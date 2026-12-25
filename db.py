@@ -66,6 +66,37 @@ MIGRATIONS = [
             can_edit BOOLEAN NOT NULL,
             PRIMARY KEY (list_id, user_id))""",
     ],
+    [  # 4: elke collectie en elke hardwareverzameling is een lijst
+        "ALTER TABLE lists ADD COLUMN is_default BOOLEAN NOT NULL DEFAULT FALSE",
+        "UPDATE lists SET kind='games' WHERE kind='custom'",
+        "INSERT INTO lists (owner_id, name, kind, is_default) "
+        "SELECT id, 'Mijn collectie', 'games', TRUE FROM users",
+        "INSERT INTO lists (owner_id, name, kind, is_default) "
+        "SELECT id, 'Mijn hardware', 'hardware', TRUE FROM users",
+        "CREATE UNIQUE INDEX lists_default ON lists (owner_id, kind) WHERE is_default",
+        "ALTER TABLE games ADD COLUMN list_id INTEGER REFERENCES lists(id) ON DELETE CASCADE",
+        "ALTER TABLE hardware ADD COLUMN list_id INTEGER REFERENCES lists(id) ON DELETE CASCADE",
+        "UPDATE games SET list_id=(SELECT l.id FROM lists l WHERE l.owner_id=games.owner_id "
+        "AND l.kind='games' AND l.is_default)",
+        "UPDATE hardware SET list_id=(SELECT l.id FROM lists l WHERE l.owner_id=hardware.owner_id "
+        "AND l.kind='hardware' AND l.is_default)",
+        # Losse items op een eigen lijst worden echte games of hardware.
+        "INSERT INTO games (owner_id, list_id, platform, title, completion, date_added, remarks) "
+        "SELECT l.owner_id, l.id, COALESCE(NULLIF(i.platform, ''), 'Onbekend'), i.title, "
+        "'Not started', CURRENT_DATE, i.notes FROM list_items i JOIN lists l ON l.id=i.list_id "
+        "WHERE l.kind='games' AND i.game_id IS NULL AND i.kind='Game'",
+        "INSERT INTO hardware (owner_id, list_id, kind, platform, name, status, notes) "
+        "SELECT l.owner_id, d.id, i.kind, i.platform, i.title, 'Niet getest', i.notes "
+        "FROM list_items i JOIN lists l ON l.id=i.list_id "
+        "JOIN lists d ON d.owner_id=l.owner_id AND d.kind='hardware' AND d.is_default "
+        "WHERE l.kind='games' AND i.game_id IS NULL AND i.kind<>'Game'",
+        "DELETE FROM list_items WHERE game_id IS NULL "
+        "AND list_id IN (SELECT id FROM lists WHERE kind='games')",
+        "ALTER TABLE games ALTER COLUMN list_id SET NOT NULL",
+        "ALTER TABLE hardware ALTER COLUMN list_id SET NOT NULL",
+        "CREATE INDEX games_list ON games (list_id)",
+        "CREATE INDEX hardware_list ON hardware (list_id)",
+    ],
 ]
 
 
@@ -93,14 +124,12 @@ def migrate(con):
     if current == len(MIGRATIONS):
         return
     if current:
-        # Lukt de kopie niet (bijv. te weinig rechten), dan mag de app niet onbruikbaar worden
-        # door een stap die alleen iets toevoegt.
+        # Lukt de kopie niet (bijv. te weinig rechten), dan mag de app niet onbruikbaar worden;
+        # de stappen zelf slagen of mislukken als geheel.
         con.execute("SAVEPOINT backup")
         try:
             backup(con, current)
         except psycopg.Error as error:
-            if not all(s.lstrip().startswith("CREATE") for m in MIGRATIONS[current:] for s in m):
-                raise
             con.execute("ROLLBACK TO SAVEPOINT backup")
             log.warning("Geen back-up gemaakt: %s", error)
     for statements in MIGRATIONS[current:]:

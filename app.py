@@ -2,6 +2,7 @@ import hmac
 import io
 import json
 import os
+import re
 import secrets
 import time
 from datetime import timedelta
@@ -165,12 +166,15 @@ def create_app():
                             (f"{name}:{g.user['id']}", "1" if value else "0"))
         return jsonify(ok=True)
 
-    # ---------- games (altijd beperkt tot de eigen collectie) ----------
-    def game_json(row):
+    # ---------- games ----------
+    def game_json(row, role):
         for field in ("date_added", "date_completed"):
             row[field] = row[field].isoformat() if row[field] else None
         row["features"] = [f for f in row["features"].split(",") if f]
         row.pop("owner_id", None)
+        row["own"], row["can_edit"] = role == "own", role != "read"
+        if role == "read":  # meelezers zien niet waar iets ligt of wat je erbij schreef
+            row["location"] = row["remarks"] = None
         return row
 
     def read_payload():
@@ -185,46 +189,79 @@ def create_app():
             abort(400, "Titel en platform zijn verplicht.")
         chosen = data.get("features") or []
         game["features"] = ",".join(f for f in excel.FEATURES if f in chosen)
-        return game
+        return game, data.get("list_id")
 
-    def insert_game(con, game):
-        cols = FIELDS + ["features", "owner_id"]
+    def insert_game(con, game, to):
+        cols = FIELDS + ["features", "owner_id", "list_id"]
         return con.execute(
             f"INSERT INTO games ({','.join(cols)}) VALUES ({','.join(['%s'] * len(cols))}) "
             "RETURNING id",
-            [game[f] for f in FIELDS] + [game["features"], g.user["id"]]).fetchone()["id"]
+            [game[f] for f in FIELDS] + [game["features"], to["owner_id"], to["id"]]).fetchone()["id"]
 
-    def own_game(con, game_id):
-        if not con.execute("SELECT 1 FROM games WHERE id=%s AND owner_id=%s",
-                           (game_id, g.user["id"])).fetchone():
-            abort(404, "Game niet gevonden.")
+    def game_access(con, game_id, need="edit"):
+        """Rechten komen van de lijst waarin de game thuishoort."""
+        row = con.execute("SELECT * FROM games WHERE id=%s", (game_id,)).fetchone()
+        role = None
+        if row and row["owner_id"] == g.user["id"]:
+            role = "own"
+        elif row:
+            role = lists.share_role(con, row["list_id"])
+            # Staat de game als extra op een gedeelde lijst, dan alleen meelezen.
+            if not role and con.execute(
+                    "SELECT 1 FROM list_items i JOIN list_shares s ON s.list_id=i.list_id "
+                    "WHERE i.game_id=%s AND s.user_id=%s", (game_id, g.user["id"])).fetchone():
+                role = "read"
+        lists.require(role, need)
+        row["role"] = role
+        return row
+
+    def visible_games(con, chosen):
+        """De games van een lijst (ook de extra's), of alle eigen games; elk met de rol."""
+        select = ("SELECT games.*, covers.version AS cover FROM games "
+                  "LEFT JOIN covers ON covers.game_id = games.id WHERE ")
+        order = " ORDER BY lower(title), platform, games.id"
+        if chosen == "all":
+            rows = con.execute(select + "owner_id=%s" + order, (g.user["id"],)).fetchall()
+            return [(r, "own") for r in rows]
+        info = lists.target(con, chosen, "games", "read")
+        rows = con.execute(
+            select + "games.list_id=%s OR games.id IN "
+            "(SELECT game_id FROM list_items WHERE list_id=%s AND game_id IS NOT NULL)" + order,
+            (info["id"], info["id"])).fetchall()
+        shares = {s["list_id"]: "edit" if s["can_edit"] else "read" for s in con.execute(
+            "SELECT list_id, can_edit FROM list_shares WHERE user_id=%s",
+            (g.user["id"],)).fetchall()}
+        return [(r, "own" if r["owner_id"] == g.user["id"] else shares.get(r["list_id"], "read"))
+                for r in rows]
 
     @app.get("/api/games")
     @login_required
     def list_games():
         with db.connect() as con:
-            rows = con.execute(
-                "SELECT games.*, covers.version AS cover FROM games "
-                "LEFT JOIN covers ON covers.game_id = games.id "
-                "WHERE owner_id=%s ORDER BY lower(title), platform, games.id",
-                (g.user["id"],)).fetchall()
-        return jsonify([game_json(r) for r in rows])
+            found = visible_games(con, request.args.get("list", "all"))
+        return jsonify([game_json(row, role) for row, role in found])
 
     @app.post("/api/games")
     @login_required
     def add_game():
-        game = read_payload()
+        game, list_id = read_payload()
         with db.connect() as con:
-            new_id = insert_game(con, game)
+            new_id = insert_game(con, game, lists.target(con, list_id, "games"))
         return jsonify(id=new_id), 201
 
     @app.put("/api/games/<int:game_id>")
     @login_required
     def update_game(game_id):
-        game = read_payload()
-        cols = FIELDS + ["features"]
+        game, list_id = read_payload()
+        cols = FIELDS + ["features", "list_id"]
         with db.connect() as con:
-            own_game(con, game_id)
+            current = game_access(con, game_id)
+            game["list_id"] = current["list_id"]
+            if list_id not in (None, "") and str(list_id) != str(current["list_id"]):
+                lists.require(current["role"], "own")  # verplaatsen kan alleen de eigenaar
+                game["list_id"] = lists.target(con, list_id, "games", "own")["id"]
+                con.execute("DELETE FROM list_items WHERE game_id=%s AND list_id=%s",
+                            (game_id, game["list_id"]))
             con.execute(f"UPDATE games SET {','.join(c + '=%s' for c in cols)} WHERE id=%s",
                         [game[c] for c in cols] + [game_id])
         return jsonify(id=game_id)
@@ -233,7 +270,7 @@ def create_app():
     @login_required
     def delete_game(game_id):
         with db.connect() as con:
-            own_game(con, game_id)
+            game_access(con, game_id)
             con.execute("DELETE FROM games WHERE id=%s", (game_id,))
         return jsonify(ok=True)
 
@@ -242,7 +279,7 @@ def create_app():
     @login_required
     def get_cover(game_id):
         with db.connect() as con:
-            own_game(con, game_id)
+            game_access(con, game_id, "read")
             row = con.execute("SELECT image FROM covers WHERE game_id=%s", (game_id,)).fetchone()
         if not row:
             abort(404, "Geen hoes.")
@@ -257,7 +294,7 @@ def create_app():
         if not image.startswith(b"\xff\xd8\xff") or len(image) > 1_500_000:
             abort(400, "Alleen een JPEG tot 1,5 MB.")
         with db.connect() as con:
-            own_game(con, game_id)
+            game_access(con, game_id)
             con.execute(
                 "INSERT INTO covers VALUES (%s,%s,%s) ON CONFLICT (game_id) "
                 "DO UPDATE SET image=EXCLUDED.image, version=EXCLUDED.version",
@@ -268,7 +305,7 @@ def create_app():
     @login_required
     def delete_cover(game_id):
         with db.connect() as con:
-            own_game(con, game_id)
+            game_access(con, game_id)
             con.execute("DELETE FROM covers WHERE game_id=%s", (game_id,))
         return jsonify(ok=True)
 
@@ -303,7 +340,7 @@ def create_app():
     def cover_search(game_id):
         require_igdb()
         with db.connect() as con:
-            own_game(con, game_id)
+            game_access(con, game_id)
             game = con.execute("SELECT title, platform FROM games WHERE id=%s",
                                (game_id,)).fetchone()
         term = request.args.get("q", "").strip()[:200] or game["title"]
@@ -320,13 +357,13 @@ def create_app():
         require_igdb()
         data = request.get_json(silent=True) or {}
         with db.connect() as con:
-            own_game(con, game_id)
+            game_access(con, game_id)
         try:
             image = igdb.download(str(data.get("image") or ""))
         except igdb.IgdbError as error:
             abort(400, str(error))
         with db.connect() as con:
-            own_game(con, game_id)
+            game_access(con, game_id)
             coverjob.save(con, game_id, image, overwrite=True)
         return jsonify(ok=True)
 
@@ -345,9 +382,9 @@ def create_app():
             abort(400, "Geen games gevonden in het bestand.")
         return content, games, warnings, present
 
-    def collection(con):
-        rows = con.execute("SELECT * FROM games WHERE owner_id=%s ORDER BY id",
-                           (g.user["id"],)).fetchall()
+    def collection(con, list_id):
+        rows = con.execute("SELECT * FROM games WHERE list_id=%s ORDER BY id",
+                           (list_id,)).fetchall()
         for row in rows:
             row["features"] = [f for f in row["features"].split(",") if f]
         return rows
@@ -360,10 +397,11 @@ def create_app():
     def import_preview():
         content, games, warnings, present = read_upload()
         with db.connect() as con:
-            current = collection(con)
+            to = lists.target(con, request.form.get("list_id"), "games", "own")
+            current = collection(con, to["id"])
         diff = importer.compare(current, games, present)
         return jsonify(
-            fingerprint=importer.fingerprint(current, content),
+            fingerprint=importer.fingerprint(current, content), list=to["name"],
             current=len(current), total=len(games), same=diff["same"],
             changed=[{k: c[k] for k in ("id", "title", "platform", "changes")}
                      for c in diff["changed"]],
@@ -385,10 +423,11 @@ def create_app():
         with db.connect() as con:  # één transactie: alles of niets
             # Voorkom dat twee imports van dezelfde gebruiker elkaar kruisen.
             con.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (g.user["id"],))
-            current = collection(con)
+            to = lists.target(con, request.form.get("list_id"), "games", "own")
+            current = collection(con, to["id"])
             if mode == "wipe":
-                on_lists = lists.relink_snapshot(con, g.user["id"])
-                con.execute("DELETE FROM games WHERE owner_id=%s", (g.user["id"],))
+                on_lists = lists.relink_snapshot(con, to["id"])
+                con.execute("DELETE FROM games WHERE list_id=%s", (to["id"],))
                 deleted, added = current, games
             else:
                 diff = importer.compare(current, games, present)
@@ -396,7 +435,7 @@ def create_app():
                 updated = diff["changed"]
                 if mode == "select":
                     if request.form.get("fingerprint") != importer.fingerprint(current, content):
-                        abort(400, "De collectie of het bestand is intussen gewijzigd. "
+                        abort(400, "De lijst of het bestand is intussen gewijzigd. "
                                    "Bekijk de verschillen opnieuw.")
                     try:
                         chosen = set(json.loads(request.form.get("selected", "[]")))
@@ -409,28 +448,35 @@ def create_app():
                 for change in updated:
                     game = stored(change["game"])
                     con.execute(f"UPDATE games SET {','.join(c + '=%s' for c in cols)} "
-                                "WHERE id=%s AND owner_id=%s",
-                                [game[c] for c in cols] + [change["id"], g.user["id"]])
+                                "WHERE id=%s AND list_id=%s",
+                                [game[c] for c in cols] + [change["id"], to["id"]])
                 for game in deleted:
-                    con.execute("DELETE FROM games WHERE id=%s AND owner_id=%s",
-                                (game["id"], g.user["id"]))
+                    con.execute("DELETE FROM games WHERE id=%s AND list_id=%s",
+                                (game["id"], to["id"]))
             for game in added:
-                insert_game(con, stored(game))
+                insert_game(con, stored(game), to)
             if mode == "wipe":
-                lists.relink(con, g.user["id"], on_lists)
+                lists.relink(con, to["id"], on_lists)
         return jsonify(imported=len(added), updated=len(updated), deleted=len(deleted),
                        warnings=warnings[:20])
 
     @app.get("/api/export")
     @login_required
     def export_excel():
+        chosen, name = request.args.get("list", "all"), "Game_Database"
         with db.connect() as con:
-            rows = con.execute("SELECT * FROM games WHERE owner_id=%s "
-                               "ORDER BY lower(title), platform, id", (g.user["id"],)).fetchall()
-        for row in rows:
+            found = visible_games(con, chosen)
+            if chosen != "all":
+                title = lists.target(con, chosen, "games", "read")["name"]
+                name = re.sub(r"[^\w -]", "", title).strip() or name
+        rows = []
+        for row, role in found:
             row["features"] = row["features"].split(",")
+            if role == "read":
+                row["location"] = row["remarks"] = None
+            rows.append(row)
         return send_file(excel.write_workbook(rows), as_attachment=True,
-                         download_name="Game_Database.xlsx",
+                         download_name=name + ".xlsx",
                          mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
     # ---------- accounts ----------

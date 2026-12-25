@@ -16,6 +16,8 @@
     <button id="add" class="primary" aria-label="Game toevoegen">+<span class="wide"> Game</span></button>
   </div>
   <div class="filters">
+    <select id="listpick" class="listpick" aria-label="Lijst"></select>
+    <button id="addlinked" hidden>+ Uit andere lijst</button>
     <select data-filter="platform" aria-label="Platform"></select>
     <select data-filter="completion" aria-label="Status"></select>
     <select data-filter="location" aria-label="Locatie"></select>
@@ -40,7 +42,7 @@
 
 <main id="listpage" hidden>
   <div id="listoverview">
-    <div class="listhead"><h2>Mijn lijsten</h2><button type="button" id="managebutton">Beheren en delen</button></div>
+    <div class="listhead"><h2>Mijn lijsten</h2><button type="button" id="managebutton">Nieuw, hernoemen en delen</button></div>
     <div class="listgrid" id="ownlists"></div>
     <h2 id="sharedhead" hidden>Gedeeld met mij</h2>
     <div class="listgrid" id="sharedlists"></div>
@@ -51,7 +53,6 @@
     <div class="filters">
       <input id="listq" type="search" placeholder="Zoek in deze lijst…" aria-label="Zoek in deze lijst">
       <button type="button" id="additem" class="primary">+ Nieuw item</button>
-      <button type="button" id="addowned">+ Uit mijn collectie</button>
     </div>
     <div id="listitems"></div>
   </div>
@@ -62,29 +63,33 @@
     <div class="head"><h2 id="itemtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
     <fieldset id="itemfields" class="plain">
       <div class="fields">
-        <label class="full freeonly">Naam<input name="title"></label>
-        <label class="freeonly">Soort<select name="kind">{% for k in item_kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
-        <label class="freeonly">Platform<select name="platform"></select></label>
+        <label class="full">Naam<input name="title" required></label>
+        <label>Soort<select name="kind">{% for k in item_kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+        <label>Platform<select name="platform"></select></label>
         <label class="full">Opmerking<textarea name="notes" rows="2"></textarea></label>
       </div>
     </fieldset>
-    <button type="button" id="itembought" class="primary">✓ Gekocht: naar mijn collectie</button>
-    <button type="button" id="itemopen">Open in mijn collectie</button>
+    <div id="buybox">
+      <label id="buyrow">Naar lijst<select id="buyto"></select></label>
+      <button type="button" id="itembought" class="primary">✓ Gekocht</button>
+    </div>
     <div class="actions">
-      <button type="button" id="itemdelete" class="danger">Van lijst halen</button><span></span>
+      <button type="button" id="itemdelete" class="danger">Van wishlist halen</button><span></span>
       <button type="button" data-close>Sluiten</button><button class="primary" id="itemsave">Opslaan</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="picker">
-  <div class="head"><h2>Uit mijn collectie</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="head"><h2>Uit andere lijst</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <p class="note">De game blijft ook in zijn eigen lijst staan.</p>
   <input id="pickq" type="search" placeholder="Zoek een game…" aria-label="Zoek een game">
   <div id="pickresults"></div>
 </dialog>
 
 <main id="hw" hidden>
   <div class="filters" id="hwfilters">
+    <select id="hwpick" class="listpick" aria-label="Lijst"></select>
     <input id="hwq" type="search" placeholder="Zoek hardware…" aria-label="Zoek hardware">
     <select id="hwkind" aria-label="Soort"><option value="">Alle soorten</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select>
     <select id="hwplatform" aria-label="Platform"></select>
@@ -98,9 +103,11 @@
 <dialog id="hweditor">
   <form id="hwform">
     <div class="head"><h2 id="hwtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <p class="note" id="hwreadonly" hidden>Deze lijst is alleen-lezen voor jou.</p>
     <label class="check unlock" id="hwunlockrow"><input type="checkbox" id="hwunlock"> Bewerken</label>
     <fieldset id="hwlock" class="plain">
       <div class="fields">
+        <label class="full">Lijst<select name="list_id"></select></label>
         <label>Soort<select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
         <label>Platform<select name="platform"></select></label>
         <label class="full">Naam<input name="name" required placeholder="Bijv. PS2 Slim of DualShock 2"></label>
@@ -133,10 +140,12 @@
 <dialog id="editor">
   <form id="gameform">
     <div class="head"><h2 id="formtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <p class="note" id="readonly" hidden>Deze lijst is alleen-lezen voor jou.</p>
     <label class="check unlock" id="unlockrow"><input type="checkbox" id="unlock"> Bewerken</label>
     <fieldset id="lock" class="plain">
     <div class="fields">
       <label class="full">Titel<input name="title" required></label>
+      <label class="full">Lijst<select name="list_id"></select></label>
       <label>Platform<select name="platform" required></select></label>
       <label>Editie<input name="edition" list="l-edition"></label>
       <label>Serie<input name="series" list="l-series"></label>
@@ -164,7 +173,7 @@
       </fieldset>
     </div>
     </fieldset>
-    <fieldset id="gamelists"><legend>Mijn lijsten</legend><div id="gamelistchecks"></div></fieldset>
+    <fieldset id="gamelists"><legend>Ook op deze lijsten</legend><div id="gamelistchecks"></div></fieldset>
     <div class="actions">
       <button type="button" id="delete" class="danger">Verwijderen</button><span></span>
       <button type="button" data-close>Annuleren</button><button class="primary" id="save">Opslaan</button>
@@ -225,7 +234,8 @@
         <section class="box">
           <h3>Nieuwe lijst</h3>
           <form id="newlist">
-            <label>Naam<input name="name" maxlength="80" required placeholder="Bijv. Favorieten of Uitgeleend"></label>
+            <label>Naam<input name="name" maxlength="80" required placeholder="Bijv. Favorieten of Retro"></label>
+            <label>Soort lijst<select name="kind" required><option value="games">Games</option><option value="hardware">Hardware</option></select></label>
             <button class="primary">Lijst aanmaken</button>
           </form>
         </section>
@@ -258,17 +268,19 @@
         <section class="box">
           <h3>Importeren</h3>
           <form id="importform">
+            <label>Naar welke lijst<select id="importlist" required></select></label>
             <label>Excelbestand (.xlsx)<input type="file" name="file" accept=".xlsx" required></label>
             <label class="check"><input type="radio" name="mode" value="select" checked> Verschillen bekijken en per regel kiezen</label>
             <label class="check"><input type="radio" name="mode" value="overwrite"> Alles overschrijven met het bestand</label>
-            <label class="check"><input type="radio" name="mode" value="wipe"> Eerst mijn hele collectie wissen</label>
+            <label class="check"><input type="radio" name="mode" value="wipe"> Eerst alle games in deze lijst wissen</label>
             <button class="primary">Doorgaan</button>
           </form>
         </section>
         <section class="box">
           <h3>Exporteren</h3>
-          <p class="note">Download je games als Excelbestand. Hardware en hoesfoto's zitten er niet in.</p>
-          <a class="button" href="/api/export">Download als Excel</a>
+          <p class="note">Download games als Excelbestand. Hardware en hoesfoto's zitten er niet in.</p>
+          <label>Welke lijst<select id="exportlist"></select></label>
+          <a class="button" id="exportlink" href="/api/export">Download als Excel</a>
         </section>
       </div>
 

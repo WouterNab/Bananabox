@@ -51,11 +51,29 @@ Zet in het Docker-scherm **autostart** aan, met de database boven Bananabox.
 Alleen exacte titels op een bekend platform worden automatisch gekoppeld. De rest
 kies je per game met **Zoek cover**. Eigen foto's worden niet overschreven.
 
+## Lijsten
+
+Alles staat in een lijst van het soort **games** of **hardware**. Je begint met
+*Mijn collectie* en *Mijn hardware*; die kun je hernoemen. Nieuwe lijsten maak je
+via **☰ → Lijsten**. Bovenaan Collectie, Hardware en Dashboard kies je welke
+lijst je ziet, of al je lijsten samen.
+
+- Een game hoort in één lijst, en kun je daarnaast **ook op andere lijsten**
+  zetten (bijv. *Favorieten*).
+- **Een lijst verwijderen** verwijdert ook de games of hardware die daarin thuishoren.
+- **Delen** kan met andere gebruikers: *alleen lezen* (zonder locatie en
+  opmerkingen) of *lezen en bewerken* (games of hardware in die lijst toevoegen,
+  wijzigen en verwijderen).
+- De **wishlist** is voor wat je nog niet hebt. Met **Gekocht** verhuist het naar
+  een lijst naar keuze.
+
 ## Excel opnieuw importeren
+
+Je kiest eerst in welke lijst je importeert. De andere lijsten blijven zoals ze zijn.
 
 - **Verschillen bekijken:** per regel kiezen wat je overneemt. Verwijderen staat standaard uit.
 - **Overschrijven:** het bestand wint; games die er niet in staan blijven bewaard.
-- **Eerst wissen:** de collectie en hoesfoto's worden vervangen.
+- **Eerst wissen:** de games en hoesfoto's in die lijst worden vervangen.
 
 Games worden gekoppeld op platform, titel en editie. Pas je in Excel een titel of
 platform aan, dan zie je dat als een nieuwe game plus een game die alleen in
@@ -72,15 +90,6 @@ zelf of zoek je op Wikimedia Commons. Hardware zit niet in de Excel-import of
 
 Gebruik je een domeinnaam met https, zet dan bij de container **Alleen https**
 (`COOKIE_SECURE`) op `true`. Inloggen kan daarna niet meer via het http-adres.
-
-## Wishlist en eigen lijsten
-
-Iedere gebruiker heeft een **wishlist** (games en hardware die je nog niet hebt;
-met **Gekocht** verhuizen ze naar je collectie) en kan eigen lijsten maken. Deel
-een lijst via **Instellingen → Lijsten** met andere gebruikers, alleen lezen of
-lezen en bewerken. Anderen zien van gekoppelde games alleen titel, platform,
-editie, status en hoes, niet de locatie of opmerkingen. Bewerken gaat over de
-lijst zelf; niemand anders kan jouw collectie wijzigen.
 
 ## Bijwerken
 
