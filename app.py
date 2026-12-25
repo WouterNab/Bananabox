@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import io
 import json
@@ -39,6 +40,12 @@ def floats(row):
 
 def create_app():
     app = Flask(__name__)
+    # Versie achter elk bestand, zodat een browser of proxy na een update geen oude code toont.
+    digest = hashlib.sha256()
+    for entry in sorted(os.scandir(app.static_folder), key=lambda e: e.name):
+        with open(entry.path, "rb") as f:
+            digest.update(f.read())
+    app.jinja_env.globals["v"] = digest.hexdigest()[:10]
     db.wait_and_migrate()
     with db.connect() as con:
         con.execute("INSERT INTO settings VALUES ('secret', %s) ON CONFLICT DO NOTHING",
