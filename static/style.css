@@ -16,7 +16,7 @@ header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px so
 main{padding:8px 16px 40px}
 #count{color:var(--muted);margin:4px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.card{display:flex;flex-direction:column;padding:0;text-align:left;overflow:hidden;content-visibility:auto;contain-intrinsic-size:150px 280px}
+.card{display:flex;flex-direction:column;padding:0;text-align:left;overflow:hidden}
 .art{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;width:100%;overflow:hidden}
 .art img{width:100%;height:100%;object-fit:cover}
 .h222{background:linear-gradient(160deg,#2b4a9e,#141c3d)}.h120{background:linear-gradient(160deg,#23743a,#0f2a18)}
@@ -30,7 +30,7 @@ main{padding:8px 16px 40px}
 .status{font-size:12px;color:var(--muted)}
 .s-Started{color:var(--accent)}.s-Main,.s-Story,.s-Completed{color:#6fd58c}
 .list{display:flex;flex-direction:column;gap:6px}
-.list .card{flex-direction:row;align-items:center;contain-intrinsic-size:auto 76px}
+.list .card{flex-direction:row;align-items:center;}
 .list .art{width:54px;flex:none;align-self:stretch;aspect-ratio:auto;min-height:72px}
 .list .art img{position:absolute}
 .list .arttitle,.list .badge{display:none}
@@ -104,7 +104,6 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea,butt
 .results .note{grid-column:1/-1}
 .results .choice img{width:100%;height:90px;object-fit:contain}
 #hwitems .art{aspect-ratio:4/3}#hwitems .art img{object-fit:contain;background:#fff}
-#hwitems .card{contain-intrinsic-size:150px 200px}
 #hwfile{width:100%;margin-bottom:8px}
 #hwadd{order:-1}
 #hweditor a{color:var(--accent)}

@@ -58,7 +58,8 @@ function fillFilters() {
     select.value = old in counts ? old : "";
   }
 }
-function apply() {
+// keep = true: na opslaan op dezelfde plek in de lijst blijven.
+function apply(keep) {
   const words = norm($("#q").value).split(/\s+/).filter(Boolean);
   const active = $$("[data-filter]").filter(s => s.value).map(s => [s.dataset.filter, s.value]);
   shown = games.filter(g => (!pick || pick.has(g.id)) && words.every(w => g.hay.includes(w) || g.tight.includes(w)) &&
@@ -71,7 +72,7 @@ function apply() {
   shown = group(shown);
   $("#count").textContent = (shown.length === total ? `${total} titels` : `${shown.length} van ${total} titels`)
     + ` · ${copies} exemplaren`;
-  limit = PAGE;
+  if (keep !== true) limit = PAGE;
   render();
 }
 // Eén tegel per titel. De volgorde volgt het eerste gevonden exemplaar.
@@ -97,6 +98,7 @@ function card({found, copies}) {
   const platforms = [...new Set(copies.map(c => c.platform))].sort(cmp);
   const b = el("button", "card");
   b.type = "button";
+  b.dataset.key = g.key;
   const art = el("span", "art h" + hue(g.platform));
   if (showCovers && withCover) {
     const img = el("img");
@@ -117,7 +119,10 @@ function card({found, copies}) {
   if (copies.length === 1 && g.completion)
     info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
   b.append(art, info);
-  b.onclick = () => copies.length > 1 ? openGroup(copies) : openEditor(g);
+  b.onclick = () => {
+    anchor = {key: g.key, top: b.getBoundingClientRect().top};
+    copies.length > 1 ? openGroup(copies) : openEditor(g);
+  };
   return b;
 }
 function openGroup(copies) {
@@ -133,6 +138,20 @@ function openGroup(copies) {
   }));
   $("#group").showModal();
 }
+let anchor = null;  // de laatst geopende tegel en waar die op het scherm stond
+function restore(y) {
+  const card = anchor && $$("#games .card").find(c => c.dataset.key === anchor.key);
+  // Is de tegel weg (verwijderd of titel gewijzigd), dan dezelfde scrollhoogte.
+  if (!card) return scrollTo(0, y);
+  const move = () => scrollBy(0, card.getBoundingClientRect().top - anchor.top);
+  move();
+  requestAnimationFrame(move);  // nogmaals, nadat de tegels hun echte hoogte hebben
+}
+function redraw() {
+  const y = scrollY;
+  render();
+  if (!$("#collection").hidden) restore(y);
+}
 function render() {
   const box = $("#games");
   box.className = listView ? "list" : "grid";
@@ -140,15 +159,23 @@ function render() {
   box.replaceChildren(...shown.slice(0, limit).map(card));
   if (!shown.length) box.append(el("p", "empty", games.length ? "Geen games gevonden."
     : "Nog geen games. Open ☰ om je Excelbestand te importeren, of voeg een game toe met +."));
+  watchMore();
 }
-new IntersectionObserver(entries => {
+const loader = new IntersectionObserver(entries => {
   if (entries[0].isIntersecting && limit < shown.length) {
     $("#games").append(...shown.slice(limit, limit + PAGE).map(card));
     limit += PAGE;
+    watchMore();
   }
-}, {rootMargin: "600px"}).observe($("#more"));
+}, {rootMargin: "600px"});
+// Opnieuw aanmelden, zodat ook gemeld wordt dat het einde al in beeld is.
+function watchMore() {
+  loader.unobserve($("#more"));
+  loader.observe($("#more"));
+}
 
 async function load() {
+  const y = scrollY, again = games.length > 0;
   games = await api("/api/games");
   games.forEach(g => {
     g.key = tight(g.title) || g.title;
@@ -157,7 +184,8 @@ async function load() {
     g.tight = fields.map(tight).join(" ");  // per veld, niet over velden heen
   });
   fillFilters();
-  apply();
+  apply(again);
+  if (again && !$("#collection").hidden) restore(y);
   if (!$("#dash").hidden) renderDash();
 }
 
@@ -266,12 +294,12 @@ $("#coverfile").onchange = run(async e => {
   const blob = await shrink(file);
   await api(`/api/games/${current.id}/cover`, "PUT", blob);
   current.cover = Date.now();
-  showCover(); render(); toast("Foto opgeslagen");
+  showCover(); redraw(); toast("Foto opgeslagen");
 });
 $("#coverdel").onclick = run(async () => {
   await api(`/api/games/${current.id}/cover`, "DELETE");
   current.cover = null;
-  showCover(); render();
+  showCover(); redraw();
 });
 
 /* ---------- dashboard ---------- */
@@ -402,7 +430,7 @@ async function findCover() {
       await api(`/api/games/${game.id}/cover/igdb`, "POST", {image: r.image});
       game.cover = Date.now();
       box.replaceChildren();
-      showCover(); render(); toast("Cover opgeslagen");
+      showCover(); redraw(); toast("Cover opgeslagen");
     });
     return b;
   }));
