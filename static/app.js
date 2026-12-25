@@ -122,7 +122,7 @@ function card({found, copies}) {
   b.append(art, info);
   b.onclick = () => {
     anchor = {key: g.key, top: b.getBoundingClientRect().top};
-    copies.length > 1 ? openGroup(copies) : openEditor(g);
+    copies.length > 1 ? openGroup(copies) : openView(g);
   };
   return b;
 }
@@ -136,7 +136,7 @@ function openGroup(copies) {
       ? myLists.find(l => l.id === g.list_id)?.name : null;
     row.append(el("span", "name", [g.platform, g.edition].filter(Boolean).join(" · ")),
       el("span", "sub", [inList, g.location, STATUS[g.completion] || g.completion].filter(Boolean).join(" · ")));
-    row.onclick = () => { $("#group").close(); openEditor(g); };
+    row.onclick = () => { $("#group").close(); openView(g); };
     return row;
   }));
   $("#group").showModal();
@@ -239,7 +239,6 @@ function fillHome(select, kind, listId, own, isNew) {
 function newTarget(picker, kind) {
   return +$(picker).value || ownLists(kind)[0]?.id;
 }
-$("#unlock").onchange = e => setLocked(!e.target.checked);
 function openEditor(g) {
   current = g;
   form.reset();
@@ -272,9 +271,7 @@ function openEditor(g) {
     form.completion.value = "Not started";
     form.date_added.value = new Date().toLocaleDateString("sv");
   }
-  $("#unlockrow").hidden = !g || !editLock || !mayEdit;
-  $("#unlock").checked = false;
-  setLocked(Boolean(g) && (editLock || !mayEdit));
+  setLocked(!mayEdit);
   showCover();
   $("#coverdel").hidden ||= !mayEdit;
   run(editorLists)(g);

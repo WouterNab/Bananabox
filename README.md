@@ -79,6 +79,21 @@ lijst je ziet, of al je lijsten samen.
 Prijzen en uitleen van games staan ook in de Excel-export. **Eerst wissen** met een
 bestand zonder die kolommen verwijdert ze.
 
+## Game-informatie
+
+Tik op een game voor het overzicht: uitspeeltijd, score, uitgever, ontwikkelaar,
+release, omschrijving en meer. Met **Bewerken** pas je je eigen gegevens aan. Via
+**☰ → Game-informatie** kies je wat je wilt zien.
+
+- De informatie komt van IGDB en gebruikt dezelfde sleutel als de cover art.
+- **Metacritic-score (optioneel):** vraag een gratis sleutel aan op
+  https://rawg.io/apidocs (alleen niet-commercieel gebruik) en voeg bij de
+  container de variabele `RAWG_API_KEY` toe. Zonder sleutel zie je de
+  critici-score van IGDB.
+- Gegevens worden bij het eerste openen opgehaald en in je database bewaard.
+  Klopt de game niet, kies dan de juiste via **Andere game**.
+- HowLongToBeat heeft geen officiële API; je krijgt een zoeklink.
+
 ## Excel opnieuw importeren
 
 Je kiest eerst in welke lijst je importeert. De andere lijsten blijven zoals ze zijn.

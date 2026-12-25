@@ -7,8 +7,9 @@
 <script src="/static/app.js" defer></script>
 <script src="/static/hardware.js" defer></script>
 <script src="/static/extras.js" defer></script>
+<script src="/static/view.js" defer></script>
 <script src="/static/lists.js" defer></script></head>
-<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}">
+<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen">☰</button></nav>
   <div class="bar">
@@ -147,11 +148,29 @@
   <datalist id="hwcolors"><option value="Zwart"><option value="Wit"><option value="Grijs"><option value="Zilver"><option value="Rood"><option value="Blauw"><option value="Groen"><option value="Geel"><option value="Paars"><option value="Roze"><option value="Oranje"><option value="Goud"><option value="Transparant"></datalist>
 </dialog>
 
+<dialog id="gameview">
+  <div class="head"><h2 id="viewtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="viewtop">
+    <div id="viewart"></div>
+    <div><p class="sub" id="viewsub"></p><dl id="viewfacts"></dl></div>
+  </div>
+  <div id="viewmore"></div>
+  <p class="note" id="viewnote" aria-live="polite"></p>
+  <div id="viewmatch" hidden>
+    <form id="matchform" class="searchrow"><input id="matchq" type="search" aria-label="Zoek de juiste game"><button>Zoek</button></form>
+    <div id="matchresults"></div>
+  </div>
+  <p class="note" id="viewsource"></p>
+  <div class="actions">
+    <button type="button" id="viewwrong">Andere game</button><span></span>
+    <button type="button" data-close>Sluiten</button><button type="button" class="primary" id="viewedit">Bewerken</button>
+  </div>
+</dialog>
+
 <dialog id="editor">
   <form id="gameform">
     <div class="head"><h2 id="formtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
     <p class="note" id="readonly" hidden>Deze lijst is alleen-lezen voor jou.</p>
-    <label class="check unlock" id="unlockrow"><input type="checkbox" id="unlock"> Bewerken</label>
     <fieldset id="lock" class="plain">
     <div class="fields">
       <label class="full">Titel<input name="title" required></label>
@@ -242,6 +261,7 @@
       <button type="button" data-page="account" aria-current="true">Account</button>
       <button type="button" data-page="lists">Lijsten</button>
       <button type="button" data-page="display">Weergave</button>
+      <button type="button" data-page="info">Game-informatie</button>
       <button type="button" data-page="covers">Cover art</button>
       <button type="button" data-page="excel">Excel</button>
       {% if user.is_admin %}<button type="button" data-page="users">Gebruikers</button>{% endif %}
@@ -282,11 +302,19 @@
         <div id="managelists"></div>
       </div>
 
+      <div data-section="info" hidden>
+        <section class="box">
+          <h3>Tonen bij een game</h3>
+          <div id="infoparts">{% for key, label in parts %}<label class="check"><input type="checkbox" value="{{ key }}" {% if key in shown_parts %}checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+          <p class="note">De gegevens komen van IGDB (sleutel van de cover art). Voor de Metacritic-score is ook een RAWG-sleutel nodig (RAWG_API_KEY bij de container).</p>
+        </section>
+      </div>
+
       <div data-section="display" hidden>
         <section class="box">
           <h3>Bewerken</h3>
           <label class="check"><input type="checkbox" id="editlock" {% if edit_lock %}checked{% endif %}> Bewerkbeveiliging</label>
-          <p class="note">Aan: een game of hardware opent alleen-lezen tot je "Bewerken" aanvinkt.</p>
+          <p class="note">Aan: hardware opent alleen-lezen tot je "Bewerken" aanvinkt. Een game opent altijd eerst het overzicht.</p>
         </section>
       </div>
 

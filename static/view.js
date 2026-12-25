@@ -1,0 +1,137 @@
+"use strict";
+// Overzicht van één game met extra informatie. Gebruikt de hulpfuncties uit app.js.
+let shownParts = new Set(document.body.dataset.info.split(",").filter(Boolean));
+let viewing = null;
+
+const hours = seconds => seconds ? `${Math.max(1, Math.round(seconds / 3600))} uur` : null;
+function link(href, text) {
+  const a = el("a", null, text);
+  a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+  return a;
+}
+function fact(label, value) {
+  if (!value) return;
+  $("#viewfacts").append(el("dt", null, label), el("dd", null, value));
+}
+// Wat al in je eigen database staat.
+function ownFacts(g) {
+  $("#viewfacts").replaceChildren();
+  fact("Status", STATUS[g.completion] || g.completion);
+  fact("Locatie", g.location);
+  fact("Uitgeleend aan", g.loaned_to && [g.loaned_to, day(g.date_loaned)].filter(Boolean).join(" · "));
+}
+function showInfo(game, data) {
+  ownFacts(game);
+  $("#viewmore").replaceChildren();
+  const info = data.info, more = $("#viewmore");
+  const sources = [];
+  if (!data.configured) {
+    $("#viewnote").textContent = "Extra informatie staat uit: vul de IGDB-sleutel in bij de container.";
+  } else {
+    const on = key => shownParts.has(key);
+    if (on("score") && info.metacritic) fact("Metacritic", `${info.metacritic.score} / 100`);
+    else if (on("score") && info.critics) fact("Critici", `${info.critics} / 100 (${info.critics_count}x, IGDB)`);
+    if (on("time") && info.time) {
+      const parts = [["Snel", info.time.hastily], ["Normaal", info.time.normally], ["100%", info.time.completely]]
+        .filter(([, s]) => s).map(([label, s]) => `${label} ${hours(s)}`);
+      fact("Uitspeeltijd", parts.join(" · "));
+    }
+    if (on("publisher")) fact("Uitgever", info.publisher?.join(", "));
+    if (on("developer")) fact("Ontwikkelaar", info.developer?.join(", "));
+    if (on("released")) fact("Eerste release", day(info.released));
+    if (on("genres")) fact("Genres", info.genres?.join(", "));
+    if (on("modes")) fact("Spelmodi", info.modes?.join(", "));
+    if (on("age")) fact("PEGI", info.age);
+    if (on("summary") && info.summary) more.append(el("p", "summary", info.summary));
+    if (on("screenshots") && info.screenshots?.length) {
+      const shots = el("div", "shots");
+      for (const id of info.screenshots) {
+        const img = el("img");
+        img.src = `https://images.igdb.com/igdb/image/upload/t_screenshot_med/${id}.jpg`;
+        img.alt = "Screenshot"; img.loading = "lazy";
+        shots.append(img);
+      }
+      more.append(shots);
+    }
+    if (on("similar") && info.similar?.length) more.append(el("p", "note", "Vergelijkbaar: " + info.similar.join(", ")));
+    if (on("trailer") && info.video)
+      more.append(el("p")), more.lastChild.append(link("https://www.youtube.com/watch?v=" + encodeURIComponent(info.video), "Bekijk de trailer"));
+    $("#viewnote").textContent = info.found ? ""
+      : "Niet automatisch gevonden bij IGDB." + (game.can_edit ? " Kies de juiste game via \"Andere game\"." : "");
+    if (info.found) sources.push(link("https://www.igdb.com", "IGDB"));
+    if (info.metacritic && on("score")) sources.push(link("https://rawg.io", "RAWG"));
+  }
+  if (shownParts.has("hltb")) {
+    const p = el("p");
+    p.append(link("https://howlongtobeat.com/?q=" + encodeURIComponent(game.title), "Zoek op HowLongToBeat"));
+    more.append(p);
+  }
+  $("#viewsource").replaceChildren(...(sources.length ? ["Gegevens van ", ...sources.flatMap((a, i) => i ? [" en ", a] : [a])] : []));
+}
+async function openView(g) {
+  viewing = g;
+  $("#viewtitle").textContent = g.title;
+  const list = myLists.find(l => l.id === g.list_id);
+  $("#viewsub").textContent = [g.platform, g.edition, list && listName(list)].filter(Boolean).join(" · ");
+  const art = el("span", "art h" + hue(g.platform));
+  if (showCovers && g.cover) {
+    const img = el("img");
+    img.src = `/api/games/${g.id}/cover?v=${g.cover}`;
+    img.alt = "Hoes";
+    art.append(img);
+  } else art.append(el("span", "arttitle", g.title));
+  $("#viewart").replaceChildren(art);
+  ownFacts(g);
+  $("#viewmore").replaceChildren();
+  $("#viewsource").replaceChildren();
+  $("#viewmatch").hidden = true;
+  $("#viewwrong").hidden = true;
+  $("#viewedit").hidden = !g.can_edit;
+  $("#viewnote").textContent = "Informatie laden…";
+  $("#gameview").showModal();
+  $("#gameview").scrollTop = 0;
+  try {
+    const data = await api(`/api/games/${g.id}/info`);
+    if (viewing !== g) return;
+    showInfo(g, data);
+    $("#viewwrong").hidden = !g.can_edit || !data.configured;
+  } catch (e) {
+    if (viewing === g) $("#viewnote").textContent = e.message;
+  }
+}
+async function searchMatch() {
+  const g = viewing, box = $("#matchresults");
+  box.replaceChildren(el("p", "note", "Zoeken…"));
+  let results;
+  try { results = await api(`/api/games/${g.id}/info/search?q=${encodeURIComponent($("#matchq").value)}`); }
+  catch (e) { box.replaceChildren(el("p", "note", e.message)); return; }
+  if (viewing !== g) return;
+  box.replaceChildren(...results.map(r => {
+    const row = el("button", "duprow");
+    row.type = "button";
+    row.append(el("span", "name", r.name), el("span", "sub", r.year || ""));
+    row.onclick = run(async () => {
+      row.disabled = true;
+      const data = await api(`/api/games/${g.id}/info`, "POST", {id: r.id});
+      if (viewing !== g) return;
+      $("#viewmatch").hidden = true;
+      showInfo(g, data);
+    });
+    return row;
+  }));
+  if (!results.length) box.append(el("p", "note", "Niets gevonden. Probeer een andere titel."));
+}
+$("#viewwrong").onclick = () => {
+  $("#viewmatch").hidden = false;
+  $("#matchq").value = viewing.title;
+  run(searchMatch)();
+  $("#matchform").scrollIntoView({block: "nearest"});
+};
+$("#matchform").onsubmit = run(async e => { e.preventDefault(); await searchMatch(); });
+$("#viewedit").onclick = () => { $("#gameview").close(); openEditor(viewing); };
+$("#infoparts").onchange = run(async e => {
+  const chosen = $$("#infoparts input:checked").map(b => b.value);
+  try { await api("/api/preferences/info", "PUT", {parts: chosen}); }
+  catch (error) { e.target.checked = !e.target.checked; throw error; }
+  shownParts = new Set(chosen);
+});

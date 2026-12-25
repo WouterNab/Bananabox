@@ -36,7 +36,7 @@ $("#playbutton").onclick = () => {
   $("#play").showModal();
 };
 $("#playagain").onclick = $("#playplatform").onchange = $("#playplayers").onchange = $("#playstarted").onchange = choose;
-$("#playopen").onclick = () => { $("#play").close(); openEditor(suggestion); };
+$("#playopen").onclick = () => { $("#play").close(); openView(suggestion); };
 
 /* ---------- uitgeleend ---------- */
 async function showLoans() {

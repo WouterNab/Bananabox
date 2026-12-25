@@ -18,6 +18,7 @@ import excel
 import hardware
 import igdb
 import importer
+import info
 import lists
 import loans
 import series
@@ -151,15 +152,34 @@ def create_app():
     def index():
         with db.connect() as con:
             prefs = {name: preference(con, name) for name in PREFERENCES}
+            parts = shown_parts(con)
         return render_template("index.html", user=g.user, csrf=csrf_token(),
                                features=excel.FEATURES,
                                kinds=hardware.KINDS, statuses=hardware.STATUSES,
-                               item_kinds=lists.ITEM_KINDS, **prefs)
+                               item_kinds=lists.ITEM_KINDS,
+                               parts=info.PARTS, shown_parts=parts, **prefs)
 
     def preference(con, name):
         row = con.execute("SELECT value FROM settings WHERE key=%s",
                           (f"{name}:{g.user['id']}",)).fetchone()
         return not row or row["value"] == "1"  # standaard aan
+
+    def shown_parts(con):
+        row = con.execute("SELECT value FROM settings WHERE key=%s",
+                          (f"info:{g.user['id']}",)).fetchone()
+        return info.DEFAULT_PARTS if not row else [p for p in row["value"].split(",") if p]
+
+    @app.put("/api/preferences/info")
+    @login_required
+    def info_preferences():
+        chosen = (request.get_json(silent=True) or {}).get("parts")
+        if not isinstance(chosen, list):
+            abort(400, "Ongeldige gegevens.")
+        value = ",".join(key for key, _ in info.PARTS if key in chosen)
+        with db.connect() as con:
+            con.execute("INSERT INTO settings VALUES (%s,%s) ON CONFLICT (key) "
+                        "DO UPDATE SET value=EXCLUDED.value", (f"info:{g.user['id']}", value))
+        return jsonify(ok=True)
 
     @app.put("/api/preferences")
     @login_required
@@ -326,6 +346,7 @@ def create_app():
     lists.register(app, login_required, insert_game)
     series.register(app, login_required)
     loans.register(app, login_required, game_access)
+    info.register(app, login_required, game_access)
 
     # ---------- cover art via IGDB ----------
     def require_igdb():

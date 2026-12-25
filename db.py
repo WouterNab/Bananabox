@@ -103,6 +103,11 @@ MIGRATIONS = [
         "ALTER TABLE hardware ADD COLUMN price NUMERIC(10,2), ADD COLUMN value NUMERIC(10,2), "
         "ADD COLUMN loaned_to TEXT, ADD COLUMN date_loaned DATE",
     ],
+    [  # 6: extra informatie per game (opgehaald bij IGDB en RAWG)
+        """CREATE TABLE game_info (
+            game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+            data TEXT NOT NULL, fetched BIGINT NOT NULL)""",
+    ],
 ]
 
 
