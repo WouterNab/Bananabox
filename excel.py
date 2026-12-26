@@ -1,6 +1,7 @@
 """Import en export in dezelfde indeling als het oorspronkelijke Excelbestand."""
 import datetime as dt
 import io
+import zipfile
 
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -18,6 +19,9 @@ COLUMNS = [  # (Excel-kop, databaseveld)
     ("Rating", "rating"), ("Playing", "playing"),
 ]
 MONEY_FIELDS = ["price", "value"]
+# Grenzen voor geüploade bestanden: een klein .xlsx kan uitgepakt enorm zijn.
+MAX_UNPACKED = 80 * 1024 * 1024
+MAX_ROWS = 50_000
 FEATURES = ["Move", "Kinect", "VR", "Camera", "3D", "PRO", "Handheld",
             "Instrument", "Plus", "Gun"]
 TEXT_FIELDS = ["platform", "title", "edition", "series", "genre", "completion",
@@ -104,12 +108,29 @@ def clean_money(value):
     return amount if 0 <= amount < 10_000_000 else None
 
 
+def load(stream):
+    """Opent een geüpload bestand, maar niet als het uitgepakt veel te groot is."""
+    with zipfile.ZipFile(stream) as archive:
+        if sum(part.file_size for part in archive.infolist()) > MAX_UNPACKED:
+            raise ValueError("Dit bestand is te groot.")
+    stream.seek(0)
+    return openpyxl.load_workbook(stream, read_only=True, data_only=True)
+
+
+def limited(rows, start):
+    """Nummert de regels en stopt bij onwaarschijnlijk veel."""
+    for number, row in enumerate(rows, start=start):
+        if number > MAX_ROWS:
+            raise ValueError(f"Dit bestand heeft meer dan {MAX_ROWS} regels.")
+        yield number, row
+
+
 def read_workbook(stream, present=None):
     """Geeft (games, waarschuwingen) en zoekt zelf de kopregel op.
 
     Vult 'present' met de velden die een kolom hebben.
     """
-    wb = openpyxl.load_workbook(stream, read_only=True, data_only=True)
+    wb = load(stream)
     for ws in wb.worksheets:
         rows = ws.iter_rows(values_only=True)
         for number, row in enumerate(rows, start=1):
@@ -127,7 +148,7 @@ def read_workbook(stream, present=None):
 def _read_rows(rows, head, header_row):
     index = {name: i for i, name in enumerate(head) if name}
     games, warnings = [], []
-    for number, row in enumerate(rows, start=header_row + 1):
+    for number, row in limited(rows, header_row + 1):
         def get(name, row=row):
             i = index.get(name.lower())
             return row[i] if i is not None and i < len(row) else None

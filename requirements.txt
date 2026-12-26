@@ -2,5 +2,6 @@ Flask>=3.1,<4
 gunicorn>=23
 psycopg[binary]>=3.2,<4
 openpyxl>=3.1,<4
+defusedxml>=0.7  # openpyxl gebruikt dit tegen kwaadaardige XML
 Pillow>=11
 zxing-cpp>=2.3

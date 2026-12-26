@@ -46,7 +46,7 @@ def _choice(value, choices, default):
 
 def read(stream):
     """Geeft (items, waarschuwingen) uit het tabblad Hardware."""
-    wb = openpyxl.load_workbook(stream, read_only=True, data_only=True)
+    wb = excel.load(stream)
     ws = next((w for w in wb.worksheets if w.title.strip().lower() == SHEET.lower()), None)
     if ws is None:
         raise ValueError("Dit bestand heeft geen tabblad 'Hardware'.")
@@ -55,7 +55,7 @@ def read(stream):
     if "name" not in head:
         raise ValueError("Het tabblad 'Hardware' mist de kolom 'Name'.")
     items, warnings = [], []
-    for number, row in enumerate(rows, start=2):
+    for number, row in excel.limited(rows, 2):
         raw = dict(zip(head, row, strict=False))
 
         def get(label, raw=raw):

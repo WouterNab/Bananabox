@@ -21,7 +21,7 @@ def read_words(data):
     from PIL import Image, ImageOps
 
     try:
-        image = Image.open(io.BytesIO(data))
+        image = Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP"))
         if image.width * image.height > MAX_PIXELS:
             abort(400, "De foto is te groot.")
         image = ImageOps.exif_transpose(image).convert("L")

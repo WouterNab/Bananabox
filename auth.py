@@ -94,6 +94,9 @@ def register(app):
                                                 request.form.get("password", "")):
                     failures.pop(key, None)
                     return sign_in(user)
+                if len(failures) > 1000:  # verzonnen namen mogen het geheugen niet vullen
+                    for old in [k for k, v in failures.items() if time.time() - v[-1] > 300]:
+                        del failures[old]
                 failures[key] = recent + [time.time()]
                 error = "Onjuiste gebruikersnaam of wachtwoord."
         return login_page(error)

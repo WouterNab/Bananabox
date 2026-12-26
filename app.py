@@ -80,7 +80,9 @@ def create_app():
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self' blob: data: https://images.igdb.com "
             "https://upload.wikimedia.org https://thumb.wikimedia.org; "
-            "frame-ancestors 'none'")
+            "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        if app.config["SESSION_COOKIE_SECURE"]:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
         if request.path.startswith("/api/") and "/cover" not in request.path:
