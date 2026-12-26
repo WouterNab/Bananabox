@@ -5,3 +5,4 @@ tests
 unraid
 *.xlsx
 .env
+!static/Bananabox_sjabloon.xlsx

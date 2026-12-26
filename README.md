@@ -130,6 +130,14 @@ In het gamescherm staan zoeklinks naar eBay (verkochte items), Marktplaats en
 PriceCharting. Vul het bedrag in bij **Waarde nu**. Het dashboard toont het
 totaal en de waarde per platform, voor de lijst die je kiest.
 
+## Excelsjabloon
+
+Heb je nog geen eigen bestand, gebruik dan het
+[lege sjabloon](static/Bananabox_sjabloon.xlsx). Voor games zijn alleen
+**Platform** en **Title** verplicht, voor hardware alleen **Name**. Het tabblad
+*Uitleg* beschrijft de andere kolommen. In de app staat dezelfde download onder
+**☰ → Excel**.
+
 ## Excel opnieuw importeren
 
 Je kiest eerst in welke lijst je importeert. De andere lijsten blijven zoals ze zijn.

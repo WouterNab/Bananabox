@@ -445,6 +445,7 @@
       <div data-section="excel" hidden>
         <section class="box">
           <h3>Importeren</h3>
+          <p class="note">Nog geen bestand? <a href="{{ url_for('static', filename='Bananabox_sjabloon.xlsx') }}" download>Download het lege sjabloon</a> en vul je games in.</p>
           <form id="importform">
             <label>Naar welke lijst<select id="importlist" required></select></label>
             <label>Excelbestand (.xlsx)<input type="file" name="file" accept=".xlsx" required></label>
