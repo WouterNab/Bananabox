@@ -130,6 +130,15 @@ In het gamescherm staan zoeklinks naar eBay (verkochte items), Marktplaats en
 PriceCharting. Vul het bedrag in bij **Waarde nu**. Het dashboard toont het
 totaal en de waarde per platform, voor de lijst die je kiest.
 
+## Inloggen met een passkey
+
+Passkeys (Face ID, vingerafdruk of pincode) werken zodra bij de container
+`PUBLIC_URL` is ingevuld met je https-adres. Log eerst gewoon in en kies
+**☰ → Account → Passkeys → Dit toestel toevoegen**. Daarna staat op het
+inlogscherm **Inloggen met passkey**. Kwijtgeraakt toestel? Verwijder de passkey
+op dezelfde plek. Een passkey hoort bij je domeinnaam: verandert die, dan voeg je
+hem opnieuw toe.
+
 ## Excelsjabloon
 
 Heb je nog geen eigen bestand, gebruik dan het

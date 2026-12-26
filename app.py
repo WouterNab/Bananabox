@@ -20,6 +20,7 @@ import lists
 import loans
 import media
 import overview
+import passkeys
 import series
 import transfer
 from web import csrf_token, login_required, signup_mode
@@ -118,6 +119,7 @@ def create_app():
                                item_kinds=lists.ITEM_KINDS,
                                parts=info.PARTS, shown_parts=parts,
                                google=google_login.enabled(), signup=signup,
+                               passkeys=bool(passkeys.site()),
                                waiting=waiting if g.user["is_admin"] else 0,
                                has_password=g.user["password_hash"] != auth.NO_PASSWORD, **prefs)
 
@@ -158,6 +160,7 @@ def create_app():
         return jsonify(ok=True)
 
     auth.register(app)
+    passkeys.register(app)
     games.register(app)
     media.register(app)
     transfer.register(app)

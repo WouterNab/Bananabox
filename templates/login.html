@@ -14,8 +14,11 @@
   <label>Gebruikersnaam<input name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
   <label>Wachtwoord<input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Inloggen</button>
-  {% if google %}<p class="or">of</p>
-  <a class="button google" href="/auth/google"><img src="/static/google_g.png" alt="" width="20" height="20">Inloggen met Google</a>{% endif %}
+  {% if google or passkeys %}<p class="or">of</p>{% endif %}
+  {% if passkeys %}<button type="button" id="passkeylogin" hidden>Inloggen met passkey</button>
+  <p class="error" id="passkeyerror" role="alert" hidden></p>{% endif %}
+  {% if google %}  <a class="button google" href="/auth/google"><img src="/static/google_g.png" alt="" width="20" height="20">Inloggen met Google</a>{% endif %}
   {% if signup %}<p class="note">Nog geen account? Kies Inloggen met Google.</p>{% endif %}
 </form>
+{% if passkeys %}<script src="/static/passkey.js?v={{ v }}"></script>{% endif %}
 </body></html>

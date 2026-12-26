@@ -31,6 +31,13 @@ def floats(row):
         row[field] = None if row[field] is None else float(row[field])
 
 
+def start_session(user):
+    """Een verse sessie voor wie net heeft bewezen wie hij is."""
+    session.clear()
+    session.permanent = True
+    session.update(uid=user["id"], sv=user["session_version"])
+
+
 def csrf_token():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(16)

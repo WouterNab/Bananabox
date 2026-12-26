@@ -131,6 +131,12 @@ MIGRATIONS = [
         "CREATE TABLE sync_done (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
         "key TEXT NOT NULL, done TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, key))",
     ],
+    [  # 13: inloggen met een passkey
+        "CREATE TABLE passkeys (id TEXT PRIMARY KEY, "
+        "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
+        "public_key BYTEA NOT NULL, algorithm INTEGER NOT NULL, sign_count BIGINT NOT NULL, "
+        "name TEXT NOT NULL, created TIMESTAMPTZ NOT NULL DEFAULT now(), last_used TIMESTAMPTZ)",
+    ],
 ]
 
 

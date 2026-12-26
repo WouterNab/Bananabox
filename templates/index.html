@@ -18,7 +18,8 @@
 <script src="/static/lists.js?v={{ v }}" defer></script>
 <script src="/static/scan.js?v={{ v }}" defer></script>
 <script src="/static/nav.js?v={{ v }}" defer></script>
-<script src="/static/offline.js?v={{ v }}" defer></script></head>
+<script src="/static/offline.js?v={{ v }}" defer></script>
+{% if passkeys %}<script src="/static/passkey.js?v={{ v }}" defer></script>{% endif %}</head>
 <body data-user="{{ user.id }}" data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen"{% if waiting %} class="waiting"{% endif %}>☰</button></nav>
@@ -377,6 +378,15 @@
             <label>Huidig wachtwoord<input type="password" name="current" autocomplete="current-password" required></label>
             <label>Nieuw wachtwoord (minimaal 8 tekens)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
             <button class="primary">Wachtwoord wijzigen</button>
+          </form>
+        </section>{% endif %}
+        {% if passkeys %}<section class="box">
+          <h3>Passkeys</h3>
+          <p class="note" id="passkeynote">Log in met Face ID, je vingerafdruk of de pincode van je toestel. Voeg er een toe op elk toestel dat je gebruikt.</p>
+          <ul id="passkeys"></ul>
+          <form id="passkeyform" method="post">
+            {% if has_password %}<label>Je wachtwoord, ter controle<input type="password" name="password" autocomplete="current-password" required></label>{% endif %}
+            <button>Dit toestel toevoegen</button>
           </form>
         </section>{% endif %}
         <section class="box">

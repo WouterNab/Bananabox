@@ -7,7 +7,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 import google_login
-from web import SIGNUP_MODES, admin_required, csrf_token, login_required, signup_mode
+import passkeys
+from web import SIGNUP_MODES, admin_required, csrf_token, login_required, signup_mode, start_session
 
 MIN_PASSWORD = 8
 NO_PASSWORD = "!"  # account dat alleen met Google inlogt; geen wachtwoord past hierop
@@ -17,16 +18,15 @@ def register(app):
     failures = {}  # (ip, naam) -> tijdstippen; per proces (1 gunicorn-worker)
 
     def sign_in(user):
-        session.clear()
-        session.permanent = True
-        session.update(uid=user["id"], sv=user["session_version"])
+        start_session(user)
         return redirect(url_for("index"))
 
     def login_page(error=None, message=None):
         with db.connect() as con:
             signup = google_login.enabled() and signup_mode(con) != "off"
         return render_template("login.html", error=error, message=message, csrf=csrf_token(),
-                               google=google_login.enabled(), signup=signup)
+                               google=google_login.enabled(), signup=signup,
+                               passkeys=bool(passkeys.site()))
 
     def signup_page(email, name, error=None):
         return render_template("signup.html", email=email, name=name, error=error, csrf=csrf_token())
