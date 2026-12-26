@@ -3,7 +3,7 @@
 <title>Bananabox - inloggen</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg"></head>
 <body class="login">
-<form method="post" class="panel">
+<form method="post" action="/login" class="panel">
   <img src="/static/icon.svg" alt="" width="56" height="56">
   <h1>Bananabox</h1>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}

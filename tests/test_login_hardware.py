@@ -63,6 +63,10 @@ assert not google() and not google({"email": "ik@eigen.test"})
 assert google({"email": "ik@eigen.test", "hd": "eigen.test"})
 assert "Inloggen met Google" in web.test_client().get("/login").get_data(as_text=True)
 
+# Na een mislukte Google-poging moet inloggen met wachtwoord op die pagina gewoon werken.
+page = web.test_client().get("/auth/google/callback?state=x&code=x").get_data(as_text=True)
+assert 'action="/login"' in page
+
 # ---------- hardware in Excel ----------
 console = {"kind": "Console", "platform": "PS2", "name": "PlayStation 2", "color": "Zwart",
            "quantity": 1, "status": "Werkt", "value": "60"}
