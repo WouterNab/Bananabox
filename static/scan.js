@@ -92,7 +92,7 @@ async function lookUp(text) {
     const wished = await wishFor(code);
     if (round !== scanRound) return;
     linkTo(code, pool);
-    if (wished) $("#scannote").textContent = `☆ Staat op je wishlist: ${wished.title}${wished.platform ? " · " + wished.platform : ""}. Heb je hem nu? Koppel hem hieronder.`;
+    if (wished) $("#scannote").textContent = `☆ Staat op je wishlist: ${[wished.title, wished.platform, wishText(wished)].filter(Boolean).join(" · ")}. Heb je hem nu? Koppel hem hieronder.`;
     return;
   }
   if (inSeries()) return next("✓ Heb je al: " + known.map(gameLabel).join(", "));

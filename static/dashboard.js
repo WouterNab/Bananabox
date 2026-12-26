@@ -8,6 +8,7 @@ function showTab(tab) {
   $("#menu").toggleAttribute("aria-current", tab === "settings");
   $$("#q, #add, header .filters, #collection").forEach(n => n.hidden = tab !== "collection");
   listButtons();
+  updateBulk();
   for (const name of ["collection", "hw", "lists", "dash"])
     $("#tab-" + name).toggleAttribute("aria-current", name === tab);
   if (tab === "dash") renderDash();
@@ -85,6 +86,7 @@ function renderDash() {
     completeness(),
     genrePanel(),
     yearPanel(),
+    recapPanel(),
     bars("Voortgang", "completion"),
     bars("Locatie", "location"),
     bars("Grootste series", "series", 10, "Top 10."),

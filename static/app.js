@@ -9,6 +9,7 @@ const LABELS = {platform: "Alle platforms", completion: "Elke status", location:
   series: "Alle series", genre: "Alle genres", features: "Alle kenmerken"};
 const PAGE = 120;
 let games = [], shown = [], limit = PAGE, current = null, listView = false, pick = null;
+let selection = null;  // gekozen game-id's tijdens "Selecteren" (zie bulk.js)
 let showCovers = document.body.dataset.covers === "1";
 let editLock = document.body.dataset.editlock === "1";
 try { listView = localStorage.getItem("view") === "list"; } catch {}
@@ -176,7 +177,20 @@ function card({found, copies}) {
   if (stars) info.append(el("span", "rated", "★".repeat(stars)));
   if (copies.some(c => c.loaned_to)) info.append(el("span", "loaned", "Uitgeleend"));
   b.append(art, info);
+  if (selection) {
+    const mine = found.filter(c => c.can_edit), all = () => mine.length && mine.every(c => selection.has(c.id));
+    b.classList.toggle("selected", Boolean(all()));
+    b.setAttribute("aria-pressed", Boolean(all()));
+  }
   b.onclick = () => {
+    if (selection) {
+      const mine = found.filter(c => c.can_edit), on = !mine.every(c => selection.has(c.id));
+      if (!mine.length) return toast("Deze mag je niet aanpassen.");
+      mine.forEach(c => on ? selection.add(c.id) : selection.delete(c.id));
+      b.classList.toggle("selected", on);
+      b.setAttribute("aria-pressed", on);
+      return updateBulk();
+    }
     anchor = {key: g.key, top: b.getBoundingClientRect().top};
     copies.length > 1 ? openGroup(copies) : openView(g);
   };
@@ -239,6 +253,7 @@ async function load() {
   const loaded = await api("/api/games?list=" + chosen);
   if (chosen !== ($("#listpick").value || "all")) return;  // intussen een andere lijst gekozen
   games = loaded;
+  if (selection) selection = new Set(games.filter(g => selection.has(g.id)).map(g => g.id));
   games.forEach(g => {
     g.key = tight(g.title) || g.title;
     g.fuzzy = [g.title, g.series, g.edition, g.platform].map(tight).join(" ");
@@ -258,6 +273,7 @@ $("#add").onclick = () => openEditor(null);
 async function changeList() {
   try { localStorage.setItem("list", $("#listpick").value); } catch {}
   pick = null; limit = PAGE; games = [];
+  setSelecting(false);
   listButtons();
   await load();
 }

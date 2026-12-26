@@ -19,6 +19,7 @@ import info
 import lists
 import loans
 import media
+import overview
 import series
 import transfer
 from web import csrf_token, login_required
@@ -157,5 +158,6 @@ def create_app():
     series.register(app, login_required)
     loans.register(app, login_required, games.game_access)
     info.register(app, login_required, games.game_access)
+    overview.register(app)
     compress.register(app)
     return app

@@ -113,6 +113,9 @@ def register(app, login_required, insert_game):
         item["notes"] = excel.clean_text("remarks", data.get("notes"))
         item["kind"] = data.get("kind") or "Game"
         item["barcode"] = excel.clean_barcode(data.get("barcode") or "")
+        priority = str(data.get("priority") or "")
+        item["priority"] = int(priority) if priority in ("1", "2", "3") else None  # 1 = hoog
+        item["max_price"] = excel.clean_money(data.get("max_price"))
         if not item["title"] or item["kind"] not in ITEM_KINDS:
             abort(400, "Vul een naam in.")
         return item
@@ -251,8 +254,11 @@ def register(app, login_required, insert_game):
     def list_items(list_id):
         with db.connect() as con:
             info = wishlist(con, list_id)
-            rows = con.execute("SELECT id, kind, title, platform, notes, barcode FROM list_items "
-                               "WHERE list_id=%s ORDER BY lower(title), id", (list_id,)).fetchall()
+            rows = con.execute("SELECT id, kind, title, platform, notes, barcode, priority, max_price "
+                               "FROM list_items WHERE list_id=%s "
+                               "ORDER BY priority NULLS LAST, lower(title), id", (list_id,)).fetchall()
+        for row in rows:
+            row["max_price"] = None if row["max_price"] is None else float(row["max_price"])
         return jsonify(list={k: info[k] for k in ("id", "name", "kind", "owner", "role")}, items=rows)
 
     @app.post("/api/lists/<int:list_id>/items")
@@ -261,10 +267,10 @@ def register(app, login_required, insert_game):
         item = free_item(body())
         with db.connect() as con:
             wishlist(con, list_id, "edit")
-            con.execute("INSERT INTO list_items (list_id, kind, title, platform, notes, barcode, added_by) "
-                        "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            con.execute("INSERT INTO list_items (list_id, kind, title, platform, notes, barcode, "
+                        "priority, max_price, added_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                         (list_id, item["kind"], item["title"], item["platform"], item["notes"],
-                         item["barcode"], g.user["id"]))
+                         item["barcode"], item["priority"], item["max_price"], g.user["id"]))
         return jsonify(ok=True), 201
 
     @app.put("/api/lists/<int:list_id>/items/<int:item_id>")
@@ -274,9 +280,10 @@ def register(app, login_required, insert_game):
         with db.connect() as con:
             wishlist(con, list_id, "edit")
             get_item(con, list_id, item_id)
-            con.execute("UPDATE list_items SET kind=%s, title=%s, platform=%s, notes=%s "
-                        "WHERE id=%s", (item["kind"], item["title"], item["platform"],
-                                        item["notes"], item_id))
+            con.execute("UPDATE list_items SET kind=%s, title=%s, platform=%s, notes=%s, "
+                        "priority=%s, max_price=%s WHERE id=%s",
+                        (item["kind"], item["title"], item["platform"], item["notes"],
+                         item["priority"], item["max_price"], item_id))
         return jsonify(ok=True)
 
     @app.delete("/api/lists/<int:list_id>/items/<int:item_id>")

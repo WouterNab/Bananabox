@@ -112,6 +112,11 @@ function renderItems() {
   if (!found.length) $("#listitems").append(el("p", "note", listItems.length ? "Niets gevonden."
     : "Deze lijst is nog leeg."));
 }
+const PRIORITY = {1: "Hoog", 2: "Gemiddeld", 3: "Laag"};
+function wishText(item) {
+  return [item.priority ? "Prioriteit " + PRIORITY[item.priority].toLowerCase() : null,
+    item.max_price != null ? "max. " + euro.format(item.max_price) : null].filter(Boolean).join(" · ");
+}
 function itemRow(item) {
   const row = el("button", "item");
   row.type = "button";
@@ -119,6 +124,8 @@ function itemRow(item) {
   const text = el("span", "itemtext");
   text.append(el("strong", null, item.title),
     el("span", "sub", [item.kind === "Game" ? null : item.kind, item.platform].filter(Boolean).join(" · ")));
+  const wish = wishText(item);
+  if (wish) text.append(el("span", "wish", wish));
   if (item.notes) text.append(el("span", "note", item.notes));
   row.append(art, text);
   row.onclick = () => openItem(item);

@@ -8,6 +8,7 @@
 <script src="/static/editor.js?v={{ v }}" defer></script>
 <script src="/static/dashboard.js?v={{ v }}" defer></script>
 <script src="/static/settings.js?v={{ v }}" defer></script>
+<script src="/static/bulk.js?v={{ v }}" defer></script>
 <script src="/static/hardware.js?v={{ v }}" defer></script>
 <script src="/static/extras.js?v={{ v }}" defer></script>
 <script src="/static/view.js?v={{ v }}" defer></script>
@@ -64,10 +65,29 @@
     <button type="button" id="playbutton">🎲 Wat zal ik spelen?</button>
     <button type="button" id="seriesbutton">Series aanvullen</button>
     <button type="button" id="loanbutton">Uitgeleend</button>
+    <button type="button" id="selectbutton">☑ Selecteren</button>
   </div>
   <div id="games" class="grid"></div>
   <div id="more"></div>
+  <div id="bulkbar" hidden>
+    <strong id="bulkcount" aria-live="polite"></strong>
+    <button type="button" id="bulkall">Alles</button>
+    <button type="button" id="bulknone">Niets</button>
+    <button type="button" id="bulkedit" class="primary">Aanpassen…</button>
+  </div>
 </main>
+
+<dialog id="bulk">
+  <form id="bulkform">
+    <div class="head"><h2 id="bulktitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <label>Nieuwe locatie<input name="location" list="bulklocations" placeholder="Niet wijzigen"></label>
+    <datalist id="bulklocations"></datalist>
+    <label class="check"><input type="checkbox" name="clear"> Locatie leegmaken</label>
+    <label>Status<select name="completion"></select></label>
+    <label>Verplaatsen naar lijst<select name="list_id"></select></label>
+    <div class="actions"><span></span><button type="button" data-close>Annuleren</button><button class="primary">Aanpassen</button></div>
+  </form>
+</dialog>
 
 <main id="dash" hidden></main>
 
@@ -97,6 +117,8 @@
         <label class="full">Naam<input name="title" required></label>
         <label>Soort<select name="kind">{% for k in item_kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
         <label>Platform<select name="platform"></select></label>
+        <label>Prioriteit<select name="priority"><option value="">Geen</option><option value="1">Hoog</option><option value="2">Gemiddeld</option><option value="3">Laag</option></select></label>
+        <label>Maximumprijs (€)<input name="max_price" inputmode="decimal"></label>
         <label class="full">Opmerking<textarea name="notes" rows="2"></textarea></label>
       </div>
     </fieldset>
@@ -324,6 +346,7 @@
       <button type="button" data-page="info">Game-informatie</button>
       <button type="button" data-page="covers">Cover art</button>
       <button type="button" data-page="excel">Excel</button>
+      <button type="button" data-page="insurance">Verzekering</button>
       {% if user.is_admin %}<button type="button" data-page="users">Gebruikers</button>{% endif %}
     </nav>
     <div class="settings-pages">
@@ -396,6 +419,14 @@
           <button type="button" id="fetchcovers" class="primary" hidden>Ontbrekende covers ophalen</button>
           <button type="button" id="stopcovers" hidden>Stoppen</button>
           <p class="note">Covers komen van <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>.</p>
+        </section>
+      </div>
+
+      <div data-section="insurance" hidden>
+        <section class="box">
+          <h3>Verzekeringsoverzicht</h3>
+          <p class="note">Al je games en hardware met aankoopprijs en geschatte waarde, per platform en in totaal. Af te drukken of als PDF te bewaren.</p>
+          <p><a class="button" href="/overzicht">Overzicht openen</a></p>
         </section>
       </div>
 

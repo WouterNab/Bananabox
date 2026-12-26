@@ -121,6 +121,9 @@ MIGRATIONS = [
         "CREATE UNIQUE INDEX users_google ON users (google_sub)",
         "ALTER TABLE list_items ADD COLUMN barcode TEXT",
     ],
+    [  # 10: wishlist met prioriteit en maximumprijs
+        "ALTER TABLE list_items ADD COLUMN priority SMALLINT, ADD COLUMN max_price NUMERIC(10,2)",
+    ],
 ]
 
 

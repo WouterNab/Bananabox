@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bananabox - verzekeringsoverzicht {{ today }}</title>
+<link rel="stylesheet" href="/static/print.css?v={{ v }}">
+<script src="/static/print.js?v={{ v }}" defer></script></head>
+<body>
+<p class="bar"><a href="/">← Terug</a> <button type="button" id="print">Afdrukken of opslaan als PDF</button>
+  <a href="/overzicht{% if not short %}?kort=1{% endif %}">{{ "Met alle games" if short else "Alleen de totalen" }}</a></p>
+<h1>Verzekeringsoverzicht collectie</h1>
+<p>{{ user.username }} · {{ today }}</p>
+<p class="note">Bedragen zijn zelf ingevuld in Bananabox. Bij hardware telt de prijs per stuk maal het aantal.
+  Zonder geschatte waarde: {{ total.games_without }} van {{ total.games }} games en {{ total.hardware_without }} van {{ total.hardware }} stuks hardware.</p>
+
+<h2>Totalen</h2>
+<table>
+  <thead><tr><th>Platform</th><th class="money">Games</th><th class="money">Hardware</th><th class="money">Aankoop</th><th class="money">Waarde</th></tr></thead>
+  <tbody>{% for p in platforms %}
+    <tr><td>{{ p.name }}</td><td class="money">{{ p.games }}</td><td class="money">{{ p.hardware }}</td><td class="money">{{ (p.price or none)|euro or "–" }}</td><td class="money">{{ (p.value or none)|euro or "–" }}</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr><td>Totaal</td><td class="money">{{ total.games }}</td><td class="money">{{ total.hardware }}</td><td class="money">{{ (total.price or none)|euro or "–" }}</td><td class="money">{{ (total.value or none)|euro or "–" }}</td></tr></tfoot>
+</table>
+
+{% if hardware %}<h2>Hardware</h2>
+<table>
+  <thead><tr><th>Naam</th><th>Platform</th><th>Kleur</th><th>Status</th><th class="money">Aantal</th><th class="money">Aankoop</th><th class="money">Waarde</th></tr></thead>
+  <tbody>{% for h in hardware %}
+    <tr><td>{{ h.name }}</td><td>{{ h.platform or "" }}</td><td>{{ h.color or "" }}</td><td>{{ h.status or "" }}</td><td class="money">{{ h.quantity or 1 }}</td><td class="money">{{ h.price|euro }}</td><td class="money">{{ h.value|euro }}</td></tr>{% endfor %}
+  </tbody>
+</table>{% endif %}
+
+{% if not short and games %}<h2>Games</h2>
+<table>
+  <thead><tr><th>Titel</th><th>Platform</th><th>Editie</th><th class="money">Aankoop</th><th class="money">Waarde</th></tr></thead>
+  <tbody>{% for g in games %}
+    <tr><td>{{ g.title }}</td><td>{{ g.platform }}</td><td>{{ g.edition or "" }}</td><td class="money">{{ g.price|euro }}</td><td class="money">{{ g.value|euro }}</td></tr>{% endfor %}
+  </tbody>
+</table>{% endif %}
+</body></html>

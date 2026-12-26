@@ -1,0 +1,14 @@
+:root{color-scheme:light}
+body{font:14px/1.4 system-ui,sans-serif;color:#111;background:#fff;max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0}h2{font-size:17px;margin:24px 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.bar a,.bar button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid #999;border-radius:8px;background:#f4f4f4;color:#111;text-decoration:none}
+.note{color:#555;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:3px 6px;border-bottom:1px solid #ddd;vertical-align:top}
+th{border-bottom:2px solid #555}
+.money{text-align:right;white-space:nowrap}
+tfoot td{font-weight:600;border-top:2px solid #555}
+@media print{.bar{display:none}body{max-width:none;padding:0}thead{display:table-header-group}tr{break-inside:avoid}}
+td{overflow-wrap:anywhere}td.money{overflow-wrap:normal}
+@media screen and (max-width:600px){body{padding:10px}table{font-size:11px}th,td{padding:3px 2px}}

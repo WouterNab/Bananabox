@@ -211,3 +211,49 @@ function yearPanel() {
   const without = games.filter(g => !g.year).length;
   return tally("Jaar van uitgave", rows, without ? `${without} games nog zonder jaartal (komt uit de game-informatie).` : "");
 }
+
+/* ---------- jaaroverzicht ---------- */
+let recapYear = null;
+function recapPanel() {
+  const year = g => (g || "").slice(0, 4);
+  const years = [...new Set(games.flatMap(g => [year(g.date_added), year(g.date_completed)]).filter(Boolean))]
+    .sort().reverse();
+  const box = panel("Jaaroverzicht");
+  if (!years.length) {
+    box.append(el("p", "note", "Nog geen datums van toevoegen of uitspelen ingevuld."));
+    return box;
+  }
+  const now = String(new Date().getFullYear());
+  const select = el("select"), body = el("div");
+  select.setAttribute("aria-label", "Jaar");
+  select.append(...years.map(y => new Option(y, y)));
+  select.value = years.includes(recapYear) ? recapYear : years.includes(now) ? now : years[0];
+  const fill = () => {
+    const added = games.filter(g => year(g.date_added) === select.value);
+    const done = games.filter(g => year(g.date_completed) === select.value);
+    const spent = added.filter(g => g.price != null);
+    const counts = new Map();
+    added.forEach(g => counts.set(g.platform, (counts.get(g.platform) || 0) + 1));
+    const top = [...counts].sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])).slice(0, 5);
+    body.replaceChildren();
+    const line = (label, found) => {
+      const row = el("button", "duprow");
+      row.type = "button";
+      row.disabled = !found.length;
+      row.append(el("span", "name", label), el("span", "sub", String(found.length)));
+      row.onclick = () => drill(null, null, found.map(g => g.id));
+      body.append(row);
+    };
+    line("Toegevoegd", added);
+    line("Uitgespeeld", done);
+    if (spent.length) body.append(el("p", null,
+      `Uitgegeven: ${euro.format(spent.reduce((n, g) => n + g.price, 0))} (${spent.length} van ${added.length} met prijs)`));
+    if (top.length) body.append(el("p", "note", "Meest toegevoegd: " + top.map(([p, n]) => `${p} (${n})`).join(", ")));
+    if (done.length) body.append(el("h4", null, "Uitgespeeld"),
+      ...done.sort((a, b) => cmp(a.date_completed, b.date_completed)).map(g => el("p", "note", `${g.title} · ${g.platform}`)));
+  };
+  select.onchange = () => { recapYear = select.value; fill(); };
+  fill();
+  box.append(select, body);
+  return box;
+}

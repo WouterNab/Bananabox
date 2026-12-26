@@ -105,6 +105,33 @@ def register(app):
             new_id = insert_game(con, game, lists.target(con, list_id, "games"))
         return jsonify(id=new_id), 201
 
+    @app.post("/api/games/bulk")
+    @login_required
+    def bulk_update():
+        """Zelfde locatie, status of lijst voor meerdere games; alles of niets."""
+        data = request.get_json(silent=True)
+        ids = data.get("ids") if isinstance(data, dict) else None
+        changes = data.get("changes") if isinstance(data, dict) else None
+        if (not isinstance(ids, list) or not ids or len(ids) > 20000
+                or not all(type(i) is int for i in ids) or not isinstance(changes, dict)
+                or not changes or not set(changes) <= {"location", "completion", "list_id"}):
+            abort(400, "Ongeldige gegevens.")
+        values = {f: excel.clean_text(f, changes[f]) for f in ("location", "completion") if f in changes}
+        ids = list(dict.fromkeys(ids))
+        with db.connect() as con:
+            moving = changes.get("list_id") not in (None, "")
+            to = lists.target(con, changes["list_id"], "games", "own")["id"] if moving else None
+            for game_id in ids:
+                game_access(con, game_id, "own" if moving else "edit")
+            if moving:
+                values["list_id"] = to
+                con.execute("DELETE FROM list_items WHERE list_id=%s AND game_id=ANY(%s)", (to, ids))
+            if not values:
+                abort(400, "Niets om te wijzigen.")
+            con.execute(f"UPDATE games SET {','.join(c + '=%s' for c in values)} WHERE id=ANY(%s)",
+                        [*values.values(), ids])
+        return jsonify(changed=len(ids))
+
     @app.put("/api/games/<int:game_id>")
     @login_required
     def update_game(game_id):

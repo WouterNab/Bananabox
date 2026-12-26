@@ -185,3 +185,8 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 #users li{flex-wrap:wrap}#users li .searchrow{display:flex;flex:1 1 100%;gap:6px;margin:0}#users li .searchrow input{flex:1 1 0;min-width:0;width:0}#users li .searchrow button{flex:none}
 #wishform{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
 .login .panel a.button{display:block;text-align:center}
+#bulkbar{position:sticky;bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;margin:8px 0;background:var(--panel);border:1px solid var(--accent);border-radius:12px}
+#bulkbar[hidden]{display:none}#bulkbar strong{flex:1 1 100%}
+.card.selected{outline:3px solid var(--accent);outline-offset:-3px}
+#bulkform{display:flex;flex-direction:column;gap:12px}
+.itemtext .wish{display:block;font-size:13px;font-weight:600;color:var(--accent)}

@@ -181,6 +181,23 @@ alleen via https. Bij uitloggen worden de bewaarde gegevens gewist.
 Alleen adressen die je daar invult komen binnen; er worden nooit vanzelf accounts
 gemaakt. Zet het client secret nooit op GitHub.
 
+## Meerdere games tegelijk aanpassen
+
+Tik in de collectie op **☑ Selecteren**, kies de games en tik op **Aanpassen…**.
+Je kunt in één keer de locatie of status wijzigen, of ze naar een andere lijst
+verplaatsen.
+
+## Verzekeringsoverzicht
+
+**☰ → Verzekering** toont al je games en hardware met aankoopprijs en waarde, per
+platform en in totaal. Druk het af of bewaar het als PDF. De bedragen zijn de
+bedragen die je zelf hebt ingevuld.
+
+## Jaaroverzicht en wishlist
+
+Op het **Dashboard** zie je per jaar wat je hebt toegevoegd en uitgespeeld. Op de
+wishlist kun je een prioriteit en maximumprijs invullen.
+
 ## Toegang via https
 
 Gebruik je een domeinnaam met https, zet dan bij de container **Alleen https**
