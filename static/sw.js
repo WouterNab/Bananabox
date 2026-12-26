@@ -48,7 +48,7 @@ self.addEventListener("fetch", event => {
     event.waitUntil(caches.delete(DATA));
     return;
   }
-  if (request.method !== "GET") return;
+  if (request.method !== "GET") return;  // wijzigingen regelt queue.js
   const versioned = url.searchParams.has("v");
   if (path.startsWith("/static/"))
     event.respondWith(versioned ? cacheFirst(request, STATIC) : networkFirst(request));

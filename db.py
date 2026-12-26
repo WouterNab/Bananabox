@@ -127,6 +127,10 @@ MIGRATIONS = [
     [  # 11: zelf een account aanmaken, eventueel na goedkeuring
         "ALTER TABLE users ADD COLUMN approved BOOLEAN NOT NULL DEFAULT TRUE",
     ],
+    [  # 12: offline gemaakte wijzigingen niet twee keer uitvoeren
+        "CREATE TABLE sync_done (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
+        "key TEXT NOT NULL, done TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, key))",
+    ],
 ]
 
 

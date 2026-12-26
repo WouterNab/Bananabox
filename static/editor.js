@@ -99,7 +99,18 @@ form.onsubmit = run(async e => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   data.features = $$("[name=features]:checked", form).map(c => c.value);
-  await api(current ? "/api/games/" + current.id : "/api/games", current ? "PUT" : "POST", data);
+  if (!current) {
+    const label = `${data.title} (${data.platform})`;
+    if (!await createOrQueue("/api/games", data, label)) return editor.close();
+  } else {
+    try {
+      await api("/api/games/" + current.id, "PUT", data);
+      keep(queued().filter(i => i.gameId !== current.id));
+    } catch (e) {
+      if (!e.offline) throw e;
+      return saveOffline(data);
+    }
+  }
   // Nieuw in of verplaatst naar een andere lijst dan je bekijkt: ga daar dan heen.
   const moved = data.list_id && (!current || +data.list_id !== current.list_id);
   if (moved && +$("#listpick").value && $("#listpick").value !== data.list_id) {
@@ -111,6 +122,26 @@ form.onsubmit = run(async e => {
   await loadLists();
   toast("Opgeslagen");
 });
+// Zonder verbinding: alleen de velden die je onderweg aanpast, en alleen wat echt veranderde.
+function saveOffline(data) {
+  data.playing = form.playing.checked;
+  data.features = data.features.join(",");
+  const before = {...current, features: current.features.join(",")};
+  const changed = [...form.elements].map(input => input.name)
+    .filter((name, i, all) => name && all.indexOf(name) === i && name in data && !same(name, data[name], before[name]));
+  if (changed.some(name => !(name in OFFLINE_FIELDS)))
+    return toast("Offline kun je alleen status, locatie, uitlenen, sterren en opmerking aanpassen.");
+  if (changed.length) {
+    if (changed.includes("loaned_to") && data.loaned_to && !data.date_loaned) {
+      data.date_loaned = new Date().toLocaleDateString("sv");
+      if (!changed.includes("date_loaned")) changed.push("date_loaned");
+    }
+    queueEdit(current, Object.fromEntries(changed.map(name => [name, data[name]])));
+    redraw();
+    renderPlaying();
+  }
+  editor.close();
+}
 $("#delete").onclick = run(async () => {
   const extra = current.own ? "\nOok van andere lijsten waarop deze game staat." : "";
   if (!confirm(`"${current.title}" (${current.platform}) definitief verwijderen?${extra}`)) return;

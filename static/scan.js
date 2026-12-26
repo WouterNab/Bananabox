@@ -182,11 +182,12 @@ function wishButton() {
       e.preventDefault();
       save.disabled = true;
       try {
-        await api(`/api/lists/${wishlistId()}/items`, "POST",
-          {title: title.value, platform: platform.value, kind: "Game", barcode: code});
+        if (await createOrQueue(`/api/lists/${wishlistId()}/items`,
+          {title: title.value, platform: platform.value, kind: "Game", barcode: code}, title.value)) {
+          await loadLists();
+          toast("Op je wishlist gezet");
+        }
       } finally { save.disabled = false; }
-      await loadLists();
-      toast("Op je wishlist gezet");
       if (inSeries()) return next("☆ Op wishlist: " + title.value);
       scanner.close();
     });

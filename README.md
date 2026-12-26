@@ -160,12 +160,19 @@ Scan je iets dat niet in je collectie zit, tik dan op **☆ Op wishlist**. De
 streepjescode wordt onthouden: scan je hem later weer, dan zie je dat hij op je
 wishlist staat.
 
-## Offline bekijken
+## Offline bekijken en wijzigen
 
 Open de app eerst even met bereik. Daarna kun je op dat toestel ook zonder
 internet je collectie, hardware en wishlist bekijken en doorzoeken. Hoesfoto's zie
-je alleen als je ze al eens hebt bekeken. Wijzigen kan niet offline. Dit werkt
-alleen via https. Bij uitloggen worden de bewaarde gegevens gewist.
+je alleen als je ze al eens hebt bekeken. Dit werkt alleen via https.
+
+Zonder verbinding kun je ook nieuwe games en wensen toevoegen en van een game de
+status, locatie, uitlenen, sterren en opmerking aanpassen. Die wijzigingen blijven
+op het toestel staan en worden verstuurd zodra de app weer open is met verbinding.
+Is dezelfde game intussen ergens anders aangepast, dan kies je welke versie blijft.
+Verwijderen, importeren, foto's en hardware wijzigen kan alleen online. Bij
+uitloggen worden de bewaarde gegevens gewist; wat nog niet verstuurd was blijft
+staan tot je weer met hetzelfde account inlogt.
 
 ## Inloggen met Google (optioneel)
 

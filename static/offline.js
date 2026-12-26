@@ -15,5 +15,5 @@ if ("serviceWorker" in navigator) {
     else navigator.serviceWorker.addEventListener("controllerchange", start, {once: true});
   }).catch(() => {});
 }
-addEventListener("online", () => { $("#offline").hidden = true; run(load)(); });
+addEventListener("online", () => { $("#offline").hidden = true; run(async () => { await sendQueue(); await load(); })(); });
 addEventListener("offline", () => $("#offline").hidden = false);

@@ -5,6 +5,7 @@
 <title>Bananabox</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
 <script src="/static/app.js?v={{ v }}" defer></script>
+<script src="/static/queue.js?v={{ v }}" defer></script>
 <script src="/static/editor.js?v={{ v }}" defer></script>
 <script src="/static/dashboard.js?v={{ v }}" defer></script>
 <script src="/static/settings.js?v={{ v }}" defer></script>
@@ -17,7 +18,7 @@
 <script src="/static/scan.js?v={{ v }}" defer></script>
 <script src="/static/nav.js?v={{ v }}" defer></script>
 <script src="/static/offline.js?v={{ v }}" defer></script></head>
-<body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
+<body data-user="{{ user.id }}" data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen"{% if waiting %} class="waiting"{% endif %}>☰</button></nav>
   <div class="bar">
@@ -52,20 +53,28 @@
       <option value="hours">Kortste speeltijd</option>
       <option value="rating">Mijn beoordeling</option>
     </select>
-    <button id="view">Lijst</button>
     <button id="reset" hidden>Wis filters</button>
   </div>
 </header>
-<p id="offline" class="note" role="status" hidden>Offline: je ziet de laatst geladen gegevens. Wijzigen kan nu niet.</p>
+<p id="offline" class="note" role="status" hidden>Offline: je ziet de laatst geladen gegevens. Nieuwe games en wensen, status, locatie en uitlenen worden later verstuurd.</p>
+<button type="button" id="pending" hidden></button>
+<dialog id="queue">
+  <div class="head"><h2>Nog te versturen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <ul id="queueitems"></ul>
+</dialog>
 <main id="collection">
   <section id="nowplaying" hidden><h2>Nu aan het spelen</h2><div id="playingrow"></div></section>
   <div class="toolrow">
     <p id="count" aria-live="polite">Laden…</p>
     <button type="button" id="scanbutton">📷 Scan</button>
-    <button type="button" id="playbutton">🎲 Wat zal ik spelen?</button>
-    <button type="button" id="seriesbutton">Series aanvullen</button>
-    <button type="button" id="loanbutton">Uitgeleend</button>
-    <button type="button" id="selectbutton">☑ Selecteren</button>
+    <button type="button" id="view">☰ Lijst</button>
+    <button type="button" id="morebutton" aria-expanded="false" aria-controls="moretools">Meer ▾</button>
+    <div id="moretools" hidden>
+      <button type="button" id="playbutton">🎲 Wat zal ik spelen?</button>
+      <button type="button" id="seriesbutton">Series aanvullen</button>
+      <button type="button" id="loanbutton">Uitgeleend</button>
+      <button type="button" id="selectbutton">☑ Selecteren</button>
+    </div>
   </div>
   <div id="games" class="grid"></div>
   <div id="more"></div>
@@ -74,6 +83,7 @@
     <button type="button" id="bulkall">Alles</button>
     <button type="button" id="bulknone">Niets</button>
     <button type="button" id="bulkedit" class="primary">Aanpassen…</button>
+    <button type="button" id="bulkdone">Klaar</button>
   </div>
 </main>
 
@@ -337,6 +347,7 @@
 </dialog>
 
 <main id="settings" hidden>
+  <button type="button" id="settingsback" hidden>← Instellingen</button>
   <h1>Instellingen</h1>
   <div class="settings-layout">
     <nav class="settings-nav" aria-label="Onderdelen">

@@ -15,6 +15,7 @@ function setSelecting(on) {
   updateBulk();
 }
 $("#selectbutton").onclick = () => setSelecting(selection === null);
+$("#bulkdone").onclick = () => setSelecting(false);
 $("#bulkall").onclick = () => {
   shown.forEach(t => t.found.forEach(g => g.can_edit && selection.add(g.id)));
   redraw();

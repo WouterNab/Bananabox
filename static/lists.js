@@ -162,7 +162,9 @@ const itemUrl = () => `/api/lists/${openList.id}/items` + (listItem ? "/" + list
 itemForm.platform.onchange = newPlatform;
 itemForm.onsubmit = run(async e => {
   e.preventDefault();
-  await api(itemUrl(), listItem ? "PUT" : "POST", Object.fromEntries(new FormData(itemForm)));
+  const data = Object.fromEntries(new FormData(itemForm));
+  if (listItem) await api(itemUrl(), "PUT", data);
+  else if (!await createOrQueue(itemUrl(), data, data.title)) return $("#itemform").closest("dialog").close();
   await refreshList();
   toast("Opgeslagen");
 });

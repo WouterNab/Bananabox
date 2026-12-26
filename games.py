@@ -7,11 +7,24 @@ import db
 import excel
 import info
 import lists
-from web import floats, login_required
+from web import already_done, floats, login_required
 
 FIELDS = [f for _, f in excel.COLUMNS]
 # Dit zien meelezers niet.
 PRIVATE = ("location", "remarks", "price", "value", "loaned_to", "date_loaned")
+# Deze velden kun je ook zonder verbinding aanpassen.
+OFFLINE_FIELDS = ("completion", "location", "loaned_to", "date_loaned", "date_completed",
+                  "playing", "rating", "remarks")
+
+
+def clean_field(field, value):
+    if field in ("date_loaned", "date_completed"):
+        return excel.clean_date(value)
+    if field == "playing":
+        return excel.clean_flag(value)
+    if field == "rating":
+        return excel.clean_rating(value)
+    return excel.clean_text(field, value)
 
 def game_json(row, role):
     for field in ("date_added", "date_completed", "date_loaned"):
@@ -102,6 +115,8 @@ def register(app):
     def add_game():
         game, list_id = read_payload()
         with db.connect() as con:
+            if already_done(con):
+                return jsonify(ok=True), 200
             new_id = insert_game(con, game, lists.target(con, list_id, "games"))
         return jsonify(id=new_id), 201
 
@@ -147,6 +162,34 @@ def register(app):
                             (game_id, game["list_id"]))
             con.execute(f"UPDATE games SET {','.join(c + '=%s' for c in cols)} WHERE id=%s",
                         [game[c] for c in cols] + [game_id])
+        return jsonify(id=game_id)
+
+    @app.patch("/api/games/<int:game_id>")
+    @login_required
+    def patch_game(game_id):
+        """Alleen de gewijzigde velden, van een wijziging die offline is gemaakt.
+
+        'base' is wat het toestel zag. Staat er nu iets anders, dan vragen we wat je wilt.
+        """
+        data = request.get_json(silent=True)
+        changes = data.get("changes") if isinstance(data, dict) else None
+        base = data.get("base") if isinstance(data, dict) else None
+        if (not isinstance(changes, dict) or not isinstance(base, dict) or not changes
+                or not set(changes) <= set(OFFLINE_FIELDS)):
+            abort(400, "Ongeldige gegevens.")
+        with db.connect() as con:
+            game_access(con, game_id)
+            current = con.execute("SELECT * FROM games WHERE id=%s FOR UPDATE", (game_id,)).fetchone()
+            values = {f: clean_field(f, v) for f, v in changes.items()}
+            conflict = {}
+            for field, value in values.items():
+                now = current[field]
+                if now != value and now != clean_field(field, base.get(field)):
+                    conflict[field] = now.isoformat() if hasattr(now, "isoformat") else now
+            if conflict:
+                return jsonify(conflict=conflict), 409
+            con.execute(f"UPDATE games SET {','.join(f + '=%s' for f in values)} WHERE id=%s",
+                        [*values.values(), game_id])
         return jsonify(id=game_id)
 
     @app.delete("/api/games/<int:game_id>")

@@ -123,7 +123,14 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea,butt
 .avatar{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#1b1405;font-size:22px;font-weight:700}
 #users{list-style:none;padding:0;margin:0}
 #users li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-@media(max-width:700px){.settings-layout{grid-template-columns:1fr;gap:12px}.settings-nav{flex-direction:row;overflow-x:auto}.settings-nav button{flex:none}}
+#settingsback{display:none}
+@media(max-width:700px){.settings-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .settings-nav button{padding:14px 12px;border-bottom:1px solid var(--line);border-radius:0;font-size:16px}
+  .settings-nav button::after{content:"›";float:right}
+  .settings-nav button[aria-current]{background:none;border-color:transparent transparent var(--line);color:var(--muted)}
+  .settings-pages{display:none}
+  #settings.open .settings-nav,#settings.open h1{display:none}#settings.open .settings-pages{display:block}
+  #settingsback{display:inline-block;margin:10px 0}#settingsback[hidden]{display:none}}
 header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}header nav:has(~ .bar #q:not([hidden])){margin-bottom:8px}}
 #gamelists{margin-bottom:8px}#gamelistchecks{display:flex;flex-wrap:wrap;gap:4px 16px}
 #listpage{max-width:900px;margin:0 auto}
@@ -193,3 +200,25 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .shareadd{display:flex;flex-direction:row!important;flex-wrap:wrap;gap:8px}.shareadd input{flex:1 1 100%;min-width:0}.shareadd select{flex:1}
 #menu.waiting::after{content:"•";color:var(--accent);margin-left:4px}
 .login .panel p{margin:0}
+#moretools{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#moretools[hidden]{display:none}
+.list .card .info{flex:1;padding:6px 10px}.list .art{width:44px;min-height:58px}.list{gap:4px}
+.welcome{display:flex;flex-direction:column;align-items:center;gap:10px;padding:32px 0;text-align:center}
+.welcome h2,.welcome p{margin:0}.welcome button{width:min(320px,100%);padding:12px}
+.welcome h2{color:var(--text)}
+#pending{display:block;margin:8px auto;border-color:var(--accent)}#pending[hidden]{display:none}
+#queueitems{list-style:none;padding:0;margin:12px 0}
+#queueitems li{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
+#queueitems .searchrow{display:flex;gap:6px;flex-wrap:wrap}
+.card .waiting{font-size:12px;color:var(--accent)}
+/* Telefoon: de tabbladen onderin, binnen bereik van je duim. */
+@media(max-width:700px){
+  header nav{position:fixed;left:0;right:0;bottom:0;margin:0!important;z-index:5;justify-content:space-around;
+    background:var(--bg);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  header nav button{flex:1;padding:10px 2px;font-size:13px}
+  header nav button#menu{flex:.6;font-size:18px}
+  header:has(#q[hidden]){padding:0;border:0}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  #bulkbar{bottom:calc(66px + env(safe-area-inset-bottom))}
+}

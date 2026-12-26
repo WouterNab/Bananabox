@@ -33,13 +33,21 @@ function toast(message) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => t.hidePopover(), 4000);
 }
-async function api(url, method = "GET", body) {
-  const opts = {method, headers: {"X-CSRF-Token": csrf}};
+function offlineError() {
+  const error = new Error("Geen verbinding. Dit kan alleen als je online bent.");
+  error.offline = true;
+  return error;
+}
+async function api(url, method = "GET", body, headers) {
+  const opts = {method, headers: {"X-CSRF-Token": csrf, ...headers}};
   if (body instanceof FormData || body instanceof Blob) opts.body = body;
   else if (body) { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
   let r;
+  // Bij een heel trage verbinding niet eindeloos wachten (uploads wel de tijd geven).
+  if (method !== "GET" && typeof opts.body === "string" && AbortSignal.timeout) opts.signal = AbortSignal.timeout(20000);
   try { r = await fetch(url, opts); }
-  catch { throw new Error("Geen verbinding. Wijzigen kan niet zolang je offline bent."); }
+  catch { throw offlineError(); }
+  if ([502, 503, 504].includes(r.status)) throw offlineError();
   if (method === "GET") $("#offline").hidden = !r.headers.has("X-Offline");
   if (r.status === 401) { location.href = "/login"; throw new Error("Niet ingelogd"); }
   const data = await r.json().catch(() => ({}));
@@ -175,6 +183,7 @@ function card({found, copies}) {
     info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
   const stars = Math.max(0, ...copies.map(c => c.rating || 0));
   if (stars) info.append(el("span", "rated", "★".repeat(stars)));
+  if (copies.some(c => queued().some(i => i.gameId === c.id))) info.append(el("span", "waiting", "⏳ Nog niet verstuurd"));
   if (copies.some(c => c.loaned_to)) info.append(el("span", "loaned", "Uitgeleend"));
   b.append(art, info);
   if (selection) {
@@ -228,11 +237,24 @@ function redraw() {
 function render() {
   const box = $("#games");
   box.className = listView ? "list" : "grid";
-  $("#view").textContent = listView ? "Tegels" : "Lijst";
+  $("#view").textContent = listView ? "▦ Tegels" : "☰ Lijst";
   box.replaceChildren(...shown.slice(0, limit).map(card));
-  if (!shown.length) box.append(el("p", "empty", games.length ? "Geen games gevonden."
-    : "Nog geen games in deze lijst. Open ☰ om een Excelbestand te importeren, of voeg een game toe met +."));
+  if (!shown.length) box.append(games.length ? el("p", "empty", "Geen games gevonden.") : welcome());
   watchMore();
+}
+// Een lege lijst: meteen de drie manieren om te beginnen.
+function welcome() {
+  const box = el("div", "empty welcome");
+  box.append(el("h2", null, "Welkom bij Bananabox"), el("p", null, "Deze lijst is nog leeg. Hoe wil je beginnen?"));
+  for (const [text, action] of [["+ Game toevoegen", () => openEditor(null)],
+    ["📷 Streepjescode scannen", () => $("#scanbutton").click()],
+    ["Excel importeren", () => { $("#menu").click(); openSection("excel"); }]]) {
+    const b = el("button", null, text);
+    b.type = "button";
+    b.onclick = action;
+    box.append(b);
+  }
+  return box;
 }
 const loader = new IntersectionObserver(entries => {
   if (entries[0].isIntersecting && limit < shown.length) {
@@ -253,6 +275,7 @@ async function load() {
   const loaded = await api("/api/games?list=" + chosen);
   if (chosen !== ($("#listpick").value || "all")) return;  // intussen een andere lijst gekozen
   games = loaded;
+  overlayQueue(games);
   if (selection) selection = new Set(games.filter(g => selection.has(g.id)).map(g => g.id));
   games.forEach(g => {
     g.key = tight(g.title) || g.title;
@@ -270,6 +293,12 @@ async function load() {
 /* ---------- bewerken ---------- */
 $$("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 $("#add").onclick = () => openEditor(null);
+$("#morebutton").onclick = () => toggleTools();
+function toggleTools(open = $("#moretools").hidden) {
+  $("#moretools").hidden = !open;
+  $("#morebutton").setAttribute("aria-expanded", open);
+}
+$("#moretools").addEventListener("click", () => toggleTools(false));
 async function changeList() {
   try { localStorage.setItem("list", $("#listpick").value); } catch {}
   pick = null; limit = PAGE; games = [];

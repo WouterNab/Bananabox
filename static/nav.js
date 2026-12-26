@@ -11,6 +11,9 @@ function layers() {
   if ($("#collection").hidden) found.push(() => $("#tab-collection").click());
   if (!$("#listpage").hidden && !$("#listdetail").hidden)
     found.push(() => { showOverview(); run(loadLists)(); });
+  // Op een telefoon gaat 'terug' eerst van een onderdeel naar de lijst met instellingen.
+  if (!$("#settings").hidden && !$("#settingsback").hidden && matchMedia("(max-width:700px)").matches)
+    found.push(closeSection);
   return found.concat(opened.map(d => () => d.close()));
 }
 // Houd de geschiedenis even diep als het aantal lagen.

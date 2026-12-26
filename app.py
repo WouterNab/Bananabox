@@ -68,9 +68,11 @@ def create_app():
                                    (session["uid"],)).fetchone()
             if user and user["approved"] and user["session_version"] == session.get("sv"):
                 g.user = user
-        if request.method in ("POST", "PUT", "DELETE"):
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
             sent = request.headers.get("X-CSRF-Token") or request.form.get("csrf", "")
             if not hmac.compare_digest(sent.encode(), session.get("csrf", "-").encode()):
+                if request.headers.get("X-Change-Id"):  # de wachtrij probeert het later opnieuw
+                    return jsonify(error="Sessie verlopen, ververs de pagina.", expired=True), 400
                 abort(400, "Sessie verlopen, ververs de pagina.")
 
     @app.after_request

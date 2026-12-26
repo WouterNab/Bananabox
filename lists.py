@@ -6,6 +6,7 @@ from flask import abort, g, jsonify, request
 import db
 import excel
 import hardware
+from web import already_done
 
 ITEM_KINDS = ["Game"] + hardware.KINDS
 ROLES = ["read", "edit", "own"]
@@ -291,6 +292,8 @@ def register(app, login_required, insert_game):
         item = free_item(body())
         with db.connect() as con:
             wishlist(con, list_id, "edit")
+            if already_done(con):
+                return jsonify(ok=True), 200
             con.execute("INSERT INTO list_items (list_id, kind, title, platform, notes, barcode, "
                         "priority, max_price, added_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                         (list_id, item["kind"], item["title"], item["platform"], item["notes"],

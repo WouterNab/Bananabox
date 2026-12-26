@@ -14,6 +14,18 @@ def signup_mode(con):
     return row["value"] if row and row["value"] in SIGNUP_MODES else "off"
 
 
+def already_done(con):
+    """Onthoudt het kenmerk van een nieuwe toevoeging; True als die al eens is aangekomen.
+
+    Hoort in dezelfde transactie als de toevoeging zelf.
+    """
+    key = request.headers.get("X-Change-Id", "")[:64]
+    if not key:
+        return False
+    return not con.execute("INSERT INTO sync_done (user_id, key) VALUES (%s,%s) "
+                           "ON CONFLICT DO NOTHING RETURNING key", (g.user["id"], key)).fetchone()
+
+
 def floats(row):
     for field in excel.MONEY_FIELDS:
         row[field] = None if row[field] is None else float(row[field])

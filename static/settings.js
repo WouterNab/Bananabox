@@ -104,12 +104,22 @@ async function loadStats() {
     return tile;
   }));
 }
-$("#menu").onclick = run(async () => { showTab("settings"); await loadLists(); await coverStatus(); await loadUsers(); });
-$$(".settings-nav button").forEach(button => button.onclick = () => {
-  if (button.dataset.page === "stats") run(loadStats)();
+$("#menu").onclick = run(async () => { closeSection(); showTab("settings"); await loadLists(); await coverStatus(); await loadUsers(); });
+function openSection(page) {
+  const button = $(`.settings-nav [data-page=${page}]`);
   $$(".settings-nav button").forEach(b => b.toggleAttribute("aria-current", b === button));
-  $$("[data-section]").forEach(n => n.hidden = n.dataset.section !== button.dataset.page);
-});
+  $$("[data-section]").forEach(n => n.hidden = n.dataset.section !== page);
+  $("#settings").classList.add("open");
+  $("#settingsback").hidden = false;
+  if (page === "stats") run(loadStats)();
+  scrollTo(0, 0);
+}
+function closeSection() {
+  $("#settings").classList.remove("open");
+  $("#settingsback").hidden = true;
+}
+$$(".settings-nav button").forEach(button => button.onclick = () => openSection(button.dataset.page));
+$("#settingsback").onclick = closeSection;
 $("#showcovers").onchange = run(async e => {
   const box = e.target;
   try { await api("/api/preferences", "PUT", {covers: box.checked}); }

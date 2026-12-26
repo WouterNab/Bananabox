@@ -26,8 +26,8 @@ let scanShot = null;  // foto van de voorkant waarmee deze game net gevonden is:
 
 async function saveOwn(change) {
   const g = viewing;
-  await api("/api/games/" + g.id, "PUT", {...g, ...change});
-  await load();
+  if (await updateGame(g, change)) await load();
+  else { redraw(); renderPlaying(); }
   if (viewing?.id !== g.id) return;
   viewing = games.find(x => x.id === g.id) || {...g, ...change};
   showOwn(viewing);
