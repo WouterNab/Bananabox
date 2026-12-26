@@ -132,7 +132,8 @@ totaal en de waarde per platform, voor de lijst die je kiest.
 
 ## Inloggen met een passkey
 
-Passkeys (Face ID, vingerafdruk of pincode) werken zodra bij de container
+Na het inloggen biedt de app zelf aan een passkey in te stellen. Passkeys (Face ID,
+vingerafdruk of pincode) werken zodra bij de container
 `PUBLIC_URL` is ingevuld met je https-adres. Log eerst gewoon in en kies
 **☰ → Account → Passkeys → Dit toestel toevoegen**. Daarna staat op het
 inlogscherm **Inloggen met passkey**. Kwijtgeraakt toestel? Verwijder de passkey

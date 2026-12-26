@@ -1,5 +1,6 @@
 """Wat alle onderdelen van de webapp delen."""
 import secrets
+import time
 from functools import wraps
 
 from flask import abort, g, jsonify, redirect, request, session, url_for
@@ -7,6 +8,7 @@ from flask import abort, g, jsonify, redirect, request, session, url_for
 import excel
 
 SIGNUP_MODES = ("off", "approve", "open")  # zelf een account aanmaken
+FRESH_SECONDS = 15 * 60
 
 
 def signup_mode(con):
@@ -35,7 +37,11 @@ def start_session(user):
     """Een verse sessie voor wie net heeft bewezen wie hij is."""
     session.clear()
     session.permanent = True
-    session.update(uid=user["id"], sv=user["session_version"])
+    session.update(uid=user["id"], sv=user["session_version"], since=int(time.time()))
+
+
+def just_signed_in():
+    return time.time() - session.get("since", 0) < FRESH_SECONDS
 
 
 def csrf_token():

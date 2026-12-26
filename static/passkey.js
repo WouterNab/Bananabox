@@ -29,6 +29,7 @@
         const r = key.response;
         await post("/passkey/login", {id: key.id, clientDataJSON: text(r.clientDataJSON),
           authenticatorData: text(r.authenticatorData), signature: text(r.signature)});
+        try { sessionStorage.setItem("passkey-used", "1"); } catch { /* niet erg */ }
         location.href = "/";
       } catch (e) {
         if (cancelled(e)) return;
@@ -66,9 +67,13 @@
     document.querySelector("#passkeynote").textContent = "Deze browser ondersteunt geen passkeys.";
   }
 
-  form.onsubmit = run(async e => {
-    e.preventDefault();
-    const password = form.password?.value || "";
+  // Op dit toestel niet meer aanbieden (per account).
+  const seen = "passkey-offer:" + document.body.dataset.user;
+  const remember = () => { try { localStorage.setItem(seen, "1"); } catch { /* niet erg */ } };
+  const offer = document.querySelector("#passkeyoffer");
+  const done = () => { remember(); if (offer) offer.hidden = true; };
+
+  async function add(password) {
     const o = await api("/api/passkeys/options", "POST", {password});
     let key;
     try {
@@ -81,15 +86,34 @@
         attestation: "none"}});
     } catch (error) {
       if (cancelled(error)) return;
-      if (error.name === "InvalidStateError") throw new Error("Dit toestel heeft al een passkey.");
-      throw error;
+      if (error.name !== "InvalidStateError") throw error;
+      done();
+      throw new Error("Dit toestel heeft al een passkey.");
     }
     const r = key.response;
     await api("/api/passkeys", "POST", {id: key.id, name: device(), algorithm: r.getPublicKeyAlgorithm(),
       publicKey: text(r.getPublicKey()), clientDataJSON: text(r.clientDataJSON),
       authenticatorData: text(r.getAuthenticatorData())});
+    done();
     form.reset();
     toast("Passkey toegevoegd");
     await show();
+  }
+
+  form.onsubmit = run(async e => {
+    e.preventDefault();
+    await add(form.password?.value || "");
   });
+
+  // Vlak na het inloggen: aanbieden aan wie dat op dit toestel kan.
+  if (!offer || !supported) return;
+  try {
+    if (sessionStorage.getItem("passkey-used")) { sessionStorage.removeItem("passkey-used"); remember(); }
+    if (localStorage.getItem(seen)) return;
+  } catch { return; }  // zonder opslag zou de vraag steeds terugkomen
+  offer.querySelector("#passkeyyes").onclick = run(() => add(""));
+  offer.querySelector("#passkeyno").onclick = done;
+  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.()
+    .then(possible => { offer.hidden = !possible; })
+    .catch(() => {});
 })();

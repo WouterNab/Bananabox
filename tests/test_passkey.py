@@ -87,6 +87,18 @@ assert attempt(count=5)[3].status_code == 400
 # Zonder CSRF-kenmerk gebeurt er niets.
 assert web.test_client().post("/passkey/options", json={}).status_code == 400
 
+# Vlak na het inloggen mag het zonder wachtwoord (het aanbod), daarna niet meer.
+assert 'id="passkeyoffer"' in browser.get("/").get_data(as_text=True)
+assert browser.post("/api/passkeys/options", json={"password": ""}, headers=None).status_code == 400
+with browser.session_transaction() as session:
+    fresh = {"X-CSRF-Token": session["csrf"]}
+assert browser.post("/api/passkeys/options", json={"password": ""}, headers=fresh).status_code == 200
+assert browser.post("/api/passkeys/options", json={"password": "fout"}, headers=fresh).status_code == 400
+with browser.session_transaction() as session:
+    session["since"] -= 3600
+assert browser.post("/api/passkeys/options", json={"password": ""}, headers=fresh).status_code == 400
+assert 'id="passkeyoffer"' not in browser.get("/").get_data(as_text=True)
+
 # Een ander kan jouw passkey niet verwijderen; jij wel, en daarna werkt hij niet meer.
 with db.connect() as con:
     admin = con.execute("SELECT * FROM users WHERE is_admin LIMIT 1").fetchone()

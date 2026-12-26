@@ -204,6 +204,8 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 #bulkbar[hidden]{display:none}#bulkbar strong{flex:1 1 100%}
 .card.selected{outline:3px solid var(--accent);outline-offset:-3px}
 #bulkform{display:flex;flex-direction:column;gap:12px}
+#passkeyoffer{display:flex;flex-wrap:wrap;gap:8px;margin:8px 16px;padding:12px;background:var(--panel);border:1px solid var(--accent);border-radius:12px}
+#passkeyoffer p{flex:1 1 100%;margin:0}
 #passkeys{list-style:none;margin:0 0 8px;padding:0;font-size:14px}
 #passkeys li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
 #passkeyform{display:flex;flex-direction:column;gap:8px}

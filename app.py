@@ -23,7 +23,7 @@ import overview
 import passkeys
 import series
 import transfer
-from web import csrf_token, login_required, signup_mode
+from web import csrf_token, just_signed_in, login_required, signup_mode
 
 PREFERENCES = ("covers", "edit_lock")
 
@@ -119,7 +119,7 @@ def create_app():
                                item_kinds=lists.ITEM_KINDS,
                                parts=info.PARTS, shown_parts=parts,
                                google=google_login.enabled(), signup=signup,
-                               passkeys=bool(passkeys.site()),
+                               passkeys=bool(passkeys.site()), fresh=just_signed_in(),
                                waiting=waiting if g.user["is_admin"] else 0,
                                has_password=g.user["password_hash"] != auth.NO_PASSWORD, **prefs)
 

@@ -18,7 +18,7 @@ from flask import abort, g, jsonify, request, session
 from werkzeug.security import check_password_hash
 
 import db
-from web import login_required, start_session
+from web import just_signed_in, login_required, start_session
 
 ES256, RS256 = -7, -257
 PRESENT, VERIFIED, ATTESTED = 0x01, 0x04, 0x40  # vlaggen van het toestel
@@ -111,8 +111,10 @@ def register(app):
     def register_options():
         data = body()
         # Een openstaande sessie alleen mag niet genoeg zijn om een blijvende sleutel toe te voegen.
-        if g.user["password_hash"] != "!" and not check_password_hash(
-                g.user["password_hash"], str(data.get("password") or "")):
+        # Wie net is ingelogd (het aanbod daarna) hoeft niet nog eens.
+        password = str(data.get("password") or "")
+        if g.user["password_hash"] != "!" and (password or not just_signed_in()) and not check_password_hash(
+                g.user["password_hash"], password):
             abort(400, "Je wachtwoord klopt niet.")
         with db.connect() as con:
             known = con.execute("SELECT id FROM passkeys WHERE user_id=%s", (g.user["id"],)).fetchall()

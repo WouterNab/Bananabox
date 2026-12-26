@@ -59,6 +59,11 @@
   </div>
 </header>
 <p id="offline" class="note" role="status" hidden>Offline: je ziet de laatst geladen gegevens. Nieuwe games en wensen, status, locatie en uitlenen worden later verstuurd.</p>
+{% if passkeys and fresh %}<div id="passkeyoffer" role="region" aria-label="Passkey instellen" hidden>
+  <p><strong>Volgende keer met Face ID of vingerafdruk inloggen?</strong> Dan hoef je geen wachtwoord meer te typen.</p>
+  <button type="button" class="primary" id="passkeyyes">Ja</button>
+  <button type="button" id="passkeyno">Niet nu</button>
+</div>{% endif %}
 <button type="button" id="pending" hidden></button>
 <dialog id="queue">
   <div class="head"><h2>Nog te versturen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
