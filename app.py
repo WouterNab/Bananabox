@@ -22,7 +22,7 @@ import media
 import overview
 import series
 import transfer
-from web import csrf_token, login_required
+from web import csrf_token, login_required, signup_mode
 
 PREFERENCES = ("covers", "edit_lock")
 
@@ -66,7 +66,7 @@ def create_app():
             with db.connect() as con:
                 user = con.execute("SELECT * FROM users WHERE id=%s",
                                    (session["uid"],)).fetchone()
-            if user and user["session_version"] == session.get("sv"):
+            if user and user["approved"] and user["session_version"] == session.get("sv"):
                 g.user = user
         if request.method in ("POST", "PUT", "DELETE"):
             sent = request.headers.get("X-CSRF-Token") or request.form.get("csrf", "")
@@ -105,13 +105,17 @@ def create_app():
         with db.connect() as con:
             prefs = {name: preference(con, name) for name in PREFERENCES}
             parts = shown_parts(con)
+            signup = signup_mode(con)
+            waiting = con.execute("SELECT count(*) AS n FROM users WHERE NOT approved").fetchone()["n"]
         session.modified = True  # wie de app opent blijft weer 60 dagen ingelogd
         return render_template("index.html", user=g.user, csrf=csrf_token(),
                                features=excel.FEATURES,
                                kinds=hardware.KINDS, statuses=hardware.STATUSES,
                                item_kinds=lists.ITEM_KINDS,
                                parts=info.PARTS, shown_parts=parts,
-                               google=google_login.enabled(), **prefs)
+                               google=google_login.enabled(), signup=signup,
+                               waiting=waiting if g.user["is_admin"] else 0,
+                               has_password=g.user["password_hash"] != auth.NO_PASSWORD, **prefs)
 
     def preference(con, name):
         row = con.execute("SELECT value FROM settings WHERE key=%s",

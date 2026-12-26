@@ -7,9 +7,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 import google_login
-from web import admin_required, csrf_token, login_required
+from web import SIGNUP_MODES, admin_required, csrf_token, login_required, signup_mode
 
 MIN_PASSWORD = 8
+NO_PASSWORD = "!"  # account dat alleen met Google inlogt; geen wachtwoord past hierop
+WAITING = "Je account wacht nog op goedkeuring van de beheerder."
 
 def register(app):
     failures = {}  # (ip, naam) -> tijdstippen; per proces (1 gunicorn-worker)
@@ -20,9 +22,14 @@ def register(app):
         session.update(uid=user["id"], sv=user["session_version"])
         return redirect(url_for("index"))
 
-    def login_page(error=None):
-        return render_template("login.html", error=error, csrf=csrf_token(),
-                               google=google_login.enabled())
+    def login_page(error=None, message=None):
+        with db.connect() as con:
+            signup = google_login.enabled() and signup_mode(con) != "off"
+        return render_template("login.html", error=error, message=message, csrf=csrf_token(),
+                               google=google_login.enabled(), signup=signup)
+
+    def signup_page(email, name, error=None):
+        return render_template("signup.html", email=email, name=name, error=error, csrf=csrf_token())
 
     @app.get("/auth/google")
     def google_start():
@@ -35,9 +42,40 @@ def register(app):
         if not google_login.enabled():
             abort(404)
         try:
-            return sign_in(google_login.finish())
+            user, new = google_login.finish()
         except google_login.Refused as error:
             return login_page(str(error))
+        if user:
+            return sign_in(user) if user["approved"] else login_page(message=WAITING)
+        with db.connect() as con:
+            if signup_mode(con) == "off":
+                return login_page(google_login.UNKNOWN)
+        session["signup"] = {**new, "at": time.time()}
+        suggestion = re.sub(r"[^\w .-]", "", new["email"].split("@")[0])[:30]
+        return signup_page(new["email"], suggestion)
+
+    @app.post("/auth/signup")
+    def google_signup():
+        new = session.get("signup")
+        if not google_login.enabled() or not new or time.time() - new["at"] > 600:
+            return login_page("Het aanmelden is verlopen. Kies opnieuw Inloggen met Google.")
+        name = " ".join(request.form.get("username", "").split())
+        if not re.fullmatch(r"[\w .-]{3,30}", name):
+            return signup_page(new["email"], name,
+                               "Kies 3 tot 30 tekens: letters, cijfers, spatie, punt of streepje.")
+        with db.connect() as con:
+            mode = signup_mode(con)
+            if mode == "off":
+                return login_page("Aanmelden staat uit.")
+            user = con.execute(
+                "INSERT INTO users (username, password_hash, email, google_sub, approved) "
+                "VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING *",
+                (name, NO_PASSWORD, new["email"], new["sub"], mode == "open")).fetchone()
+        if not user:
+            return signup_page(new["email"], name, "Deze gebruikersnaam bestaat al.")
+        session.pop("signup")
+        return sign_in(user) if user["approved"] else login_page(
+            message="Je aanvraag is verstuurd. Zodra de beheerder hem goedkeurt, kun je inloggen.")
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -90,8 +128,26 @@ def register(app):
     def list_users():
         with db.connect() as con:
             return jsonify(con.execute(
-                "SELECT id, username, is_admin, email, google_sub IS NOT NULL AS google "
-                "FROM users ORDER BY lower(username)").fetchall())
+                "SELECT id, username, is_admin, email, google_sub IS NOT NULL AS google, approved "
+                "FROM users ORDER BY approved, lower(username)").fetchall())
+
+    @app.post("/api/users/<int:user_id>/approve")
+    @admin_required
+    def approve_user(user_id):
+        with db.connect() as con:
+            con.execute("UPDATE users SET approved=TRUE WHERE id=%s", (user_id,))
+        return jsonify(ok=True)
+
+    @app.put("/api/settings/signup")
+    @admin_required
+    def set_signup():
+        mode = (request.get_json(silent=True) or {}).get("mode")
+        if mode not in SIGNUP_MODES:
+            abort(400, "Ongeldige keuze.")
+        with db.connect() as con:
+            con.execute("INSERT INTO settings VALUES ('signup',%s) ON CONFLICT (key) "
+                        "DO UPDATE SET value=EXCLUDED.value", (mode,))
+        return jsonify(ok=True)
 
     def clean_email(value):
         email = str(value or "").strip().lower()[:200]

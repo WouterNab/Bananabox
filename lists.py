@@ -141,8 +141,11 @@ def register(app, login_required, insert_game):
             shares = con.execute(
                 "SELECT s.list_id, s.user_id, s.can_edit FROM list_shares s "
                 "JOIN lists l ON l.id=s.list_id WHERE l.owner_id=%s", (g.user["id"],)).fetchall()
-            people = con.execute("SELECT id, username FROM users WHERE id<>%s ORDER BY lower(username)",
-                                 (g.user["id"],)).fetchall()
+            # Alleen met wie je al deelt: anderen zoek je zelf op naam of adres.
+            people = con.execute(
+                "SELECT DISTINCT u.id, u.username, lower(u.username) AS sorted FROM users u "
+                "JOIN list_shares s ON s.user_id=u.id JOIN lists l ON l.id=s.list_id "
+                "WHERE l.owner_id=%s ORDER BY sorted", (g.user["id"],)).fetchall()
         for row in rows:
             row["shares"] = {str(s["user_id"]): "edit" if s["can_edit"] else "read"
                              for s in shares if s["list_id"] == row["id"]}
@@ -193,6 +196,29 @@ def register(app, login_required, insert_game):
             con.execute("DELETE FROM lists WHERE id=%s", (list_id,))
         return jsonify(ok=True)
 
+    def save_share(con, list_id, user_id, role):
+        con.execute("INSERT INTO list_shares VALUES (%s,%s,%s) ON CONFLICT (list_id, user_id) "
+                    "DO UPDATE SET can_edit=EXCLUDED.can_edit", (list_id, user_id, role == "edit"))
+
+    @app.post("/api/lists/<int:list_id>/shares")
+    @login_required
+    def share_with(list_id):
+        who = str(body().get("who") or "").strip().lower()
+        role = body().get("role")
+        if role not in ("read", "edit") or not who:
+            abort(400, "Vul een gebruikersnaam of Google-adres in.")
+        with db.connect() as con:
+            access(con, list_id, "own")
+            # Eerst op naam, zodat niemand zich via een adres als een ander kan voordoen.
+            found = con.execute(
+                "SELECT id, username FROM users WHERE approved AND id<>%s "
+                "AND (lower(username)=%s OR lower(email)=%s) "
+                "ORDER BY lower(username)<>%s LIMIT 1", (g.user["id"], who, who, who)).fetchone()
+            if not found:
+                abort(404, "Geen gebruiker gevonden met die naam of dat adres.")
+            save_share(con, list_id, found["id"], role)
+        return jsonify(username=found["username"])
+
     @app.put("/api/lists/<int:list_id>/shares/<int:user_id>")
     @login_required
     def share_list(list_id, user_id):
@@ -202,15 +228,13 @@ def register(app, login_required, insert_game):
         with db.connect() as con:
             access(con, list_id, "own")
             if user_id == g.user["id"] or not con.execute(
-                    "SELECT 1 FROM users WHERE id=%s", (user_id,)).fetchone():
+                    "SELECT 1 FROM users WHERE id=%s AND approved", (user_id,)).fetchone():
                 abort(400, "Onbekende gebruiker.")
             if not role:
                 con.execute("DELETE FROM list_shares WHERE list_id=%s AND user_id=%s",
                             (list_id, user_id))
             else:
-                con.execute("INSERT INTO list_shares VALUES (%s,%s,%s) ON CONFLICT (list_id, user_id) "
-                            "DO UPDATE SET can_edit=EXCLUDED.can_edit",
-                            (list_id, user_id, role == "edit"))
+                save_share(con, list_id, user_id, role)
         return jsonify(ok=True)
 
     # ---------- games op een extra lijst ----------

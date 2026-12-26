@@ -6,6 +6,14 @@ from flask import abort, g, jsonify, redirect, request, session, url_for
 
 import excel
 
+SIGNUP_MODES = ("off", "approve", "open")  # zelf een account aanmaken
+
+
+def signup_mode(con):
+    row = con.execute("SELECT value FROM settings WHERE key='signup'").fetchone()
+    return row["value"] if row and row["value"] in SIGNUP_MODES else "off"
+
+
 def floats(row):
     for field in excel.MONEY_FIELDS:
         row[field] = None if row[field] is None else float(row[field])

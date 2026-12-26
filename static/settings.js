@@ -52,7 +52,17 @@ async function loadUsers() {
   if (document.body.dataset.admin !== "1") return;
   const users = await api("/api/users");
   $("#users").replaceChildren(...users.map(u => {
-    const li = el("li", null, u.username + (u.is_admin ? " (beheerder) " : " "));
+    const li = el("li", null, u.username + (u.is_admin ? " (beheerder) " : u.approved ? " " : " · wacht op goedkeuring "));
+    if (!u.approved) {
+      const ok = el("button", "primary", "Goedkeuren");
+      ok.type = "button";
+      ok.onclick = run(async () => {
+        await api(`/api/users/${u.id}/approve`, "POST");
+        await loadUsers();
+        toast(u.username + " kan nu inloggen");
+      });
+      li.append(ok);
+    }
     const mail = el("input"), save = el("button", null, "Bewaar");
     mail.type = "email";
     mail.value = u.email || "";
@@ -78,6 +88,9 @@ async function loadUsers() {
     }
     return li;
   }));
+  const waiting = users.filter(u => !u.approved).length;
+  $(".settings-nav [data-page=users]").textContent = waiting ? `Gebruikers (${waiting})` : "Gebruikers";
+  $("#menu").classList.toggle("waiting", waiting > 0);
 }
 $("#menu").onclick = run(async () => { showTab("settings"); await loadLists(); await coverStatus(); await loadUsers(); });
 $$(".settings-nav button").forEach(button => button.onclick = () => {
@@ -90,6 +103,10 @@ $("#showcovers").onchange = run(async e => {
   catch (error) { box.checked = showCovers; throw error; }
   showCovers = box.checked;
   render();
+});
+if ($("#signupmode")) $("#signupmode").onchange = run(async e => {
+  await api("/api/settings/signup", "PUT", {mode: e.target.value});
+  toast("Opgeslagen");
 });
 $("#editlock").onchange = run(async e => {
   const box = e.target;
@@ -185,7 +202,7 @@ $("#hwimportform").onsubmit = run(async e => {
   toast(`${r.imported} toegevoegd, ${r.updated} bijgewerkt, ${r.deleted} verwijderd`);
   if (r.warnings.length) alert(r.warnings.join("\n"));
 });
-$("#passwordform").onsubmit = run(async e => {
+if ($("#passwordform")) $("#passwordform").onsubmit = run(async e => {
   e.preventDefault();
   await api("/api/password", "PUT", Object.fromEntries(new FormData(e.target)));
   e.target.reset(); toast("Wachtwoord gewijzigd");

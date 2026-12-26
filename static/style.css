@@ -190,3 +190,6 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .card.selected{outline:3px solid var(--accent);outline-offset:-3px}
 #bulkform{display:flex;flex-direction:column;gap:12px}
 .itemtext .wish{display:block;font-size:13px;font-weight:600;color:var(--accent)}
+.shareadd{display:flex;flex-direction:row!important;flex-wrap:wrap;gap:8px}.shareadd input{flex:1 1 100%;min-width:0}.shareadd select{flex:1}
+#menu.waiting::after{content:"•";color:var(--accent);margin-left:4px}
+.login .panel p{margin:0}

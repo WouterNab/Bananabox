@@ -19,7 +19,7 @@
 <script src="/static/offline.js?v={{ v }}" defer></script></head>
 <body data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
-  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen">☰</button></nav>
+  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen"{% if waiting %} class="waiting"{% endif %}>☰</button></nav>
   <div class="bar">
     <strong class="brand">Bananabox</strong>
     <input id="q" type="search" placeholder="Zoek titel, serie, editie…" autocomplete="off" aria-label="Zoeken">
@@ -347,7 +347,7 @@
       <button type="button" data-page="covers">Cover art</button>
       <button type="button" data-page="excel">Excel</button>
       <button type="button" data-page="insurance">Verzekering</button>
-      {% if user.is_admin %}<button type="button" data-page="users">Gebruikers</button>{% endif %}
+      {% if user.is_admin %}<button type="button" data-page="users">Gebruikers{% if waiting %} ({{ waiting }}){% endif %}</button>{% endif %}
     </nav>
     <div class="settings-pages">
 
@@ -358,14 +358,14 @@
             <div><strong>{{ user.username }}</strong><span class="note">{{ "Beheerder" if user.is_admin else "Gebruiker" }}</span></div>
           </div>
         </section>
-        <section class="box">
+        {% if has_password %}<section class="box">
           <h3>Wachtwoord wijzigen</h3>
           <form id="passwordform">
             <label>Huidig wachtwoord<input type="password" name="current" autocomplete="current-password" required></label>
             <label>Nieuw wachtwoord (minimaal 8 tekens)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
             <button class="primary">Wachtwoord wijzigen</button>
           </form>
-        </section>
+        </section>{% endif %}
         <section class="box">
           <h3>Uitloggen</h3>
           <p class="note">Je wordt op dit apparaat uitgelogd.</p>
@@ -466,6 +466,14 @@
         <section class="box"><h3>Gebruikers</h3>
           <p class="note">{% if google %}Met een Google-adres erbij kan iemand ook met Google inloggen.{% else %}Inloggen met Google staat uit: vul GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET en PUBLIC_URL in bij de container.{% endif %}</p>
           <ul id="users"></ul></section>
+        {% if google %}<section class="box"><h3>Zelf aanmelden</h3>
+          <label>Mogen mensen zelf een account maken met Google?
+            <select id="signupmode">
+              <option value="off" {% if signup == "off" %}selected{% endif %}>Nee, alleen ik maak accounts</option>
+              <option value="approve" {% if signup == "approve" %}selected{% endif %}>Ja, na mijn goedkeuring</option>
+              <option value="open" {% if signup == "open" %}selected{% endif %}>Ja, iedereen direct</option>
+            </select></label>
+        </section>{% endif %}
         <section class="box">
           <h3>Gebruiker toevoegen</h3>
           <form id="userform">

@@ -7,10 +7,12 @@
   <img src="/static/icon.svg" alt="" width="56" height="56">
   <h1>Bananabox</h1>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if message %}<p role="status">{{ message }}</p>{% endif %}
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Gebruikersnaam<input name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
   <label>Wachtwoord<input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Inloggen</button>
   {% if google %}<a class="button" href="/auth/google">Inloggen met Google</a>{% endif %}
+  {% if signup %}<p class="note">Nog geen account? Kies Inloggen met Google.</p>{% endif %}
 </form>
 </body></html>

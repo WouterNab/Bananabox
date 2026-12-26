@@ -178,8 +178,20 @@ alleen via https. Bij uitloggen worden de bewaarde gegevens gewist.
    `GOOGLE_CLIENT_SECRET` en `PUBLIC_URL` (bijv. `https://JOUW-DOMEIN`).
 6. Vul in de app onder **☰ → Gebruikers** bij elke gebruiker het Google-adres in.
 
-Alleen adressen die je daar invult komen binnen; er worden nooit vanzelf accounts
-gemaakt. Zet het client secret nooit op GitHub.
+Standaard komen alleen adressen binnen die je daar invult.
+
+### Zelf een account maken
+
+Onder **☰ → Gebruikers → Zelf aanmelden** kies je of mensen met Google zelf een
+account mogen maken: niet (standaard), na jouw goedkeuring, of direct. Een nieuwe
+gebruiker begint met lege, eigen lijsten.
+
+### Lijsten delen
+
+Onder **☰ → Lijsten** deel je een lijst door de gebruikersnaam of het Google-adres
+in te vullen, met **Alleen lezen** of **Lezen en bewerken**.
+
+ Zet het client secret nooit op GitHub.
 
 ## Meerdere games tegelijk aanpassen
 

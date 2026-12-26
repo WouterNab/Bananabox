@@ -124,6 +124,9 @@ MIGRATIONS = [
     [  # 10: wishlist met prioriteit en maximumprijs
         "ALTER TABLE list_items ADD COLUMN priority SMALLINT, ADD COLUMN max_price NUMERIC(10,2)",
     ],
+    [  # 11: zelf een account aanmaken, eventueel na goedkeuring
+        "ALTER TABLE users ADD COLUMN approved BOOLEAN NOT NULL DEFAULT TRUE",
+    ],
 ]
 
 

@@ -1,4 +1,4 @@
-"""Inloggen met Google (OpenID Connect), alleen voor accounts die de beheerder al heeft gemaakt."""
+"""Inloggen met Google (OpenID Connect)."""
 import base64
 import hmac
 import json
@@ -16,6 +16,10 @@ import db
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 ISSUERS = ("https://accounts.google.com", "accounts.google.com")
+
+
+UNKNOWN = ("Dit Google-account hoort niet bij een gebruiker. "
+           "Vraag de beheerder om je adres toe te voegen.")
 
 
 class Refused(Exception):
@@ -60,7 +64,7 @@ def _claims(token):
 
 
 def finish():
-    """Geeft de gebruiker die bij dit Google-account hoort."""
+    """Geeft (gebruiker, None), of (None, gegevens) als dit Google-account nog onbekend is."""
     expected = session.pop("google", None)
     state = request.args.get("state", "")
     if not expected or not hmac.compare_digest(state.encode(), expected["state"].encode()):
@@ -86,7 +90,10 @@ def finish():
             user = con.execute(
                 "UPDATE users SET google_sub=%s WHERE lower(email)=%s AND google_sub IS NULL "
                 "RETURNING *", (claims["sub"], email)).fetchone()
-    if not user:
-        raise Refused("Dit Google-account hoort niet bij een gebruiker. "
-                      "Vraag de beheerder om je adres toe te voegen.")
-    return user
+        if user:
+            return user, None
+        taken = con.execute("SELECT 1 FROM users WHERE lower(email)=%s", (email,)).fetchone()
+    # Een bestaand account nemen we nooit over, en zonder bevestigd adres maken we niets aan.
+    if taken or not email or claims.get("email_verified") is not True:
+        raise Refused(UNKNOWN)
+    return None, {"sub": claims["sub"], "email": email}

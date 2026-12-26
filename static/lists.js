@@ -282,7 +282,7 @@ function renderManage() {
       box.append(form);
     }
     box.append(el("p", "note", "Delen met"));
-    for (const person of people) {
+    for (const person of people.filter(person => l.shares[person.id])) {
       const label = el("label", "share"), select = el("select");
       select.append(new Option("Niet delen", ""), new Option("Alleen lezen", "read"), new Option("Lezen en bewerken", "edit"));
       select.value = l.shares[person.id] || "";
@@ -295,7 +295,22 @@ function renderManage() {
       label.append(el("span", null, person.username), select);
       box.append(label);
     }
-    if (!people.length) box.append(el("p", "note", "Er zijn nog geen andere gebruikers."));
+    const add = el("form", "shareadd"), who = el("input"), role = el("select"), go = el("button", null, "Delen");
+    who.required = true;
+    who.placeholder = "Gebruikersnaam of Google-adres";
+    who.setAttribute("aria-label", "Delen met wie");
+    who.autocapitalize = "none";
+    role.setAttribute("aria-label", "Rechten");
+    role.append(new Option("Alleen lezen", "read"), new Option("Lezen en bewerken", "edit"));
+    add.append(who, role, go);
+    add.onsubmit = run(async e => {
+      e.preventDefault();
+      const r = await api(`/api/lists/${l.id}/shares`, "POST", {who: who.value, role: role.value});
+      toast("Gedeeld met " + r.username);
+      await loadLists();
+      renderManage();
+    });
+    box.append(add);
     return box;
   }));
 }
