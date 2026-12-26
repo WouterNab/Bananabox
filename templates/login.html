@@ -4,15 +4,17 @@
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg"></head>
 <body class="login">
 <form method="post" action="/login" class="panel">
-  <img src="/static/icon.svg" alt="" width="56" height="56">
+  <img src="/static/icon.svg" alt="" width="80" height="80">
   <h1>Bananabox</h1>
+  <p class="tagline">Je gameverzameling, altijd bij de hand</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if message %}<p role="status">{{ message }}</p>{% endif %}
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Gebruikersnaam<input name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
   <label>Wachtwoord<input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Inloggen</button>
-  {% if google %}<a class="button" href="/auth/google">Inloggen met Google</a>{% endif %}
+  {% if google %}<p class="or">of</p>
+  <a class="button google" href="/auth/google"><img src="/static/google_g.png" alt="" width="20" height="20">Inloggen met Google</a>{% endif %}
   {% if signup %}<p class="note">Nog geen account? Kies Inloggen met Google.</p>{% endif %}
 </form>
 </body></html>

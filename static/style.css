@@ -56,7 +56,15 @@ section form{display:flex;flex-direction:column;gap:8px}
 #toast{position:fixed;inset:auto 16px 20px 16px;margin:0 auto;width:fit-content;background:var(--text);color:var(--bg);border:0;border-radius:10px;padding:10px 16px}
 .login{min-height:100dvh;display:grid;place-items:center;padding:16px}
 .panel{display:flex;flex-direction:column;gap:12px;width:min(340px,100%);background:var(--panel);padding:26px;border-radius:16px;align-items:stretch}
-.panel img{align-self:center}.panel h1{text-align:center;margin:0}
+.panel img{align-self:center}.panel h1{text-align:center;margin:0;font-size:28px}
+.login{background:radial-gradient(60rem 36rem at 50% -8rem,#ffb73326,transparent 70%),var(--bg)}
+.login .panel{width:min(380px,100%);gap:14px;padding:32px 28px;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px #0006}
+.login .panel input,.login .panel button,.login .panel .button{min-height:46px}
+.login .panel .note{text-align:center;color:var(--muted);font-size:13px}
+.tagline{color:var(--muted);text-align:center}
+.login .panel p.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.login .panel a.button.google{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border-color:#747775;color:#1f1f1f;font-size:14px;font-weight:500}
 .panel input{background:var(--bg)}
 .error{color:#ff8a8a;margin:0}
 @media(max-width:600px){.wide,.brand{display:none}header,main{padding-left:10px;padding-right:10px}
