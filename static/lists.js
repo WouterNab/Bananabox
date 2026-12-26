@@ -29,6 +29,7 @@ async function loadLists() {
   fillPick($("#listpick"), "games", "list");
   fillPick($("#hwpick"), "hardware", "hwlist");
   fillOwn($("#importlist"), [new Option("+ Nieuwe lijst…", NEW_LIST)]);
+  $("#hwimportlist").replaceChildren(...ownLists("hardware").map(l => new Option(l.name, l.id)));
   const chosen = $("#exportlist").value;
   fillOwn($("#exportlist"));
   if (ownLists("games").length > 1) $("#exportlist").add(new Option("Alle mijn lijsten", "all"));
@@ -43,9 +44,10 @@ function listButtons() {
   $("#addlinked").hidden = hidden || chosen?.role !== "own" || ownLists("games").length < 2;
 }
 function exportLink() {
-  $("#exportlink").href = "/api/export?list=" + ($("#exportlist").value || "all");
+  $("#exportlink").href = "/api/export?list=" + ($("#exportlist").value || "all")
+    + ($("#exporthardware").checked ? "&hardware=1" : "");
 }
-$("#exportlist").onchange = exportLink;
+$("#exportlist").onchange = $("#exporthardware").onchange = exportLink;
 $("#importlist").onchange = run(async e => {
   const select = e.target;
   if (select.value !== NEW_LIST) return;

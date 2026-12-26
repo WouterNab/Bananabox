@@ -11,5 +11,6 @@
   <label>Gebruikersnaam<input name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
   <label>Wachtwoord<input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Inloggen</button>
+  {% if google %}<a class="button" href="/auth/google">Inloggen met Google</a>{% endif %}
 </form>
 </body></html>

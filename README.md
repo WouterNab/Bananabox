@@ -146,8 +146,40 @@ Bananabox staat.
 
 Op het tabblad **Hardware** houd je consoles, controllers en accessoires bij, met
 kleur, aantal en status. Controllers koppel je aan een console. Foto's upload je
-zelf of zoek je op Wikimedia Commons. Hardware zit niet in de Excel-import of
--export, maar wel in een databaseback-up.
+zelf of zoek je op Wikimedia Commons.
+
+Onder **☰ → Excel** komt je hardware op een eigen tabblad `Hardware` in de
+download. Via **Hardware importeren** lees je dat tabblad weer in: bekende
+onderdelen worden bijgewerkt (foto's blijven), nieuwe toegevoegd. Alleen als je
+daarvoor kiest, verdwijnt wat niet in het bestand staat. Foto's zitten niet in
+Excel, wel in een databaseback-up.
+
+## Wishlist vanuit de scanner
+
+Scan je iets dat niet in je collectie zit, tik dan op **☆ Op wishlist**. De
+streepjescode wordt onthouden: scan je hem later weer, dan zie je dat hij op je
+wishlist staat.
+
+## Offline bekijken
+
+Open de app eerst even met bereik. Daarna kun je op dat toestel ook zonder
+internet je collectie, hardware en wishlist bekijken en doorzoeken. Hoesfoto's zie
+je alleen als je ze al eens hebt bekeken. Wijzigen kan niet offline. Dit werkt
+alleen via https. Bij uitloggen worden de bewaarde gegevens gewist.
+
+## Inloggen met Google (optioneel)
+
+1. Ga naar https://console.cloud.google.com en maak een project.
+2. Open **Google Auth Platform**, klik **Get started** en kies **External**.
+3. Maak onder **Clients** een client van het type **Web application** met als
+   *Authorized redirect URI* `https://JOUW-DOMEIN/auth/google/callback`.
+4. Zet onder **Audience** de app op gepubliceerd, of voeg testgebruikers toe.
+5. Voeg bij de container drie variabelen toe: `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET` en `PUBLIC_URL` (bijv. `https://JOUW-DOMEIN`).
+6. Vul in de app onder **☰ → Gebruikers** bij elke gebruiker het Google-adres in.
+
+Alleen adressen die je daar invult komen binnen; er worden nooit vanzelf accounts
+gemaakt. Zet het client secret nooit op GitHub.
 
 ## Toegang via https
 

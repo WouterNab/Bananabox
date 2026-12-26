@@ -18,7 +18,9 @@ import coverjob
 import db
 import excel
 import frontcover
+import google_login
 import hardware
+import hardware_excel
 import igdb
 import importer
 import info
@@ -66,6 +68,8 @@ def create_app():
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "false").lower() == "true",
         PERMANENT_SESSION_LIFETIME=timedelta(days=60),
+        # Anders kan een traag antwoord van vóór het uitloggen de oude sessie terugzetten.
+        SESSION_REFRESH_EACH_REQUEST=False,
         MAX_CONTENT_LENGTH=12 * 1024 * 1024,
     )
     failures = {}  # (ip, naam) -> tijdstippen; per proces (1 gunicorn-worker)
@@ -127,6 +131,37 @@ def create_app():
             return view(*args, **kwargs)
         return wrapped
 
+    def sign_in(user):
+        session.clear()
+        session.permanent = True
+        session.update(uid=user["id"], sv=user["session_version"])
+        return redirect(url_for("index"))
+
+    def login_page(error=None):
+        return render_template("login.html", error=error, csrf=csrf_token(),
+                               google=google_login.enabled())
+
+    @app.get("/auth/google")
+    def google_start():
+        if not google_login.enabled():
+            abort(404)
+        return google_login.start()
+
+    @app.get("/auth/google/callback")
+    def google_callback():
+        if not google_login.enabled():
+            abort(404)
+        try:
+            return sign_in(google_login.finish())
+        except google_login.Refused as error:
+            return login_page(str(error))
+
+    @app.get("/sw.js")
+    def service_worker():
+        response = app.send_static_file("sw.js")
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
     # ---------- pagina's ----------
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -144,13 +179,10 @@ def create_app():
                 if user and check_password_hash(user["password_hash"],
                                                 request.form.get("password", "")):
                     failures.pop(key, None)
-                    session.clear()
-                    session.permanent = True
-                    session.update(uid=user["id"], sv=user["session_version"])
-                    return redirect(url_for("index"))
+                    return sign_in(user)
                 failures[key] = recent + [time.time()]
                 error = "Onjuiste gebruikersnaam of wachtwoord."
-        return render_template("login.html", error=error, csrf=csrf_token())
+        return login_page(error)
 
     @app.post("/logout")
     def logout():
@@ -163,11 +195,13 @@ def create_app():
         with db.connect() as con:
             prefs = {name: preference(con, name) for name in PREFERENCES}
             parts = shown_parts(con)
+        session.modified = True  # wie de app opent blijft weer 60 dagen ingelogd
         return render_template("index.html", user=g.user, csrf=csrf_token(),
                                features=excel.FEATURES,
                                kinds=hardware.KINDS, statuses=hardware.STATUSES,
                                item_kinds=lists.ITEM_KINDS,
-                               parts=info.PARTS, shown_parts=parts, **prefs)
+                               parts=info.PARTS, shown_parts=parts,
+                               google=google_login.enabled(), **prefs)
 
     def preference(con, name):
         row = con.execute("SELECT value FROM settings WHERE key=%s",
@@ -561,9 +595,36 @@ def create_app():
             if role == "read":
                 row.update(dict.fromkeys(PRIVATE))
             rows.append(row)
-        return send_file(excel.write_workbook(rows), as_attachment=True,
+        extra = None
+        if request.args.get("hardware") == "1":  # alleen je eigen hardware
+            with db.connect() as con:
+                items = con.execute("SELECT * FROM hardware WHERE owner_id=%s "
+                                    "ORDER BY list_id, lower(name), id", (g.user["id"],)).fetchall()
+            for item in items:
+                floats(item)
+            extra = lambda wb: hardware_excel.add_sheet(wb, items)
+        return send_file(excel.write_workbook(rows, extra), as_attachment=True,
                          download_name=name + ".xlsx",
                          mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    @app.post("/api/hardware/import")
+    @login_required
+    def import_hardware():
+        upload = request.files.get("file")
+        if not upload:
+            abort(400, "Kies eerst een bestand.")
+        try:
+            items, warnings = hardware_excel.read(io.BytesIO(upload.read()))
+        except Exception as exc:  # kapot of verkeerd bestand
+            abort(400, str(exc) if isinstance(exc, ValueError) else "Dit is geen geldig .xlsx-bestand.")
+        if not items:
+            abort(400, "Geen hardware gevonden in het bestand.")
+        with db.connect() as con:  # één transactie: alles of niets
+            con.execute("SELECT id FROM users WHERE id=%s FOR UPDATE", (g.user["id"],))
+            to = lists.target(con, request.form.get("list_id"), "hardware", "own")
+            added, updated, deleted = hardware_excel.store(
+                con, items, to, request.form.get("exact") == "1")
+        return jsonify(imported=added, updated=updated, deleted=deleted, warnings=warnings[:20])
 
     # ---------- accounts ----------
     def new_password(data, key="password"):
@@ -590,7 +651,30 @@ def create_app():
     def list_users():
         with db.connect() as con:
             return jsonify(con.execute(
-                "SELECT id, username, is_admin FROM users ORDER BY lower(username)").fetchall())
+                "SELECT id, username, is_admin, email, google_sub IS NOT NULL AS google "
+                "FROM users ORDER BY lower(username)").fetchall())
+
+    def clean_email(value):
+        email = str(value or "").strip().lower()[:200]
+        if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            abort(400, "Dit is geen e-mailadres.")
+        return email or None
+
+    def email_taken(con, email, user_id=0):
+        return email and con.execute("SELECT 1 FROM users WHERE lower(email)=%s AND id<>%s",
+                                     (email, user_id)).fetchone()
+
+    @app.put("/api/users/<int:user_id>/email")
+    @admin_required
+    def set_email(user_id):
+        email = clean_email((request.get_json(silent=True) or {}).get("email"))
+        with db.connect() as con:
+            if email_taken(con, email, user_id):
+                abort(400, "Dit adres hoort al bij een andere gebruiker.")
+            # Een ander adres betekent opnieuw koppelen.
+            con.execute("UPDATE users SET google_sub=CASE WHEN lower(email) IS NOT DISTINCT FROM %s "
+                        "THEN google_sub END, email=%s WHERE id=%s", (email, email, user_id))
+        return jsonify(ok=True)
 
     @app.post("/api/users")
     @admin_required
@@ -600,9 +684,12 @@ def create_app():
         if not name:
             abort(400, "Vul een gebruikersnaam in.")
         hashed = generate_password_hash(new_password(data))
+        email = clean_email(data.get("email"))
         with db.connect() as con:
-            row = con.execute("INSERT INTO users (username, password_hash) VALUES (%s,%s) "
-                              "ON CONFLICT DO NOTHING RETURNING id", (name, hashed)).fetchone()
+            if email_taken(con, email):
+                abort(400, "Dit adres hoort al bij een andere gebruiker.")
+            row = con.execute("INSERT INTO users (username, password_hash, email) VALUES (%s,%s,%s) "
+                              "ON CONFLICT DO NOTHING RETURNING id", (name, hashed, email)).fetchone()
         if not row:
             abort(400, "Deze gebruikersnaam bestaat al.")
         return jsonify(row), 201

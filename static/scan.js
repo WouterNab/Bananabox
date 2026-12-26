@@ -88,7 +88,13 @@ async function lookUp(text) {
   const pool = new Map(games.concat(all).map(g => [g.id, g]));
   const known = [...pool.values()].filter(g => g.barcode === code);
   lastCode = code;
-  if (!known.length) return linkTo(code, pool);
+  if (!known.length) {
+    const wished = await wishFor(code);
+    if (round !== scanRound) return;
+    linkTo(code, pool);
+    if (wished) $("#scannote").textContent = `☆ Staat op je wishlist: ${wished.title}${wished.platform ? " · " + wished.platform : ""}. Heb je hem nu? Koppel hem hieronder.`;
+    return;
+  }
   if (inSeries()) return next("✓ Heb je al: " + known.map(gameLabel).join(", "));
   $("#scannote").textContent = "✓ Deze heb je al:";
   const other = el("button", null, "Aan een andere game koppelen");
@@ -148,13 +154,55 @@ function addButton() {
   };
   return add;
 }
+const wishlistId = () => myLists.find(l => l.kind === "wishlist" && l.role === "own")?.id;
+async function wishFor(code) {
+  const id = wishlistId();
+  if (!id) return null;
+  try { return (await api(`/api/lists/${id}/items`)).items.find(i => i.barcode === code); }
+  catch { return null; }
+}
+// Niet in je collectie: op de wishlist zetten, met de streepjescode erbij.
+function wishButton() {
+  const code = pendingCode, button = el("button", null, "☆ Op wishlist");
+  button.type = "button";
+  button.hidden = !wishlistId();
+  button.onclick = () => {
+    const box = $("#scanresults"), typed = box.querySelector("input[type=search]")?.value || "";
+    const wish = el("form"), title = el("input"), platform = el("input"), save = el("button", "primary", "Op wishlist zetten");
+    title.required = true;
+    title.value = typed;
+    title.placeholder = "Naam van de game";
+    title.setAttribute("aria-label", "Naam van de game");
+    platform.placeholder = "Platform";
+    platform.setAttribute("aria-label", "Platform");
+    platform.setAttribute("list", "l-platform");
+    wish.id = "wishform";
+    wish.append(title, platform, save);
+    wish.onsubmit = run(async e => {
+      e.preventDefault();
+      save.disabled = true;
+      try {
+        await api(`/api/lists/${wishlistId()}/items`, "POST",
+          {title: title.value, platform: platform.value, kind: "Game", barcode: code});
+      } finally { save.disabled = false; }
+      await loadLists();
+      toast("Op je wishlist gezet");
+      if (inSeries()) return next("☆ Op wishlist: " + title.value);
+      scanner.close();
+    });
+    $("#scannote").textContent = "Wat wil je op je wishlist zetten?";
+    box.replaceChildren(wish, againButton());
+    title.focus();
+  };
+  return button;
+}
 // Typ een deel van de naam en tik de game aan waar de code bij hoort.
 function linkTo(code, pool) {
   pendingCode = code;
   scanner.classList.add("linking");  // de knoppen voor de streepjescode zijn nu niet meer nodig
   $("#scannote").textContent = `Code ${code}. Bij welke game hoort hij? Typ een deel van de naam en tik de game aan, of maak een foto van de voorkant.`;
   const [search, found] = nameSearch(pool);
-  $("#scanresults").replaceChildren(search, found, addButton(), againButton());
+  $("#scanresults").replaceChildren(search, found, addButton(), wishButton(), againButton());
   search.focus();
 }
 // Foto van de voorkant: de server leest de tekst en zoekt de titels erbij.
@@ -181,7 +229,7 @@ $("#scanfront").onchange = run(async e => {
     : "Niets herkend. Probeer het recht van voren met goed licht, of typ een deel van de naam.";
   scanner.classList.add("linking");  // zodat de gevonden games meteen in beeld staan
   const [search, found] = nameSearch(pool);
-  $("#scanresults").replaceChildren(...hits.map(g => coverRow(g, file)), search, found, addButton(), againButton());
+  $("#scanresults").replaceChildren(...hits.map(g => coverRow(g, file)), search, found, addButton(), wishButton(), againButton());
 });
 function prepare(g) {
   if (!g.hay) {

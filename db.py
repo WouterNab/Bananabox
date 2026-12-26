@@ -115,6 +115,12 @@ MIGRATIONS = [
         "ALTER TABLE games ADD COLUMN rating SMALLINT, "
         "ADD COLUMN playing BOOLEAN NOT NULL DEFAULT FALSE",
     ],
+    [  # 9: inloggen met Google, streepjescode op de wishlist
+        "ALTER TABLE users ADD COLUMN email TEXT, ADD COLUMN google_sub TEXT",
+        "CREATE UNIQUE INDEX users_email ON users (lower(email))",
+        "CREATE UNIQUE INDEX users_google ON users (google_sub)",
+        "ALTER TABLE list_items ADD COLUMN barcode TEXT",
+    ],
 ]
 
 

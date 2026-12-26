@@ -36,7 +36,10 @@ async function api(url, method = "GET", body) {
   const opts = {method, headers: {"X-CSRF-Token": csrf}};
   if (body instanceof FormData || body instanceof Blob) opts.body = body;
   else if (body) { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
-  const r = await fetch(url, opts);
+  let r;
+  try { r = await fetch(url, opts); }
+  catch { throw new Error("Geen verbinding. Wijzigen kan niet zolang je offline bent."); }
+  if (method === "GET") $("#offline").hidden = !r.headers.has("X-Offline");
   if (r.status === 401) { location.href = "/login"; throw new Error("Niet ingelogd"); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || "Er ging iets mis (" + r.status + ")");
@@ -550,7 +553,21 @@ async function loadUsers() {
   if (document.body.dataset.admin !== "1") return;
   const users = await api("/api/users");
   $("#users").replaceChildren(...users.map(u => {
-    const li = el("li", null, u.username + (u.is_admin ? " (beheerder)" : " "));
+    const li = el("li", null, u.username + (u.is_admin ? " (beheerder) " : " "));
+    const mail = el("input"), save = el("button", null, "Bewaar");
+    mail.type = "email";
+    mail.value = u.email || "";
+    mail.placeholder = "Google-adres";
+    mail.setAttribute("aria-label", "Google-adres van " + u.username);
+    save.type = "button";
+    save.onclick = run(async () => {
+      await api(`/api/users/${u.id}/email`, "PUT", {email: mail.value});
+      await loadUsers();
+      toast("Adres opgeslagen");
+    });
+    const row = el("span", "searchrow");
+    row.append(mail, save);
+    li.append(row);
     if (!u.is_admin) {
       const b = el("button", "danger", "Verwijder");
       b.onclick = run(async () => {
@@ -657,6 +674,17 @@ $("#diffapply").onclick = run(async () => {
   data.append("selected", JSON.stringify(selected));
   $("#diffapply").disabled = true;
   try { await doImport(data); } finally { $("#diffapply").disabled = false; }
+});
+$("#hwimportform").onsubmit = run(async e => {
+  e.preventDefault();
+  const form = e.target, data = new FormData(form);
+  if (form.exact.checked && !confirm("Hardware in deze lijst die niet in het bestand staat wordt verwijderd. Doorgaan?")) return;
+  const r = await api("/api/hardware/import", "POST", data);
+  form.reset();
+  await loadLists();
+  await loadHardware();
+  toast(`${r.imported} toegevoegd, ${r.updated} bijgewerkt, ${r.deleted} verwijderd`);
+  if (r.warnings.length) alert(r.warnings.join("\n"));
 });
 $("#passwordform").onsubmit = run(async e => {
   e.preventDefault();

@@ -181,3 +181,7 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 #cropbox [data-corner=sw]{left:-16px;bottom:-16px}#cropbox [data-corner=se]{right:-16px;bottom:-16px}
 #scanlogbox h3{margin:14px 0 6px;font-size:15px}#scanlog{list-style:none;margin:0;padding:0;font-size:14px}
 #scanlog li{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#offline{margin:8px 16px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px}
+#users li{flex-wrap:wrap}#users li .searchrow{display:flex;flex:1 1 100%;gap:6px;margin:0}#users li .searchrow input{flex:1 1 0;min-width:0;width:0}#users li .searchrow button{flex:none}
+#wishform{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.login .panel a.button{display:block;text-align:center}

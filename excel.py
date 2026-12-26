@@ -158,7 +158,7 @@ def _read_rows(rows, head, header_row):
     return games, warnings
 
 
-def write_workbook(games):
+def write_workbook(games, extra=None):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "DB Software"
@@ -185,6 +185,8 @@ def write_workbook(games):
                       ref=f"A1:{openpyxl.utils.get_column_letter(len(headers))}{len(games) + 1}")
         table.tableStyleInfo = TableStyleInfo(name="TableStyleLight1", showRowStripes=True)
         ws.add_table(table)
+    if extra:
+        extra(wb)
     out = io.BytesIO()
     wb.save(out)
     out.seek(0)
