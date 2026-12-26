@@ -186,6 +186,9 @@ Onder **☰ → Gebruikers → Zelf aanmelden** kies je of mensen met Google zel
 account mogen maken: niet (standaard), na jouw goedkeuring, of direct. Een nieuwe
 gebruiker begint met lege, eigen lijsten.
 
+Onder **☰ → Statistieken** ziet de beheerder hoeveel gebruikers en lijsten er zijn
+(alleen aantallen).
+
 ### Lijsten delen
 
 Onder **☰ → Lijsten** deel je een lijst door de gebruikersnaam of het Google-adres

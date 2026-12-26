@@ -347,7 +347,8 @@
       <button type="button" data-page="covers">Cover art</button>
       <button type="button" data-page="excel">Excel</button>
       <button type="button" data-page="insurance">Verzekering</button>
-      {% if user.is_admin %}<button type="button" data-page="users">Gebruikers{% if waiting %} ({{ waiting }}){% endif %}</button>{% endif %}
+      {% if user.is_admin %}<button type="button" data-page="users">Gebruikers{% if waiting %} ({{ waiting }}){% endif %}</button>
+      <button type="button" data-page="stats">Statistieken</button>{% endif %}
     </nav>
     <div class="settings-pages">
 
@@ -462,6 +463,14 @@
       </div>
 
       {% if user.is_admin %}
+      <div data-section="stats" hidden>
+        <section class="box">
+          <h3>Statistieken</h3>
+          <p class="note">Aantallen over alle accounts samen, zonder namen of inhoud.</p>
+          <div id="stats" class="tiles"></div>
+        </section>
+      </div>
+
       <div data-section="users" hidden>
         <section class="box"><h3>Gebruikers</h3>
           <p class="note">{% if google %}Met een Google-adres erbij kan iemand ook met Google inloggen.{% else %}Inloggen met Google staat uit: vul GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET en PUBLIC_URL in bij de container.{% endif %}</p>

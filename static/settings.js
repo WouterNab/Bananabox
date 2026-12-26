@@ -92,8 +92,21 @@ async function loadUsers() {
   $(".settings-nav [data-page=users]").textContent = waiting ? `Gebruikers (${waiting})` : "Gebruikers";
   $("#menu").classList.toggle("waiting", waiting > 0);
 }
+async function loadStats() {
+  if (document.body.dataset.admin !== "1") return;
+  const s = await api("/api/stats");
+  $("#stats").replaceChildren(...[["Gebruikers", s.users], ["Wacht op goedkeuring", s.waiting],
+    ["Lijsten in totaal", s.lists], ["Gameslijsten", s.game_lists], ["Hardwarelijsten", s.hardware_lists],
+    ["Wishlists", s.wishlists], ["Gedeelde lijsten", s.shared], ["Games", s.games],
+    ["Stuks hardware", s.hardware], ["Wensen", s.wishes]].map(([label, value]) => {
+    const tile = el("div", "tile");
+    tile.append(el("span", "note", label), el("strong", null, value));
+    return tile;
+  }));
+}
 $("#menu").onclick = run(async () => { showTab("settings"); await loadLists(); await coverStatus(); await loadUsers(); });
 $$(".settings-nav button").forEach(button => button.onclick = () => {
+  if (button.dataset.page === "stats") run(loadStats)();
   $$(".settings-nav button").forEach(b => b.toggleAttribute("aria-current", b === button));
   $$("[data-section]").forEach(n => n.hidden = n.dataset.section !== button.dataset.page);
 });

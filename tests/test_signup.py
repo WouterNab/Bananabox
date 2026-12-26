@@ -128,4 +128,15 @@ boss.put(f"/api/users/{admin['id']}/email", json={"email": "ik@eigen.test"}, hea
 browser, reply = google("3", "ik@eigen.test")
 assert "hoort niet bij" in reply.get_data(as_text=True)
 mode("off")
+
+# ---------- statistieken ----------
+stats = boss.get("/api/stats").get_json()
+assert (stats["users"], stats["waiting"], stats["shared"], stats["games"]) == (3, 0, 1, 1), stats
+assert stats["lists"] == stats["game_lists"] + stats["hardware_lists"] + stats["wishlists"], stats
+assert all(isinstance(value, int) for value in stats.values()), stats  # alleen aantallen
+with db.connect() as con:
+    ordinary = browser_for(con.execute("SELECT * FROM users WHERE username='Piet'").fetchone())
+assert ordinary.get("/api/stats").status_code == 403
+assert web.test_client().get("/api/stats").status_code == 401
+assert 'data-page="stats"' not in ordinary.get("/").get_data(as_text=True)
 print("zelf aanmelden en delen: geslaagd")

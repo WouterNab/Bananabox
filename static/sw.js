@@ -53,6 +53,6 @@ self.addEventListener("fetch", event => {
   if (path.startsWith("/static/"))
     event.respondWith(versioned ? cacheFirst(request, STATIC) : networkFirst(request));
   else if (path.endsWith("/cover") && versioned) event.respondWith(cacheFirst(request, DATA));
-  else if (path === "/" || (path.startsWith("/api/") && !/\/(export|status|search|photos|cover)$/.test(path)))
+  else if (path === "/" || (path.startsWith("/api/") && !/\/(export|status|search|photos|cover|stats|users)$/.test(path)))
     event.respondWith(networkFirst(request));
 });

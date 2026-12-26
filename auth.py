@@ -131,6 +131,24 @@ def register(app):
                 "SELECT id, username, is_admin, email, google_sub IS NOT NULL AS google, approved "
                 "FROM users ORDER BY approved, lower(username)").fetchall())
 
+    @app.get("/api/stats")
+    @admin_required
+    def statistics():
+        """Alleen aantallen over de hele installatie: geen namen, titels of bedragen."""
+        with db.connect() as con:
+            return jsonify(con.execute(
+                "SELECT (SELECT count(*) FROM users WHERE approved) AS users, "
+                "(SELECT count(*) FROM users WHERE NOT approved) AS waiting, "
+                "(SELECT count(*) FROM lists) AS lists, "
+                "(SELECT count(*) FROM lists WHERE kind='games') AS game_lists, "
+                "(SELECT count(*) FROM lists WHERE kind='hardware') AS hardware_lists, "
+                "(SELECT count(*) FROM lists WHERE kind='wishlist') AS wishlists, "
+                "(SELECT count(DISTINCT list_id) FROM list_shares) AS shared, "
+                "(SELECT count(*) FROM games) AS games, "
+                "(SELECT coalesce(sum(quantity), 0) FROM hardware) AS hardware, "
+                "(SELECT count(*) FROM list_items i JOIN lists l ON l.id=i.list_id "
+                "WHERE l.kind='wishlist') AS wishes").fetchone())
+
     @app.post("/api/users/<int:user_id>/approve")
     @admin_required
     def approve_user(user_id):
