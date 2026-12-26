@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bananabox - inloggen</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
-<link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg"></head>
+<link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg?v={{ v }}">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{ v }}"></head>
 <body class="login">
 <form method="post" action="/login" class="panel">
-  <img src="/static/icon.svg" alt="" width="80" height="80">
+  <img src="/static/icon.svg?v={{ v }}" alt="" width="80" height="80">
   <h1>Bananabox</h1>
   <p class="tagline">Je gameverzameling, altijd bij de hand</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}

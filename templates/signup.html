@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bananabox - account maken</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
-<link rel="icon" href="/static/icon.svg"></head>
+<link rel="icon" href="/static/icon.svg?v={{ v }}">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{ v }}"></head>
 <body class="login">
 <form method="post" action="/auth/signup" class="panel">
-  <img src="/static/icon.svg" alt="" width="56" height="56">
+  <img src="/static/icon.svg?v={{ v }}" alt="" width="56" height="56">
   <h1>Account maken</h1>
   <p class="note">Je meldt je aan met {{ email }}. De beheerder van deze Bananabox kan dit adres zien.</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
