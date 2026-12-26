@@ -105,7 +105,10 @@ def clean_money(value):
 
 
 def read_workbook(stream, present=None):
-    """Geeft (games, waarschuwingen). Vult 'present' met de velden die een kolom hebben. Zoekt zelf de kopregel op."""
+    """Geeft (games, waarschuwingen) en zoekt zelf de kopregel op.
+
+    Vult 'present' met de velden die een kolom hebben.
+    """
     wb = openpyxl.load_workbook(stream, read_only=True, data_only=True)
     for ws in wb.worksheets:
         rows = ws.iter_rows(values_only=True)
@@ -125,7 +128,7 @@ def _read_rows(rows, head, header_row):
     index = {name: i for i, name in enumerate(head) if name}
     games, warnings = [], []
     for number, row in enumerate(rows, start=header_row + 1):
-        def get(name):
+        def get(name, row=row):
             i = index.get(name.lower())
             return row[i] if i is not None and i < len(row) else None
 

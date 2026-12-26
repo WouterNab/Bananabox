@@ -1,0 +1,102 @@
+"""Foto's herkennen, cover art en game-informatie ophalen."""
+from flask import abort, g, jsonify, request
+
+import barcode
+import coverjob
+import db
+import frontcover
+import igdb
+import infojob
+from games import game_access
+from web import login_required
+
+def register(app):
+    # ---------- game-informatie ----------
+    @app.get("/api/info/status")
+    @login_required
+    def info_status():
+        return jsonify(infojob.status(g.user["id"]))
+
+    @app.post("/api/info/fetch")
+    @login_required
+    def info_fetch():
+        require_igdb()
+        infojob.start(g.user["id"])
+        return jsonify(infojob.status(g.user["id"]))
+
+    @app.post("/api/info/stop")
+    @login_required
+    def info_stop():
+        infojob.stop(g.user["id"])
+        return jsonify(ok=True)
+
+    # ---------- streepjescode uit een foto ----------
+    @app.post("/api/barcode")
+    @login_required
+    def barcode_read():
+        return jsonify(code=barcode.read(request.get_data()))
+
+    # ---------- game herkennen aan een foto van de voorkant ----------
+    @app.post("/api/frontcover")
+    @login_required
+    def frontcover_read():
+        words = frontcover.read_words(request.get_data())
+        with db.connect() as con:
+            games = con.execute("SELECT id, title, platform FROM games WHERE owner_id=%s",
+                                (g.user["id"],)).fetchall()
+        return jsonify(ids=[game["id"] for game in frontcover.rank(words, games)])
+
+    # ---------- cover art via IGDB ----------
+    def require_igdb():
+        if not igdb.configured():
+            abort(400, "Stel eerst IGDB_CLIENT_ID en IGDB_CLIENT_SECRET in bij de container.")
+
+    @app.get("/api/covers/status")
+    @login_required
+    def cover_status():
+        return jsonify(coverjob.status(g.user["id"]))
+
+    @app.post("/api/covers/fetch")
+    @login_required
+    def cover_fetch():
+        require_igdb()
+        coverjob.start(g.user["id"])
+        return jsonify(coverjob.status(g.user["id"]))
+
+    @app.post("/api/covers/stop")
+    @login_required
+    def cover_stop():
+        coverjob.stop(g.user["id"])
+        return jsonify(ok=True)
+
+    @app.get("/api/games/<int:game_id>/cover/search")
+    @login_required
+    def cover_search(game_id):
+        require_igdb()
+        with db.connect() as con:
+            game_access(con, game_id)
+            game = con.execute("SELECT title, platform FROM games WHERE id=%s",
+                               (game_id,)).fetchone()
+        term = request.args.get("q", "").strip()[:200] or game["title"]
+        try:
+            # Zonder resultaat op dit platform: zoek op alle platforms.
+            results = igdb.search(term, game["platform"]) or igdb.search(term)
+        except igdb.IgdbError as error:
+            abort(400, str(error))
+        return jsonify([{k: r[k] for k in ("name", "year", "image")} for r in results])
+
+    @app.post("/api/games/<int:game_id>/cover/igdb")
+    @login_required
+    def cover_choose(game_id):
+        require_igdb()
+        data = request.get_json(silent=True) or {}
+        with db.connect() as con:
+            game_access(con, game_id)
+        try:
+            image = igdb.download(str(data.get("image") or ""))
+        except igdb.IgdbError as error:
+            abort(400, str(error))
+        with db.connect() as con:
+            game_access(con, game_id)
+            coverjob.save(con, game_id, image, overwrite=True)
+        return jsonify(ok=True)

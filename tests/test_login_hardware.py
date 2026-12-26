@@ -1,5 +1,6 @@
 """Test Google-login, hardware in Excel, wishlist met streepjescode en de service worker."""
 import base64
+import gzip
 import io
 import json
 import os
@@ -137,3 +138,14 @@ print("google, hardware en wishlist: geslaagd")
 
 # Gewone verzoeken zetten geen cookie; anders kan een traag antwoord het uitloggen ongedaan maken.
 assert "Set-Cookie" not in client.get("/api/games").headers
+
+# ---------- compressie ----------
+for path in ("/api/games", "/static/app.js", "/"):
+    plain = client.get(path)
+    packed = client.get(path, headers={"Accept-Encoding": "gzip"})
+    assert "Content-Encoding" not in plain.headers, path
+    if len(plain.data) >= 1000:
+        assert packed.headers["Content-Encoding"] == "gzip", path
+        assert gzip.decompress(packed.data) == plain.data, path
+        again = client.get(path, headers={"Accept-Encoding": "gzip"})
+        assert again.data == packed.data, path

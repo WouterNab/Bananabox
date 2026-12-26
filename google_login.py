@@ -70,7 +70,7 @@ def finish():
     try:
         claims = _claims(_token(request.args["code"]))
     except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError):
-        raise Refused("Google kon de aanmelding niet bevestigen. Controleer de instellingen.")
+        raise Refused("Google kon de aanmelding niet bevestigen. Controleer de instellingen.") from None
     if (claims.get("iss") not in ISSUERS or claims.get("aud") != setting("GOOGLE_CLIENT_ID")
             or claims.get("exp", 0) < time.time() or claims.get("nonce") != expected["nonce"]
             or not claims.get("sub")):

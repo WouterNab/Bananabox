@@ -1,0 +1,106 @@
+"use strict";
+// Tabbladen en de grafieken op het dashboard.
+function showTab(tab) {
+  $("#dash").hidden = tab !== "dash";
+  $("#hw").hidden = tab !== "hw";
+  $("#listpage").hidden = tab !== "lists";
+  $("#settings").hidden = tab !== "settings";
+  $("#menu").toggleAttribute("aria-current", tab === "settings");
+  $$("#q, #add, header .filters, #collection").forEach(n => n.hidden = tab !== "collection");
+  listButtons();
+  for (const name of ["collection", "hw", "lists", "dash"])
+    $("#tab-" + name).toggleAttribute("aria-current", name === tab);
+  if (tab === "dash") renderDash();
+  scrollTo(0, 0);
+}
+// Ga naar de collectie met precies deze selectie.
+function drill(filter, value, ids) {
+  $("#reset").onclick();
+  pick = ids ? new Set(ids) : null;
+  if (filter) $(`[data-filter=${filter}]`).value = value;
+  showTab("collection");
+  apply();
+}
+function panel(title, note) {
+  const p = el("section", "panel-card");
+  p.append(el("h3", null, title));
+  if (note) p.append(el("p", "note", note));
+  return p;
+}
+function bars(title, field, max, note) {
+  const counts = new Map(), missing = games.filter(g => !g[field]).length;
+  games.forEach(g => g[field] && counts.set(g[field], (counts.get(g[field]) || 0) + 1));
+  const rows = [...counts].sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])).slice(0, max || Infinity);
+  const p = panel(title, [note, missing ? `${missing} games zonder waarde niet meegeteld.` : ""].filter(Boolean).join(" "));
+  const top = rows.length ? rows[0][1] : 1;
+  for (const [value, n] of rows) {
+    const row = el("button", "barrow"), track = el("span", "track"), fill = el("span", "fill");
+    fill.style.width = (n / top * 100) + "%";
+    track.append(fill);
+    row.title = `${STATUS[value] || value}: ${n} van ${games.length} games (${Math.round(n / games.length * 100)}%)`;
+    row.append(el("span", "name", STATUS[value] || value), track, el("span", "num", n));
+    row.onclick = () => drill(field in LABELS ? field : null, value,
+      field in LABELS ? null : games.filter(g => g[field] === value).map(g => g.id));
+    p.append(row);
+  }
+  if (!rows.length) p.append(el("p", "note", "Nog niets ingevuld."));
+  return p;
+}
+function groupBy(key) {
+  const map = new Map();
+  games.forEach(g => { const k = key(g); map.has(k) ? map.get(k).push(g) : map.set(k, [g]); });
+  return [...map.values()];
+}
+function dupList(title, note, groups, describe) {
+  const p = panel(`${title} (${groups.length})`, note), box = el("div", "dups");
+  groups.sort((a, b) => cmp(a[0].title, b[0].title));
+  for (const group of groups) {
+    const row = el("button", "duprow");
+    row.append(el("span", "name", group[0].title), el("span", "sub", describe(group)));
+    row.onclick = () => drill(null, null, group.map(g => g.id));
+    box.append(row);
+  }
+  if (!groups.length) box.append(el("p", "note", "Geen gevonden."));
+  p.append(box);
+  return p;
+}
+function renderDash() {
+  const titleKey = g => norm(g.title).trim();
+  const exact = groupBy(g => [titleKey(g), g.platform, norm(g.edition)].join("|")).filter(x => x.length > 1);
+  const multi = groupBy(titleKey).filter(x => new Set(x.map(g => g.platform)).size > 1);
+  const done = games.filter(g => ["Main story", "Story and DLC", "Completed 100%"].includes(g.completion)).length;
+  const tiles = el("div", "tiles");
+  for (const [label, value] of [["Games", games.length], ["Platforms", values("platform").length],
+      ["Uitgespeeld", games.length ? Math.round(done / games.length * 100) + "%" : "0%"],
+      ["Extra exemplaren", exact.reduce((n, x) => n + x.length - 1, 0)]]) {
+    const tile = el("div", "tile");
+    tile.append(el("span", "note", label), el("strong", null, value));
+    tiles.append(tile);
+  }
+  const grid = el("div", "panels");
+  grid.append(
+    worth(),
+    bars("Games per platform", "platform"),
+    backlog(),
+    completeness(),
+    genrePanel(),
+    yearPanel(),
+    bars("Voortgang", "completion"),
+    bars("Locatie", "location"),
+    bars("Grootste series", "series", 10, "Top 10."),
+    bars("Staat van de game", "cond_game"),
+    dupList("Dubbel", "Zelfde titel, platform en editie.", exact, x => `${x[0].platform} · ${x.length}x`),
+    dupList("Op meerdere platforms", "Zelfde titel op verschillende platforms.", multi,
+      x => [...new Set(x.map(g => g.platform))].join(", ")));
+  const pickRow = el("div", "filters"), select = el("select", "listpick");
+  select.setAttribute("aria-label", "Lijst");
+  select.append(...[...$("#listpick").options].map(o => new Option(o.text, o.value)));
+  select.value = $("#listpick").value;
+  select.onchange = () => { $("#listpick").value = select.value; run(changeList)(); };
+  pickRow.append(select);
+  $("#dash").replaceChildren(pickRow, tiles, grid);
+}
+$("#tab-dash").onclick = () => showTab("dash");
+$("#tab-collection").onclick = () => showTab("collection");
+
+/* ---------- cover art via IGDB ---------- */

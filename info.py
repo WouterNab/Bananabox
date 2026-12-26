@@ -6,7 +6,7 @@ import time
 import urllib.error
 import urllib.parse
 
-from flask import abort, g, jsonify, request
+from flask import abort, jsonify, request
 
 import db
 import igdb

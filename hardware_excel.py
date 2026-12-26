@@ -56,8 +56,11 @@ def read(stream):
         raise ValueError("Het tabblad 'Hardware' mist de kolom 'Name'.")
     items, warnings = [], []
     for number, row in enumerate(rows, start=2):
-        raw = dict(zip(head, row))
-        get = lambda label: raw.get(label.lower())
+        raw = dict(zip(head, row, strict=False))
+
+        def get(label, raw=raw):
+            return raw.get(label.lower())
+
         item = {f: excel.clean_text(f, get(label)) for label, f in COLUMNS
                 if f in ("platform", "name", "color", "notes", "loaned_to")}
         if not item["name"]:
@@ -106,7 +109,7 @@ def store(con, items, to, exact):
                 matched[i] = options[0]
                 free.discard(options[0]["id"])
     ids, new_ids, added = [], {}, 0
-    for item, row in zip(items, matched):
+    for item, row in zip(items, matched, strict=True):
         fields = [f for f in hardware.COLUMNS if f != "parent_id" and f in item["present"]]
         if row:
             con.execute(f"UPDATE hardware SET {','.join(f + '=%s' for f in fields)} WHERE id=%s",
@@ -127,7 +130,7 @@ def store(con, items, to, exact):
             if row["id"] in free and row["list_id"] == to["id"]:
                 con.execute("DELETE FROM hardware WHERE id=%s", (row["id"],))
                 deleted += 1
-    for item, own_id in zip(items, ids):
+    for item, own_id in zip(items, ids, strict=True):
         if "parent_id" not in item["present"]:
             continue
         # Koppelen kan alleen aan een console in dezelfde lijst.
