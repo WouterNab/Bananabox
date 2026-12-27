@@ -6,6 +6,7 @@ from functools import wraps
 from flask import abort, g, jsonify, redirect, request, session, url_for
 
 import excel
+import i18n
 
 SIGNUP_MODES = ("off", "approve", "open")  # zelf een account aanmaken
 FRESH_SECONDS = 15 * 60
@@ -55,7 +56,7 @@ def login_required(view):
     def wrapped(*args, **kwargs):
         if not g.user:
             if request.path.startswith("/api/"):
-                return jsonify(error="Niet ingelogd"), 401
+                return jsonify(error=i18n.t("Niet ingelogd")), 401
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped

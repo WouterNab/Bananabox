@@ -15,7 +15,7 @@
       const r = await fetch(url, {method: "POST", body: JSON.stringify(data),
         headers: {"Content-Type": "application/json", "X-CSRF-Token": form.csrf.value}});
       const reply = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(reply.error || "Er ging iets mis.");
+      if (!r.ok) throw new Error(reply.error || _t("Er ging iets mis."));
       return reply;
     };
     login.hidden = false;
@@ -43,28 +43,28 @@
   if (!form) return;
   const list = document.querySelector("#passkeys");
   const device = () => ["iPhone", "iPad", "Android", "Windows", "Mac", "Linux"]
-    .find(name => navigator.userAgent.includes(name)) || "Toestel";
+    .find(name => navigator.userAgent.includes(name)) || _t("Toestel");
 
   const show = run(async () => {
     const keys = await api("/api/passkeys");
     list.replaceChildren(...keys.map(key => {
       const item = el("li");
-      const used = key.last_used ? `laatst gebruikt ${day(key.last_used)}` : "nog niet gebruikt";
-      const remove = el("button", "danger", "Verwijderen");
+      const used = key.last_used ? _t("laatst gebruikt {0}", day(key.last_used)) : _t("nog niet gebruikt");
+      const remove = el("button", "danger", _t("Verwijderen"));
       remove.type = "button";
       remove.onclick = run(async () => {
-        if (!confirm(`Passkey '${key.name}' verwijderen? Met dit toestel kun je dan niet meer zo inloggen.`)) return;
+        if (!confirm(_t("Passkey '{0}' verwijderen? Met dit toestel kun je dan niet meer zo inloggen.", key.name))) return;
         await api("/api/passkeys/" + encodeURIComponent(key.id), "DELETE");
         await show();
       });
-      item.append(el("span", null, `${key.name} · toegevoegd ${day(key.created)}, ${used}`), remove);
+      item.append(el("span", null, _t("{0} · toegevoegd {1}, {2}", key.name, day(key.created), used)), remove);
       return item;
     }));
   });
   document.querySelector("#menu").addEventListener("click", show);
   if (!supported) {
     form.hidden = true;
-    document.querySelector("#passkeynote").textContent = "Deze browser ondersteunt geen passkeys.";
+    document.querySelector("#passkeynote").textContent = _t("Deze browser ondersteunt geen passkeys.");
   }
 
   // Op dit toestel niet meer aanbieden (per account).
@@ -88,7 +88,7 @@
       if (cancelled(error)) return;
       if (error.name !== "InvalidStateError") throw error;
       done();
-      throw new Error("Dit toestel heeft al een passkey.");
+      throw new Error(_t("Dit toestel heeft al een passkey."));
     }
     const r = key.response;
     await api("/api/passkeys", "POST", {id: key.id, name: device(), algorithm: r.getPublicKeyAlgorithm(),
@@ -96,7 +96,7 @@
       authenticatorData: text(r.getAuthenticatorData())});
     done();
     form.reset();
-    toast("Passkey toegevoegd");
+    toast(_t("Passkey toegevoegd"));
     await show();
   }
 

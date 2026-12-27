@@ -21,8 +21,8 @@ function fillPlatforms(selected, select = form.platform) {
   const known = new Set(own.map(p => p.toLowerCase()));
   const all = [...own, ...COMMON_PLATFORMS.filter(p => !known.has(p.toLowerCase()))].sort(cmp);
   if (selected && !all.includes(selected)) all.push(selected);
-  select.replaceChildren(new Option("Kies een platform", ""), ...all.map(p => new Option(p, p)),
-    new Option("Ander platform…", NEW_PLATFORM));
+  select.replaceChildren(new Option(_t("Kies een platform"), ""), ...all.map(p => new Option(p, p)),
+    new Option(_t("Ander platform…"), NEW_PLATFORM));
   select.value = selected || "";
 }
 function setLocked(locked) {
@@ -35,7 +35,7 @@ function fillHome(select, kind, listId, own, isNew) {
   const options = isNew ? myLists.filter(l => l.kind === kind && l.role !== "read")
     : own ? ownLists(kind) : [home].filter(Boolean);
   select.replaceChildren(...options.map(l => new Option(listName(l), l.id)));
-  if (!own && !isNew && !home) select.add(new Option("Lijst van iemand anders", listId));
+  if (!own && !isNew && !home) select.add(new Option(_t("Lijst van iemand anders"), listId));
   select.value = listId;
   select.disabled = !own && !isNew;
 }
@@ -47,7 +47,7 @@ function openEditor(g) {
   current = g;
   form.reset();
   const mayEdit = !g || g.can_edit;
-  $("#formtitle").textContent = !g ? "Game toevoegen" : mayEdit ? "Game bewerken" : g.title;
+  $("#formtitle").textContent = !g ? _t("Game toevoegen") : mayEdit ? _t("Game bewerken") : g.title;
   $("#coverbox").hidden = !g || (!mayEdit && !g.cover);
   $("#delete").hidden = !g || !mayEdit;
   $("#save").hidden = !mayEdit;
@@ -90,7 +90,7 @@ function openEditor(g) {
 function newPlatform(e) {
   const select = e.target;
   if (select.value !== NEW_PLATFORM) return;
-  const name = (prompt("Naam van het platform:") || "").trim();
+  const name = (prompt(_t("Naam van het platform:")) || "").trim();
   if (name) select.add(new Option(name, name));
   select.value = name;
 }
@@ -120,7 +120,7 @@ form.onsubmit = run(async e => {
   editor.close();
   await load();
   await loadLists();
-  toast("Opgeslagen");
+  toast(_t("Opgeslagen"));
 });
 // Zonder verbinding: alleen de velden die je onderweg aanpast, en alleen wat echt veranderde.
 function saveOffline(data) {
@@ -130,7 +130,7 @@ function saveOffline(data) {
   const changed = [...form.elements].map(input => input.name)
     .filter((name, i, all) => name && all.indexOf(name) === i && name in data && !same(name, data[name], before[name]));
   if (changed.some(name => !(name in OFFLINE_FIELDS)))
-    return toast("Offline kun je alleen status, locatie, uitlenen, sterren en opmerking aanpassen.");
+    return toast(_t("Offline kun je alleen status, locatie, uitlenen, sterren en opmerking aanpassen."));
   if (changed.length) {
     if (changed.includes("loaned_to") && data.loaned_to && !data.date_loaned) {
       data.date_loaned = new Date().toLocaleDateString("sv");
@@ -143,14 +143,14 @@ function saveOffline(data) {
   editor.close();
 }
 $("#delete").onclick = run(async () => {
-  const extra = current.own ? "\nOok van andere lijsten waarop deze game staat." : "";
-  if (!confirm(`"${current.title}" (${current.platform}) definitief verwijderen?${extra}`)) return;
+  const extra = current.own ? _t("\nOok van andere lijsten waarop deze game staat.") : "";
+  if (!confirm(_t("\"{0}\" ({1}) definitief verwijderen?{2}", current.title, current.platform, extra))) return;
   await api("/api/games/" + current.id, "DELETE");
   editor.close();
   await load();
 });
 async function shrink(file, size = 700) {
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Dit beeldformaat wordt niet ondersteund."); });
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(_t("Dit beeldformaat wordt niet ondersteund.")); });
   const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
   const canvas = el("canvas");
   canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
@@ -166,7 +166,7 @@ $("#coverfile").onchange = run(async e => {
   const blob = await shrink(file);
   await api(`/api/games/${current.id}/cover`, "PUT", blob);
   current.cover = Date.now();
-  showCover(); redraw(); toast("Foto opgeslagen");
+  showCover(); redraw(); toast(_t("Foto opgeslagen"));
 });
 $("#coverdel").onclick = run(async () => {
   await api(`/api/games/${current.id}/cover`, "DELETE");

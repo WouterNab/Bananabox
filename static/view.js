@@ -3,7 +3,7 @@
 let shownParts = new Set(document.body.dataset.info.split(",").filter(Boolean));
 let viewing = null;
 
-const hours = seconds => seconds ? `${Math.max(1, Math.round(seconds / 3600))} uur` : null;
+const hours = seconds => seconds ? _t("{0} uur", Math.max(1, Math.round(seconds / 3600))) : null;
 function link(href, text) {
   const a = el("a", null, text);
   a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -16,9 +16,9 @@ function fact(label, value) {
 // Wat al in je eigen database staat.
 function ownFacts(g) {
   $("#viewfacts").replaceChildren();
-  fact("Status", STATUS[g.completion] || g.completion);
-  fact("Locatie", g.location);
-  fact("Uitgeleend aan", g.loaned_to && [g.loaned_to, day(g.date_loaned)].filter(Boolean).join(" · "));
+  fact(_t("Status"), STATUS[g.completion] || g.completion);
+  fact(_t("Locatie"), g.location);
+  fact(_t("Uitgeleend aan"), g.loaned_to && [g.loaned_to, day(g.date_loaned)].filter(Boolean).join(" · "));
 }
 function showInfo(game, data) {
   ownFacts(game);
@@ -26,47 +26,47 @@ function showInfo(game, data) {
   const info = data.info, more = $("#viewmore");
   const sources = [];
   if (!data.configured) {
-    $("#viewnote").textContent = "Extra informatie staat uit: vul de IGDB-sleutel in bij de container.";
+    $("#viewnote").textContent = _t("Extra informatie staat uit: vul de IGDB-sleutel in bij de container.");
   } else {
     const on = key => shownParts.has(key);
-    if (on("score") && info.metacritic) fact("Metacritic", `${info.metacritic.score} / 100`);
-    else if (on("score") && info.critics) fact("Critici", `${info.critics} / 100 (${info.critics_count}x, IGDB)`);
+    if (on("score") && info.metacritic) fact(_t("Metacritic"), `${info.metacritic.score} / 100`);
+    else if (on("score") && info.critics) fact(_t("Critici"), _t("{0} / 100 ({1}x, IGDB)", info.critics, info.critics_count));
     if (on("time") && info.time) {
-      const parts = [["Snel", info.time.hastily], ["Normaal", info.time.normally], ["100%", info.time.completely]]
+      const parts = [[_t("Snel"), info.time.hastily], [_t("Normaal"), info.time.normally], ["100%", info.time.completely]]
         .filter(([, s]) => s).map(([label, s]) => `${label} ${hours(s)}`);
-      fact("Uitspeeltijd", parts.join(" · "));
+      fact(_t("Uitspeeltijd"), parts.join(" · "));
     }
-    if (on("publisher")) fact("Uitgever", info.publisher?.join(", "));
-    if (on("developer")) fact("Ontwikkelaar", info.developer?.join(", "));
-    if (on("released")) fact("Eerste release", day(info.released));
-    if (on("genres")) fact("Genres", info.genres?.join(", "));
-    if (on("modes")) fact("Spelmodi", info.modes?.join(", "));
-    if (on("age")) fact("PEGI", info.age);
+    if (on("publisher")) fact(_t("Uitgever"), info.publisher?.join(", "));
+    if (on("developer")) fact(_t("Ontwikkelaar"), info.developer?.join(", "));
+    if (on("released")) fact(_t("Eerste release"), day(info.released));
+    if (on("genres")) fact(_t("Genres"), info.genres?.join(", "));
+    if (on("modes")) fact(_t("Spelmodi"), info.modes?.join(", "));
+    if (on("age")) fact(_t("PEGI"), info.age);
     if (on("summary") && info.summary) more.append(el("p", "summary", info.summary));
     if (on("screenshots") && info.screenshots?.length) {
       const shots = el("div", "shots");
       for (const id of info.screenshots) {
         const img = el("img");
         img.src = `https://images.igdb.com/igdb/image/upload/t_screenshot_med/${id}.jpg`;
-        img.alt = "Screenshot"; img.loading = "lazy";
+        img.alt = _t("Screenshot"); img.loading = "lazy";
         shots.append(img);
       }
       more.append(shots);
     }
-    if (on("similar") && info.similar?.length) more.append(el("p", "note", "Vergelijkbaar: " + info.similar.join(", ")));
+    if (on("similar") && info.similar?.length) more.append(el("p", "note", _t("Vergelijkbaar: ") + info.similar.join(", ")));
     if (on("trailer") && info.video)
-      more.append(el("p")), more.lastChild.append(link("https://www.youtube.com/watch?v=" + encodeURIComponent(info.video), "Bekijk de trailer"));
+      more.append(el("p")), more.lastChild.append(link("https://www.youtube.com/watch?v=" + encodeURIComponent(info.video), _t("Bekijk de trailer")));
     $("#viewnote").textContent = info.found ? ""
-      : "Niet automatisch gevonden bij IGDB." + (game.can_edit ? " Kies de juiste game via \"Bewerken\"." : "");
+      : _t("Niet automatisch gevonden bij IGDB.") + (game.can_edit ? _t(" Kies de juiste game via \"Bewerken\".") : "");
     if (info.found) sources.push(link("https://www.igdb.com", "IGDB"));
     if (info.metacritic && on("score")) sources.push(link("https://rawg.io", "RAWG"));
   }
   if (shownParts.has("hltb")) {
     const p = el("p");
-    p.append(link("https://howlongtobeat.com/?q=" + encodeURIComponent(game.title), "Zoek op HowLongToBeat"));
+    p.append(link("https://howlongtobeat.com/?q=" + encodeURIComponent(game.title), _t("Zoek op HowLongToBeat")));
     more.append(p);
   }
-  $("#viewsource").replaceChildren(...(sources.length ? ["Gegevens van ", ...sources.flatMap((a, i) => i ? [" en ", a] : [a])] : []));
+  $("#viewsource").replaceChildren(...(sources.length ? [_t("Gegevens van "), ...sources.flatMap((a, i) => i ? [_t(" en "), a] : [a])] : []));
 }
 // Zoeklinks: de gebruiker kijkt zelf en vult het bedrag in.
 function priceLinks(g) {
@@ -84,7 +84,7 @@ $("#valueform").onsubmit = run(async e => {
   await api("/api/games/" + g.id, "PUT", {...g, value});
   await load();
   if (viewing?.id === g.id) viewing = games.find(x => x.id === g.id) || {...g, value};
-  toast("Waarde opgeslagen");
+  toast(_t("Waarde opgeslagen"));
 });
 // Zodat sorteren en filteren meteen kloppen, zonder alles opnieuw te laden.
 function remember(id, data) {
@@ -101,7 +101,7 @@ async function openView(g) {
   if (showCovers && g.cover) {
     const img = el("img");
     img.src = `/api/games/${g.id}/cover?v=${g.cover}`;
-    img.alt = "Hoes";
+    img.alt = _t("Hoes");
     art.append(img);
   } else art.append(el("span", "arttitle", g.title));
   $("#viewart").replaceChildren(art);
@@ -111,7 +111,7 @@ async function openView(g) {
   $("#viewmore").replaceChildren();
   $("#viewsource").replaceChildren();
   $("#viewedit").hidden = !g.can_edit;
-  $("#viewnote").textContent = "Informatie laden…";
+  $("#viewnote").textContent = _t("Informatie laden…");
   $("#gameview").showModal();
   $("#gameview").scrollTop = 0;
   try {
@@ -133,7 +133,7 @@ function resetMatch(g) {
 }
 async function searchMatch() {
   const g = current, box = $("#matchresults");
-  box.replaceChildren(el("p", "note", "Zoeken…"));
+  box.replaceChildren(el("p", "note", _t("Zoeken…")));
   let results;
   try { results = await api(`/api/games/${g.id}/info/search?q=${encodeURIComponent($("#matchq").value)}`); }
   catch (e) { box.replaceChildren(el("p", "note", e.message)); return; }
@@ -146,13 +146,13 @@ async function searchMatch() {
       row.disabled = true;
       const data = await api(`/api/games/${g.id}/info`, "POST", {id: r.id});
       remember(g.id, data);
-      toast("Informatie aangepast");
+      toast(_t("Informatie aangepast"));
       if (current !== g) return;
-      box.replaceChildren(el("p", "note", "Gekozen: " + r.name));
+      box.replaceChildren(el("p", "note", _t("Gekozen: ") + r.name));
     });
     return row;
   }));
-  if (!results.length) box.append(el("p", "note", "Niets gevonden. Probeer een andere titel."));
+  if (!results.length) box.append(el("p", "note", _t("Niets gevonden. Probeer een andere titel.")));
 }
 $("#matchopen").onclick = () => {
   $("#matchopen").hidden = true;
@@ -178,12 +178,12 @@ async function infoStatus() {
   $("#stopinfo").hidden = !s.running;
   const missing = games.filter(g => g.hours == null && g.score == null).length;
   $("#infostatus").textContent = !s.configured
-    ? "Staat uit: vul IGDB_CLIENT_ID en IGDB_CLIENT_SECRET in bij de container."
-    : s.running && !s.total ? "Bezig…"
-    : s.running ? `Bezig: ${s.done} van ${s.total} bekeken, ${s.found} gevonden. Je kunt dit venster sluiten.`
-    : s.error ? `${s.error} Start opnieuw om verder te gaan.`
-    : s.done ? `Klaar: ${s.found} van ${s.done} gevonden.`
-    : `Zonder score en speeltijd in deze lijst: ${missing}.`;
+    ? _t("Staat uit: vul IGDB_CLIENT_ID en IGDB_CLIENT_SECRET in bij de container.")
+    : s.running && !s.total ? _t("Bezig…")
+    : s.running ? _t("Bezig: {0} van {1} bekeken, {2} gevonden. Je kunt dit venster sluiten.", s.done, s.total, s.found)
+    : s.error ? _t("{0} Start opnieuw om verder te gaan.", s.error)
+    : s.done ? _t("Klaar: {0} van {1} gevonden.", s.found, s.done)
+    : _t("Zonder score en speeltijd in deze lijst: {0}.", missing);
   if (s.running) infoTimer = setTimeout(run(infoStatus), 4000);
   if (infoRunning && !s.running) await load();
   infoRunning = s.running;

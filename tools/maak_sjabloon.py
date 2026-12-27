@@ -1,4 +1,4 @@
-"""Maakt static/Bananabox_sjabloon.xlsx. Draai na een kolomwijziging: python tools/maak_sjabloon.py"""
+"""Maakt static/Bananabox_sjabloon.xlsx en de Engelse Bananabox_template.xlsx. Draai na een kolomwijziging: python tools/maak_sjabloon.py"""
 import io
 import sys
 from pathlib import Path
@@ -57,7 +57,62 @@ HARDWARE = {
 }
 
 
-def build():
+GAMES_EN = {
+    "Platform": "Required. For example PlayStation 2 or Switch.",
+    "Title": "Required. The name of the game.",
+    "Edition": "Edition, for example Limited Edition.",
+    "Series": "Series the game belongs to.",
+    "Genre": "Free text.",
+    "Completion": "Not started, Started, Main story and so on. Your own text is fine too.",
+    "Date added": "Date, as dd-mm-yyyy.",
+    "Date completed": "Date, as dd-mm-yyyy.",
+    "Players": "Number of players.",
+    "Remarks": "Remarks.",
+    "Game": "Condition of the game, for example Very good.",
+    "Case": "Condition of the case.",
+    "Instructions": "Condition of the manual.",
+    "Language": "Language.",
+    "Region": "Region, for example PAL.",
+    "Location": "Where the game is.",
+    "Price": "Purchase price in euros.",
+    "Value": "Value now in euros.",
+    "Loaned to": "Who the game is on loan to.",
+    "Loaned on": "Date it was lent out.",
+    "Barcode": "Barcode, digits only.",
+    "Rating": "Your own stars: 1 to 5.",
+    "Playing": "Yes if you are playing the game now.",
+}
+HARDWARE_EN = {
+    "Id": "Leave empty for new rows. An export has the number here.",
+    "Kind": ", ".join(hardware.KINDS) + " (Dutch or English).",
+    "Platform": "For example PlayStation 2.",
+    "Name": "Required. For example DualShock 2.",
+    "Color": "Colour.",
+    "Quantity": "Quantity; empty counts as 1.",
+    "Status": ", ".join(hardware.STATUSES) + " (Dutch or English).",
+    "Notes": "Remarks.",
+    "Linked to": "Id of the console on this tab that it belongs to.",
+    "Price": "Purchase price in euros.",
+    "Value": "Value now in euros.",
+    "Loaned to": "Who it is on loan to.",
+    "Loaned on": "Date it was lent out.",
+}
+TEXTS = {
+    "nl": ("Uitleg", "Bananabox-sjabloon",
+           "Vul je games in op het tabblad 'DB Software' en je hardware op 'Hardware'. "
+           "Laat de kopregels staan. Importeren doe je via Instellingen, Excel.",
+           "Tabblad DB Software", "Yes als de game dit heeft of nodig heeft.", "Mag leeg blijven.",
+           "Tabblad Hardware", GAMES, HARDWARE, "Bananabox_sjabloon.xlsx"),
+    "en": ("Help", "Bananabox template",
+           "Enter your games on the 'DB Software' tab and your hardware on 'Hardware'. "
+           "Keep the header rows. Import via Settings, Excel.",
+           "Tab DB Software", "Yes if the game has or needs this.", "May stay empty.",
+           "Tab Hardware", GAMES_EN, HARDWARE_EN, "Bananabox_template.xlsx"),
+}
+
+
+def build(lang="nl"):
+    sheet, title, intro, games_head, feature, empty, hw_head, game_text, hw_text, _ = TEXTS[lang]
     out = excel.write_workbook([], lambda wb: hardware_excel.add_sheet(wb, []))
     wb = openpyxl.load_workbook(out)
     games, hw = wb.worksheets
@@ -74,7 +129,7 @@ def build():
     choices(hw, "Kind", hardware.KINDS)
     choices(hw, "Status", hardware.STATUSES)
 
-    info = wb.create_sheet("Uitleg")
+    info = wb.create_sheet(sheet)
     info.column_dimensions["A"].width = 26
     info.column_dimensions["B"].width = 80
 
@@ -84,19 +139,18 @@ def build():
             cell.alignment = Alignment(wrap_text=True, vertical="top")
             cell.font = Font(bold=bold)
 
-    line("Bananabox-sjabloon", bold=True)
-    line("Vul je games in op het tabblad 'DB Software' en je hardware op 'Hardware'. "
-         "Laat de kopregels staan. Importeren doe je via Instellingen, Excel.")
+    line(title, bold=True)
+    line(intro)
     line("")
-    line("Tabblad DB Software", bold=True)
+    line(games_head, bold=True)
     for label, _ in excel.COLUMNS:
-        line(label, GAMES[label])
-    line(", ".join(excel.FEATURES), "Yes als de game dit heeft of nodig heeft.")
-    line("Id", "Mag leeg blijven.")
+        line(label, game_text[label])
+    line(", ".join(excel.FEATURES), feature)
+    line("Id", empty)
     line("")
-    line("Tabblad Hardware", bold=True)
+    line(hw_head, bold=True)
     for label, _ in hardware_excel.COLUMNS:
-        line(label, HARDWARE[label])
+        line(label, hw_text[label])
     info.merge_cells("A2:B2")
     info.row_dimensions[2].height = 34
     result = io.BytesIO()
@@ -105,4 +159,5 @@ def build():
 
 
 if __name__ == "__main__":
-    (ROOT / "static" / "Bananabox_sjabloon.xlsx").write_bytes(build())
+    for lang, texts in TEXTS.items():
+        (ROOT / "static" / texts[-1]).write_bytes(build(lang))

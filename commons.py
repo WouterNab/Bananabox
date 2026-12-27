@@ -6,6 +6,8 @@ import time
 import urllib.parse
 import urllib.request
 
+from i18n import t
+
 API_URL = "https://commons.wikimedia.org/w/api.php"
 IMAGE_HOSTS = ("https://thumb.wikimedia.org/", "https://upload.wikimedia.org/")
 AGENT = "Bananabox/1.0 (https://github.com/WouterNab/Bananabox)"
@@ -99,7 +101,7 @@ def _query(**params):
                 or not thumb.startswith(IMAGE_HOSTS)):
             continue
         meta = info.get("extmetadata", {})
-        artist = _plain(meta.get("Artist", {}).get("value")) or "onbekende maker"
+        artist = _plain(meta.get("Artist", {}).get("value")) or t("onbekende maker")
         license_name = _plain(meta.get("LicenseShortName", {}).get("value"))
         results.append({"title": page["title"], "thumb": thumb,
                         "credit": ", ".join(x for x in (artist, license_name) if x)

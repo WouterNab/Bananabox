@@ -3,9 +3,9 @@
 function updateBulk() {
   const on = selection !== null;
   $("#bulkbar").hidden = !on || $("#collection").hidden;
-  $("#selectbutton").textContent = on ? "Klaar met selecteren" : "☑ Selecteren";
+  $("#selectbutton").textContent = on ? _t("Klaar met selecteren") : _t("☑ Selecteren");
   if (!on) return;
-  $("#bulkcount").textContent = `${selection.size} ${selection.size === 1 ? "exemplaar" : "exemplaren"} gekozen`;
+  $("#bulkcount").textContent = _t("{0} {1} gekozen", selection.size, selection.size === 1 ? _t("exemplaar") : _t("exemplaren"));
   $("#bulkedit").disabled = !selection.size;
 }
 function setSelecting(on) {
@@ -26,11 +26,11 @@ $("#bulkedit").onclick = () => {
   const form = $("#bulkform");
   form.reset();
   $("#bulklocations").replaceChildren(...values("location").map(v => new Option(v, v)));
-  form.completion.replaceChildren(new Option("Niet wijzigen", ""),
+  form.completion.replaceChildren(new Option(_t("Niet wijzigen"), ""),
     ...Object.entries(STATUS).map(([value, label]) => new Option(label, value)));
   // Verplaatsen kan alleen als alle gekozen games van jezelf zijn.
   const own = games.filter(g => selection.has(g.id)).every(g => g.own);
-  form.list_id.replaceChildren(new Option("Niet verplaatsen", ""),
+  form.list_id.replaceChildren(new Option(_t("Niet verplaatsen"), ""),
     ...(own ? ownLists("games").map(l => new Option(l.name, l.id)) : []));
   $("#bulktitle").textContent = $("#bulkcount").textContent;
   $("#bulk").showModal();
@@ -42,8 +42,8 @@ $("#bulkform").onsubmit = run(async e => {
   else if (form.location.value.trim()) changes.location = form.location.value;
   if (form.completion.value) changes.completion = form.completion.value;
   if (form.list_id.value) changes.list_id = +form.list_id.value;
-  if (!Object.keys(changes).length) return toast("Kies eerst wat je wilt wijzigen.");
-  if (!confirm(`${selection.size} exemplaren aanpassen?`)) return;
+  if (!Object.keys(changes).length) return toast(_t("Kies eerst wat je wilt wijzigen."));
+  if (!confirm(_t("{0} exemplaren aanpassen?", selection.size))) return;
   const r = await api("/api/games/bulk", "POST", {ids: [...selection], changes});
   $("#bulk").close();
   selection = null;

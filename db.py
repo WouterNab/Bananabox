@@ -137,6 +137,10 @@ MIGRATIONS = [
         "public_key BYTEA NOT NULL, algorithm INTEGER NOT NULL, sign_count BIGINT NOT NULL, "
         "name TEXT NOT NULL, created TIMESTAMPTZ NOT NULL DEFAULT now(), last_used TIMESTAMPTZ)",
     ],
+    [  # 14: taal per gebruiker; '' volgt de browser, wie er al was houdt Nederlands
+        "ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'nl'",
+        "ALTER TABLE users ALTER COLUMN lang SET DEFAULT ''",
+    ],
 ]
 
 

@@ -4,6 +4,7 @@ import threading
 import time
 
 import db
+import i18n
 import igdb
 
 log = logging.getLogger("gunicorn.error")
@@ -14,7 +15,8 @@ _lock = threading.Lock()
 def status(user_id):
     job = jobs.get(user_id) or {"running": False, "done": 0, "total": 0,
                                 "found": 0, "error": None}
-    return {k: v for k, v in job.items() if k != "stop"} | {"configured": igdb.configured()}
+    return {k: v for k, v in job.items() if k != "stop"} | {"configured": igdb.configured(),
+                                                             "error": i18n.message(job["error"])}
 
 
 def stop(user_id):

@@ -9,11 +9,11 @@ async function loadHardware() {
   $("#hwadd").hidden = chosen?.role === "read";
   const select = $("#hwplatform"), old = select.value;
   const platforms = [...new Set(hardware.map(h => h.platform).filter(Boolean))].sort(cmp);
-  select.replaceChildren(new Option("Alle platforms", ""), ...platforms.map(p => new Option(p, p)));
+  select.replaceChildren(new Option(_t("Alle platforms"), ""), ...platforms.map(p => new Option(p, p)));
   select.value = platforms.includes(old) ? old : "";
   renderHardware();
 }
-const describe = h => [h.color, h.status, `${h.quantity}x`].filter(Boolean).join(" · ");
+const describe = h => [h.color, _t(h.status), `${h.quantity}x`].filter(Boolean).join(" · ");
 function renderHardware() {
   const words = norm($("#hwq").value).split(/\s+/).filter(Boolean);
   const kind = $("#hwkind").value, platform = $("#hwplatform").value, status = $("#hwstatus").value;
@@ -28,10 +28,10 @@ function renderHardware() {
   }
   const sorted = [...groups.values()].sort((a, b) => cmp(a[0].platform || "", b[0].platform || "")
     || hwKindOrder(a[0]) - hwKindOrder(b[0]) || cmp(a[0].name, b[0].name));
-  $("#hwcount").textContent = `${matches.reduce((n, h) => n + h.quantity, 0)} stuks`;
+  $("#hwcount").textContent = _t("{0} stuks", matches.reduce((n, h) => n + h.quantity, 0));
   $("#hwitems").replaceChildren(...sorted.map(hwCard));
-  if (!sorted.length) $("#hwitems").append(el("p", "empty", hardware.length ? "Niets gevonden."
-    : "Nog geen hardware in deze lijst. Voeg iets toe met + Hardware."));
+  if (!sorted.length) $("#hwitems").append(el("p", "empty", hardware.length ? _t("Niets gevonden.")
+    : _t("Nog geen hardware in deze lijst. Voeg iets toe met + Hardware.")));
 }
 const hwKindOrder = h => [...hwform.kind.options].findIndex(o => o.value === h.kind);
 function hwCard(group) {
@@ -49,9 +49,9 @@ function hwCard(group) {
   if (total > 1) art.append(el("span", "amount", total + "x"));
   const info = el("span", "info");
   info.append(el("span", "title", first.name),
-    el("span", "sub", [first.kind, first.color].filter(Boolean).join(" · ")),
-    el("span", "status", [...new Set(group.map(h => h.status))].join(", ")));
-  if (group.some(h => h.loaned_to)) info.append(el("span", "loaned", "Uitgeleend"));
+    el("span", "sub", [_t(first.kind), first.color].filter(Boolean).join(" · ")),
+    el("span", "status", [...new Set(group.map(h => _t(h.status)))].join(", ")));
+  if (group.some(h => h.loaned_to)) info.append(el("span", "loaned", _t("Uitgeleend")));
   b.append(art, info);
   b.onclick = () => group.length > 1 ? hwChoose(group) : openHardware(first);
   return b;
@@ -67,7 +67,7 @@ function hwChoose(group) {
   $("#grouptitle").textContent = [group[0].name, group[0].color].filter(Boolean).join(" · ");
   $("#copies").replaceChildren(...group.map(h => {
     const parent = hardware.find(p => p.id === h.parent_id);
-    return hwRow(h, parent ? `Bij ${parent.name}` : h.kind);
+    return hwRow(h, parent ? _t("Bij {0}", parent.name) : _t(h.kind));
   }));
   $("#group").showModal();
 }
@@ -79,13 +79,13 @@ function showPhoto() {
   const img = $("#hwimg");
   img.hidden = $("#hwphotodel").hidden = !item?.photo;
   if (item?.photo) img.src = `/api/hardware/${item.id}/cover?v=${item.photo}`;
-  $("#hwcredit").textContent = item?.photo && item.credit ? "Foto: " + item.credit : "";
+  $("#hwcredit").textContent = item?.photo && item.credit ? _t("Foto: ") + item.credit : "";
 }
 // Koppelen kan alleen aan een console in dezelfde lijst.
 function fillConsoles(selected) {
   const list = +hwform.list_id.value;
   const consoles = hardware.filter(p => p.kind === "Console" && p.id !== item?.id && p.list_id === list);
-  hwform.parent_id.replaceChildren(new Option("Niet gekoppeld", ""), ...consoles.map(p =>
+  hwform.parent_id.replaceChildren(new Option(_t("Niet gekoppeld"), ""), ...consoles.map(p =>
     new Option([p.name, p.color].filter(Boolean).join(" · "), p.id)));
   hwform.parent_id.value = consoles.some(p => p.id === selected) ? selected : "";
 }
@@ -101,7 +101,7 @@ function openHardware(h, preset = {}) {
     if (input.name) input.value = data[input.name] ?? "";
   fillConsoles(data.parent_id);
   $("#parentrow").hidden = data.kind === "Console";
-  $("#hwtitle").textContent = !h ? "Hardware toevoegen" : mayEdit ? "Hardware bewerken" : h.name;
+  $("#hwtitle").textContent = !h ? _t("Hardware toevoegen") : mayEdit ? _t("Hardware bewerken") : h.name;
   $("#hwdelete").hidden = !h || !mayEdit;
   $("#hwphoto").hidden = !h || (!mayEdit && !h.photo);
   $("#hwsave").hidden = $("#linkadd").hidden = !mayEdit;
@@ -119,7 +119,7 @@ function openHardware(h, preset = {}) {
   if (!$("#linked").hidden)
     $("#linkedlist").replaceChildren(...hardware.filter(c => c.parent_id === h.id)
       .map(c => {
-        const row = hwRow(c, `${c.kind}: ${c.name}`);
+        const row = hwRow(c, `${_t(c.kind)}: ${c.name}`);
         row.onclick = () => { $("#hweditor").close(); openHardware(c); };
         return row;
       }));
@@ -152,10 +152,10 @@ hwform.onsubmit = run(async e => {
     $("#hwunlock").checked = true;
     hwLocked(false);
   }
-  toast("Opgeslagen");
+  toast(_t("Opgeslagen"));
 });
 $("#hwdelete").onclick = run(async () => {
-  if (!confirm(`"${item.name}" verwijderen? Gekoppelde onderdelen blijven bewaard.`)) return;
+  if (!confirm(_t("\"{0}\" verwijderen? Gekoppelde onderdelen blijven bewaard.", item.name))) return;
   await api("/api/hardware/" + item.id, "DELETE");
   $("#hweditor").close();
   await loadHardware();
@@ -173,7 +173,7 @@ function webLink() {
 $("#hwphotoq").oninput = webLink;
 async function findPhoto() {
   const target = item, box = $("#hwresults");
-  box.replaceChildren(el("p", "note", "Zoeken…"));
+  box.replaceChildren(el("p", "note", _t("Zoeken…")));
   let found;
   try { found = await api(`/api/hardware/${target.id}/photos?q=${encodeURIComponent($("#hwphotoq").value)}`); }
   catch (e) { box.replaceChildren(el("p", "note", e.message)); return; }
@@ -188,11 +188,11 @@ async function findPhoto() {
     b.onclick = run(async () => {
       await api(`/api/hardware/${target.id}/photos`, "POST", {title: r.title});
       await hwSaved(target.id);
-      box.replaceChildren(); showPhoto(); toast("Foto opgeslagen");
+      box.replaceChildren(); showPhoto(); toast(_t("Foto opgeslagen"));
     });
     return b;
   }));
-  if (!found.results.length) box.append(el("p", "note", "Niets gevonden. Pas de zoekterm aan, of upload zelf een foto."));
+  if (!found.results.length) box.append(el("p", "note", _t("Niets gevonden. Pas de zoekterm aan, of upload zelf een foto.")));
 }
 $("#hwfind").onclick = run(findPhoto);
 $("#hwphotoq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(findPhoto)(); } };
@@ -200,7 +200,7 @@ $("#hwfile").onchange = run(async e => {
   const file = e.target.files[0];
   if (!file) return;
   await api(`/api/hardware/${item.id}/cover`, "PUT", await shrink(file));
-  await hwSaved(item.id); showPhoto(); toast("Foto opgeslagen");
+  await hwSaved(item.id); showPhoto(); toast(_t("Foto opgeslagen"));
 });
 $("#hwphotodel").onclick = run(async () => {
   await api(`/api/hardware/${item.id}/cover`, "DELETE");

@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8">
+<html lang="{{ lang }}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf" content="{{ csrf }}"><meta name="theme-color" content="#14161f">
 <title>Bananabox</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg?v={{ v }}">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{ v }}">
+{% if lang != "nl" %}<script type="application/json" id="i18n">{{ dictionary|tojson }}</script>{% endif %}
+<script src="/static/i18n.js?v={{ v }}" defer></script>
 <script src="/static/app.js?v={{ v }}" defer></script>
 <script src="/static/queue.js?v={{ v }}" defer></script>
 <script src="/static/editor.js?v={{ v }}" defer></script>
@@ -22,87 +24,87 @@
 {% if passkeys %}<script src="/static/passkey.js?v={{ v }}" defer></script>{% endif %}</head>
 <body data-user="{{ user.id }}" data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
-  <nav><button id="tab-collection" aria-current="page">Collectie</button><button id="tab-hw">Hardware</button><button id="tab-lists">Lijsten</button><button id="tab-dash">Dashboard</button><button id="menu" aria-label="Instellingen"{% if waiting %} class="waiting"{% endif %}>☰</button></nav>
+  <nav><button id="tab-collection" aria-current="page">{{ _("Collectie") }}</button><button id="tab-hw">{{ _("Hardware") }}</button><button id="tab-lists">{{ _("Lijsten") }}</button><button id="tab-dash">{{ _("Dashboard") }}</button><button id="menu" aria-label="{{ _("Instellingen") }}"{% if waiting %} class="waiting"{% endif %}>☰</button></nav>
   <div class="bar">
     <strong class="brand">Bananabox</strong>
-    <input id="q" type="search" placeholder="Zoek titel, serie, editie…" autocomplete="off" aria-label="Zoeken">
-    <button id="add" class="primary" aria-label="Game toevoegen">+<span class="wide"> Game</span></button>
+    <input id="q" type="search" placeholder="{{ _("Zoek titel, serie, editie…") }}" autocomplete="off" aria-label="{{ _("Zoeken") }}">
+    <button id="add" class="primary" aria-label="{{ _("Game toevoegen") }}">+<span class="wide"> {{ _("Game") }}</span></button>
   </div>
   <div class="filters">
-    <select id="listpick" class="listpick" aria-label="Lijst"></select>
-    <button id="addlinked" hidden>+ Uit andere lijst</button>
-    <select data-filter="platform" aria-label="Platform"></select>
-    <select data-filter="completion" aria-label="Status"></select>
-    <select data-filter="location" aria-label="Locatie"></select>
-    <select data-filter="series" aria-label="Serie"></select>
-    <select data-filter="genre" aria-label="Genre"></select>
-    <select data-filter="features" aria-label="Kenmerk"></select>
-    <select data-range="hours" aria-label="Speeltijd">
-      <option value="">Elke speeltijd</option><option value="0-5">Tot 5 uur</option><option value="0-10">Tot 10 uur</option>
-      <option value="0-20">Tot 20 uur</option><option value="0-40">Tot 40 uur</option><option value="40-">Meer dan 40 uur</option>
+    <select id="listpick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
+    <button id="addlinked" hidden>{{ _("+ Uit andere lijst") }}</button>
+    <select data-filter="platform" aria-label="{{ _("Platform") }}"></select>
+    <select data-filter="completion" aria-label="{{ _("Status") }}"></select>
+    <select data-filter="location" aria-label="{{ _("Locatie") }}"></select>
+    <select data-filter="series" aria-label="{{ _("Serie") }}"></select>
+    <select data-filter="genre" aria-label="{{ _("Genre") }}"></select>
+    <select data-filter="features" aria-label="{{ _("Kenmerk") }}"></select>
+    <select data-range="hours" aria-label="{{ _("Speeltijd") }}">
+      <option value="">{{ _("Elke speeltijd") }}</option><option value="0-5">{{ _("Tot 5 uur") }}</option><option value="0-10">{{ _("Tot 10 uur") }}</option>
+      <option value="0-20">{{ _("Tot 20 uur") }}</option><option value="0-40">{{ _("Tot 40 uur") }}</option><option value="40-">{{ _("Meer dan 40 uur") }}</option>
     </select>
-    <select data-range="score" aria-label="Score">
-      <option value="">Elke score</option><option value="90-">Score 90+</option><option value="80-">Score 80+</option><option value="70-">Score 70+</option>
+    <select data-range="score" aria-label="{{ _("Score") }}">
+      <option value="">{{ _("Elke score") }}</option><option value="90-">{{ _("Score 90+") }}</option><option value="80-">{{ _("Score 80+") }}</option><option value="70-">{{ _("Score 70+") }}</option>
     </select>
-    <select data-range="value" aria-label="Waarde">
-      <option value="">Elke waarde</option><option value="set">Waarde ingevuld</option><option value="none">Geen waarde</option>
-      <option value="25-">Boven € 25</option><option value="50-">Boven € 50</option>
+    <select data-range="value" aria-label="{{ _("Waarde") }}">
+      <option value="">{{ _("Elke waarde") }}</option><option value="set">{{ _("Waarde ingevuld") }}</option><option value="none">{{ _("Geen waarde") }}</option>
+      <option value="25-">{{ _("Boven € 25") }}</option><option value="50-">{{ _("Boven € 50") }}</option>
     </select>
-    <select id="sort" aria-label="Sorteren">
-      <option value="title">Titel A-Z</option><option value="platform">Platform</option>
-      <option value="series">Serie</option><option value="new">Laatst toegevoegd</option>
-      <option value="value">Hoogste waarde</option><option value="score">Hoogste score</option>
-      <option value="hours">Kortste speeltijd</option>
-      <option value="rating">Mijn beoordeling</option>
+    <select id="sort" aria-label="{{ _("Sorteren") }}">
+      <option value="title">{{ _("Titel A-Z") }}</option><option value="platform">{{ _("Platform") }}</option>
+      <option value="series">{{ _("Serie") }}</option><option value="new">{{ _("Laatst toegevoegd") }}</option>
+      <option value="value">{{ _("Hoogste waarde") }}</option><option value="score">{{ _("Hoogste score") }}</option>
+      <option value="hours">{{ _("Kortste speeltijd") }}</option>
+      <option value="rating">{{ _("Mijn beoordeling") }}</option>
     </select>
-    <button id="reset" hidden>Wis filters</button>
+    <button id="reset" hidden>{{ _("Wis filters") }}</button>
   </div>
 </header>
-<p id="offline" class="note" role="status" hidden>Offline: je ziet de laatst geladen gegevens. Nieuwe games en wensen, status, locatie en uitlenen worden later verstuurd.</p>
-{% if passkeys and fresh %}<div id="passkeyoffer" role="region" aria-label="Passkey instellen" hidden>
-  <p><strong>Volgende keer met Face ID of vingerafdruk inloggen?</strong> Dan hoef je geen wachtwoord meer te typen.</p>
-  <button type="button" class="primary" id="passkeyyes">Ja</button>
-  <button type="button" id="passkeyno">Niet nu</button>
+<p id="offline" class="note" role="status" hidden>{{ _("Offline: je ziet de laatst geladen gegevens. Nieuwe games en wensen, status, locatie en uitlenen worden later verstuurd.") }}</p>
+{% if passkeys and fresh %}<div id="passkeyoffer" role="region" aria-label="{{ _("Passkey instellen") }}" hidden>
+  <p><strong>{{ _("Volgende keer met Face ID of vingerafdruk inloggen?") }}</strong> {{ _("Dan hoef je geen wachtwoord meer te typen.") }}</p>
+  <button type="button" class="primary" id="passkeyyes">{{ _("Ja") }}</button>
+  <button type="button" id="passkeyno">{{ _("Niet nu") }}</button>
 </div>{% endif %}
 <button type="button" id="pending" hidden></button>
 <dialog id="queue">
-  <div class="head"><h2>Nog te versturen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="head"><h2>{{ _("Nog te versturen") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <ul id="queueitems"></ul>
 </dialog>
 <main id="collection">
-  <section id="nowplaying" hidden><h2>Nu aan het spelen</h2><div id="playingrow"></div></section>
+  <section id="nowplaying" hidden><h2>{{ _("Nu aan het spelen") }}</h2><div id="playingrow"></div></section>
   <div class="toolrow">
-    <p id="count" aria-live="polite">Laden…</p>
-    <button type="button" id="scanbutton">📷 Scan</button>
-    <button type="button" id="view">☰ Lijst</button>
-    <button type="button" id="morebutton" aria-expanded="false" aria-controls="moretools">Meer ▾</button>
+    <p id="count" aria-live="polite">{{ _("Laden…") }}</p>
+    <button type="button" id="scanbutton">{{ _("📷 Scan") }}</button>
+    <button type="button" id="view">{{ _("☰ Lijst") }}</button>
+    <button type="button" id="morebutton" aria-expanded="false" aria-controls="moretools">{{ _("Meer ▾") }}</button>
     <div id="moretools" hidden>
-      <button type="button" id="playbutton">🎲 Wat zal ik spelen?</button>
-      <button type="button" id="seriesbutton">Series aanvullen</button>
-      <button type="button" id="loanbutton">Uitgeleend</button>
-      <button type="button" id="selectbutton">☑ Selecteren</button>
+      <button type="button" id="playbutton">{{ _("🎲 Wat zal ik spelen?") }}</button>
+      <button type="button" id="seriesbutton">{{ _("Series aanvullen") }}</button>
+      <button type="button" id="loanbutton">{{ _("Uitgeleend") }}</button>
+      <button type="button" id="selectbutton">{{ _("☑ Selecteren") }}</button>
     </div>
   </div>
   <div id="games" class="grid"></div>
   <div id="more"></div>
   <div id="bulkbar" hidden>
     <strong id="bulkcount" aria-live="polite"></strong>
-    <button type="button" id="bulkall">Alles</button>
-    <button type="button" id="bulknone">Niets</button>
-    <button type="button" id="bulkedit" class="primary">Aanpassen…</button>
-    <button type="button" id="bulkdone">Klaar</button>
+    <button type="button" id="bulkall">{{ _("Alles") }}</button>
+    <button type="button" id="bulknone">{{ _("Niets") }}</button>
+    <button type="button" id="bulkedit" class="primary">{{ _("Aanpassen…") }}</button>
+    <button type="button" id="bulkdone">{{ _("Klaar") }}</button>
   </div>
 </main>
 
 <dialog id="bulk">
   <form id="bulkform">
-    <div class="head"><h2 id="bulktitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-    <label>Nieuwe locatie<input name="location" list="bulklocations" placeholder="Niet wijzigen"></label>
+    <div class="head"><h2 id="bulktitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+    <label>{{ _("Nieuwe locatie") }}<input name="location" list="bulklocations" placeholder="{{ _("Niet wijzigen") }}"></label>
     <datalist id="bulklocations"></datalist>
-    <label class="check"><input type="checkbox" name="clear"> Locatie leegmaken</label>
-    <label>Status<select name="completion"></select></label>
-    <label>Verplaatsen naar lijst<select name="list_id"></select></label>
-    <div class="actions"><span></span><button type="button" data-close>Annuleren</button><button class="primary">Aanpassen</button></div>
+    <label class="check"><input type="checkbox" name="clear"> {{ _("Locatie leegmaken") }}</label>
+    <label>{{ _("Status") }}<select name="completion"></select></label>
+    <label>{{ _("Verplaatsen naar lijst") }}<select name="list_id"></select></label>
+    <div class="actions"><span></span><button type="button" data-close>{{ _("Annuleren") }}</button><button class="primary">{{ _("Aanpassen") }}</button></div>
   </form>
 </dialog>
 
@@ -110,17 +112,17 @@
 
 <main id="listpage" hidden>
   <div id="listoverview">
-    <div class="listhead"><h2>Mijn lijsten</h2><button type="button" id="managebutton">Nieuw, hernoemen en delen</button></div>
+    <div class="listhead"><h2>{{ _("Mijn lijsten") }}</h2><button type="button" id="managebutton">{{ _("Nieuw, hernoemen en delen") }}</button></div>
     <div class="listgrid" id="ownlists"></div>
-    <h2 id="sharedhead" hidden>Gedeeld met mij</h2>
+    <h2 id="sharedhead" hidden>{{ _("Gedeeld met mij") }}</h2>
     <div class="listgrid" id="sharedlists"></div>
   </div>
   <div id="listdetail" hidden>
-    <button type="button" id="listback">← Alle lijsten</button>
+    <button type="button" id="listback">{{ _("← Alle lijsten") }}</button>
     <div class="listhead"><div><h2 id="listtitle"></h2><span class="note" id="listsub"></span></div></div>
     <div class="filters">
-      <input id="listq" type="search" placeholder="Zoek in deze lijst…" aria-label="Zoek in deze lijst">
-      <button type="button" id="additem" class="primary">+ Nieuw item</button>
+      <input id="listq" type="search" placeholder="{{ _("Zoek in deze lijst…") }}" aria-label="{{ _("Zoek in deze lijst") }}">
+      <button type="button" id="additem" class="primary">{{ _("+ Nieuw item") }}</button>
     </div>
     <div id="listitems"></div>
   </div>
@@ -128,43 +130,43 @@
 
 <dialog id="itemeditor">
   <form id="itemform">
-    <div class="head"><h2 id="itemtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+    <div class="head"><h2 id="itemtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
     <fieldset id="itemfields" class="plain">
       <div class="fields">
-        <label class="full">Naam<input name="title" required></label>
-        <label>Soort<select name="kind">{% for k in item_kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
-        <label>Platform<select name="platform"></select></label>
-        <label>Prioriteit<select name="priority"><option value="">Geen</option><option value="1">Hoog</option><option value="2">Gemiddeld</option><option value="3">Laag</option></select></label>
-        <label>Maximumprijs (€)<input name="max_price" inputmode="decimal"></label>
-        <label class="full">Opmerking<textarea name="notes" rows="2"></textarea></label>
+        <label class="full">{{ _("Naam") }}<input name="title" required></label>
+        <label>{{ _("Soort") }}<select name="kind">{% for k in item_kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select></label>
+        <label>{{ _("Platform") }}<select name="platform"></select></label>
+        <label>{{ _("Prioriteit") }}<select name="priority"><option value="">{{ _("Geen") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select></label>
+        <label>{{ _("Maximumprijs (€)") }}<input name="max_price" inputmode="decimal"></label>
+        <label class="full">{{ _("Opmerking") }}<textarea name="notes" rows="2"></textarea></label>
       </div>
     </fieldset>
     <div id="buybox">
-      <label id="buyrow">Naar lijst<select id="buyto"></select></label>
-      <button type="button" id="itembought" class="primary">✓ Gekocht</button>
+      <label id="buyrow">{{ _("Naar lijst") }}<select id="buyto"></select></label>
+      <button type="button" id="itembought" class="primary">{{ _("✓ Gekocht") }}</button>
     </div>
     <div class="actions">
-      <button type="button" id="itemdelete" class="danger">Van wishlist halen</button><span></span>
-      <button type="button" data-close>Sluiten</button><button class="primary" id="itemsave">Opslaan</button>
+      <button type="button" id="itemdelete" class="danger">{{ _("Van wishlist halen") }}</button><span></span>
+      <button type="button" data-close>{{ _("Sluiten") }}</button><button class="primary" id="itemsave">{{ _("Opslaan") }}</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="picker">
-  <div class="head"><h2>Uit andere lijst</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-  <p class="note">De game blijft ook in zijn eigen lijst staan.</p>
-  <input id="pickq" type="search" placeholder="Zoek een game…" aria-label="Zoek een game">
+  <div class="head"><h2>{{ _("Uit andere lijst") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <p class="note">{{ _("De game blijft ook in zijn eigen lijst staan.") }}</p>
+  <input id="pickq" type="search" placeholder="{{ _("Zoek een game…") }}" aria-label="{{ _("Zoek een game") }}">
   <div id="pickresults"></div>
 </dialog>
 
 <main id="hw" hidden>
   <div class="filters" id="hwfilters">
-    <select id="hwpick" class="listpick" aria-label="Lijst"></select>
-    <input id="hwq" type="search" placeholder="Zoek hardware…" aria-label="Zoek hardware">
-    <select id="hwkind" aria-label="Soort"><option value="">Alle soorten</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select>
-    <select id="hwplatform" aria-label="Platform"></select>
-    <select id="hwstatus" aria-label="Status"><option value="">Elke status</option>{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
-    <button id="hwadd" class="primary">+ Hardware</button>
+    <select id="hwpick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
+    <input id="hwq" type="search" placeholder="{{ _("Zoek hardware…") }}" aria-label="{{ _("Zoek hardware") }}">
+    <select id="hwkind" aria-label="{{ _("Soort") }}"><option value="">{{ _("Alle soorten") }}</option>{% for k in kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select>
+    <select id="hwplatform" aria-label="{{ _("Platform") }}"></select>
+    <select id="hwstatus" aria-label="{{ _("Status") }}"><option value="">{{ _("Elke status") }}</option>{% for s in statuses %}<option value="{{ s }}">{{ _(s) }}</option>{% endfor %}</select>
+    <button id="hwadd" class="primary">{{ _("+ Hardware") }}</button>
   </div>
   <p class="note" id="hwcount"></p>
   <div id="hwitems" class="grid"></div>
@@ -172,201 +174,201 @@
 
 <dialog id="hweditor">
   <form id="hwform">
-    <div class="head"><h2 id="hwtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-    <p class="note" id="hwreadonly" hidden>Deze lijst is alleen-lezen voor jou.</p>
-    <label class="check unlock" id="hwunlockrow"><input type="checkbox" id="hwunlock"> Bewerken</label>
+    <div class="head"><h2 id="hwtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+    <p class="note" id="hwreadonly" hidden>{{ _("Deze lijst is alleen-lezen voor jou.") }}</p>
+    <label class="check unlock" id="hwunlockrow"><input type="checkbox" id="hwunlock"> {{ _("Bewerken") }}</label>
     <fieldset id="hwlock" class="plain">
       <div class="fields">
-        <label class="full">Lijst<select name="list_id"></select></label>
-        <label>Soort<select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
-        <label>Platform<select name="platform"></select></label>
-        <label class="full">Naam<input name="name" required placeholder="Bijv. PS2 Slim of DualShock 2"></label>
-        <label>Kleur<input name="color" list="hwcolors"></label>
-        <label>Aantal<input name="quantity" type="number" min="1" max="999" required></label>
-        <label>Status<select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></label>
-        <label id="parentrow">Gekoppeld aan<select name="parent_id"></select></label>
-        <label>Aankoopprijs (€)<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Waarde nu (€)<input name="value" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Uitgeleend aan<input name="loaned_to" maxlength="80" placeholder="Niet uitgeleend"></label>
-        <label>Sinds<input name="date_loaned" type="date"></label>
-        <label class="full">Opmerkingen<textarea name="notes" rows="2"></textarea></label>
-        <fieldset class="full" id="hwphoto"><legend>Foto</legend>
-          <img id="hwimg" class="preview" alt="Foto" hidden>
+        <label class="full">{{ _("Lijst") }}<select name="list_id"></select></label>
+        <label>{{ _("Soort") }}<select name="kind">{% for k in kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select></label>
+        <label>{{ _("Platform") }}<select name="platform"></select></label>
+        <label class="full">{{ _("Naam") }}<input name="name" required placeholder="{{ _("Bijv. PS2 Slim of DualShock 2") }}"></label>
+        <label>{{ _("Kleur") }}<input name="color" list="hwcolors"></label>
+        <label>{{ _("Aantal") }}<input name="quantity" type="number" min="1" max="999" required></label>
+        <label>{{ _("Status") }}<select name="status">{% for s in statuses %}<option value="{{ s }}">{{ _(s) }}</option>{% endfor %}</select></label>
+        <label id="parentrow">{{ _("Gekoppeld aan") }}<select name="parent_id"></select></label>
+        <label>{{ _("Aankoopprijs (€)") }}<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>{{ _("Waarde nu (€)") }}<input name="value" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>{{ _("Uitgeleend aan") }}<input name="loaned_to" maxlength="80" placeholder="{{ _("Niet uitgeleend") }}"></label>
+        <label>{{ _("Sinds") }}<input name="date_loaned" type="date"></label>
+        <label class="full">{{ _("Opmerkingen") }}<textarea name="notes" rows="2"></textarea></label>
+        <fieldset class="full" id="hwphoto"><legend>{{ _("Foto") }}</legend>
+          <img id="hwimg" class="preview" alt="{{ _("Foto") }}" hidden>
           <p class="note" id="hwcredit"></p>
-          <div class="searchrow"><input id="hwphotoq" type="search" aria-label="Zoekterm voor foto"><button type="button" id="hwfind">Zoek foto</button></div>
+          <div class="searchrow"><input id="hwphotoq" type="search" aria-label="{{ _("Zoekterm voor foto") }}"><button type="button" id="hwfind">{{ _("Zoek foto") }}</button></div>
           <div id="hwresults" class="results"></div>
-          <p class="note"><a id="hwweb" href="#" target="_blank" rel="noopener noreferrer">Niets geschikts? Zoek op Google Afbeeldingen</a>, sla de foto op en upload hem hieronder.</p>
+          <p class="note"><a id="hwweb" href="#" target="_blank" rel="noopener noreferrer">{{ _("Niets geschikts? Zoek op Google Afbeeldingen") }}</a>{{ _(", sla de foto op en upload hem hieronder.") }}</p>
           <input id="hwfile" type="file" accept="image/*">
-          <button type="button" id="hwphotodel" class="danger" hidden>Foto verwijderen</button>
+          <button type="button" id="hwphotodel" class="danger" hidden>{{ _("Foto verwijderen") }}</button>
         </fieldset>
       </div>
     </fieldset>
-    <section id="linked"><h3>Gekoppeld aan deze console</h3><div id="linkedlist"></div>
-      <button type="button" id="linkadd">+ Controller of accessoire</button></section>
+    <section id="linked"><h3>{{ _("Gekoppeld aan deze console") }}</h3><div id="linkedlist"></div>
+      <button type="button" id="linkadd">{{ _("+ Controller of accessoire") }}</button></section>
     <div class="actions">
-      <button type="button" id="hwdelete" class="danger">Verwijderen</button><span></span>
-      <button type="button" data-close>Annuleren</button><button class="primary" id="hwsave">Opslaan</button>
+      <button type="button" id="hwdelete" class="danger">{{ _("Verwijderen") }}</button><span></span>
+      <button type="button" data-close>{{ _("Annuleren") }}</button><button class="primary" id="hwsave">{{ _("Opslaan") }}</button>
     </div>
   </form>
   <datalist id="hwcolors"><option value="Zwart"><option value="Wit"><option value="Grijs"><option value="Zilver"><option value="Rood"><option value="Blauw"><option value="Groen"><option value="Geel"><option value="Paars"><option value="Roze"><option value="Oranje"><option value="Goud"><option value="Transparant"></datalist>
 </dialog>
 
 <dialog id="gameview">
-  <div class="head"><h2 id="viewtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="head"><h2 id="viewtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div class="viewtop">
     <div id="viewart"></div>
     <div><p class="sub" id="viewsub"></p><dl id="viewfacts"></dl></div>
   </div>
   <div id="viewown">
-    <div id="viewstars" role="group" aria-label="Mijn beoordeling"></div>
-    <button type="button" id="viewplaying" aria-pressed="false">▶ Nu aan het spelen</button>
-    <button type="button" id="viewshot" hidden>Gebruik mijn scanfoto als cover</button>
-    <label class="button" id="viewphoto">📷 Eigen foto als cover<input id="viewphotofile" type="file" accept="image/*" capture="environment" hidden></label>
+    <div id="viewstars" role="group" aria-label="{{ _("Mijn beoordeling") }}"></div>
+    <button type="button" id="viewplaying" aria-pressed="false">{{ _("▶ Nu aan het spelen") }}</button>
+    <button type="button" id="viewshot" hidden>{{ _("Gebruik mijn scanfoto als cover") }}</button>
+    <label class="button" id="viewphoto">{{ _("📷 Eigen foto als cover") }}<input id="viewphotofile" type="file" accept="image/*" capture="environment" hidden></label>
   </div>
   <div id="viewworth">
-    <p class="pricelinks">Prijs opzoeken: <a id="priceebay" target="_blank" rel="noopener noreferrer">eBay verkocht</a> <a id="pricemarkt" target="_blank" rel="noopener noreferrer">Marktplaats</a> <a id="pricechart" target="_blank" rel="noopener noreferrer">PriceCharting</a></p>
-    <form id="valueform" class="searchrow"><input name="value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Waarde nu (€)" aria-label="Waarde nu in euro"><button>Opslaan</button></form>
+    <p class="pricelinks">{{ _("Prijs opzoeken:") }} <a id="priceebay" target="_blank" rel="noopener noreferrer">{{ _("eBay verkocht") }}</a> <a id="pricemarkt" target="_blank" rel="noopener noreferrer">Marktplaats</a> <a id="pricechart" target="_blank" rel="noopener noreferrer">PriceCharting</a></p>
+    <form id="valueform" class="searchrow"><input name="value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="{{ _("Waarde nu (€)") }}" aria-label="{{ _("Waarde nu in euro") }}"><button>{{ _("Opslaan") }}</button></form>
   </div>
   <div id="viewmore"></div>
   <p class="note" id="viewnote" aria-live="polite"></p>
   <p class="note" id="viewsource"></p>
   <div class="actions">
     <span></span>
-    <button type="button" data-close>Sluiten</button><button type="button" class="primary" id="viewedit">Bewerken</button>
+    <button type="button" data-close>{{ _("Sluiten") }}</button><button type="button" class="primary" id="viewedit">{{ _("Bewerken") }}</button>
   </div>
 </dialog>
 
 <dialog id="editor">
   <form id="gameform">
-    <div class="head"><h2 id="formtitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-    <p class="note" id="readonly" hidden>Deze lijst is alleen-lezen voor jou.</p>
+    <div class="head"><h2 id="formtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+    <p class="note" id="readonly" hidden>{{ _("Deze lijst is alleen-lezen voor jou.") }}</p>
     <fieldset id="lock" class="plain">
     <div class="fields">
-      <label class="full">Titel<input name="title" required></label>
-      <label class="full">Lijst<select name="list_id"></select></label>
-      <label>Platform<select name="platform" required></select></label>
-      <label>Editie<input name="edition" list="l-edition"></label>
-      <label>Serie<input name="series" list="l-series"></label>
-      <label>Genre<input name="genre" list="l-genre"></label>
-      <label>Status<select name="completion"></select></label>
-      <label>Mijn beoordeling<select name="rating"><option value="">-</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select></label>
-      <label class="check"><input type="checkbox" name="playing" value="true"> Nu aan het spelen</label>
-      <label>Locatie<input name="location" list="l-location"></label>
-      <label>Spelers<input name="players" type="number" min="1" max="999"></label>
-      <label>Taal<input name="language" list="l-language"></label>
-      <label>Regio<input name="region" list="l-region"></label>
-      <label>Streepjescode<input name="barcode" inputmode="numeric" maxlength="20"></label>
-      <label>Toegevoegd<input name="date_added" type="date"></label>
-      <label>Uitgespeeld<input name="date_completed" type="date"></label>
-      <label>Staat game<input name="cond_game" list="l-cond"></label>
-      <label>Staat doosje<input name="cond_case" list="l-cond"></label>
-      <label>Staat boekje<input name="cond_manual" list="l-cond"></label>
-      <label>Aankoopprijs (€)<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
-      <label>Waarde nu (€)<input name="value" type="number" min="0" step="0.01" inputmode="decimal"></label>
-      <label>Uitgeleend aan<input name="loaned_to" maxlength="80" placeholder="Niet uitgeleend"></label>
-      <label>Sinds<input name="date_loaned" type="date"></label>
-      <label class="full">Opmerkingen<textarea name="remarks" rows="2"></textarea></label>
-      <fieldset class="full"><legend>Kenmerken</legend><div id="checks"></div></fieldset>
-      <fieldset class="full" id="coverbox"><legend>Hoesfoto</legend>
-        <img id="coverimg" alt="Hoes" hidden>
+      <label class="full">{{ _("Titel") }}<input name="title" required></label>
+      <label class="full">{{ _("Lijst") }}<select name="list_id"></select></label>
+      <label>{{ _("Platform") }}<select name="platform" required></select></label>
+      <label>{{ _("Editie") }}<input name="edition" list="l-edition"></label>
+      <label>{{ _("Serie") }}<input name="series" list="l-series"></label>
+      <label>{{ _("Genre") }}<input name="genre" list="l-genre"></label>
+      <label>{{ _("Status") }}<select name="completion"></select></label>
+      <label>{{ _("Mijn beoordeling") }}<select name="rating"><option value="">-</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select></label>
+      <label class="check"><input type="checkbox" name="playing" value="true"> {{ _("Nu aan het spelen") }}</label>
+      <label>{{ _("Locatie") }}<input name="location" list="l-location"></label>
+      <label>{{ _("Spelers") }}<input name="players" type="number" min="1" max="999"></label>
+      <label>{{ _("Taal") }}<input name="language" list="l-language"></label>
+      <label>{{ _("Regio") }}<input name="region" list="l-region"></label>
+      <label>{{ _("Streepjescode") }}<input name="barcode" inputmode="numeric" maxlength="20"></label>
+      <label>{{ _("Toegevoegd") }}<input name="date_added" type="date"></label>
+      <label>{{ _("Uitgespeeld") }}<input name="date_completed" type="date"></label>
+      <label>{{ _("Staat game") }}<input name="cond_game" list="l-cond"></label>
+      <label>{{ _("Staat doosje") }}<input name="cond_case" list="l-cond"></label>
+      <label>{{ _("Staat boekje") }}<input name="cond_manual" list="l-cond"></label>
+      <label>{{ _("Aankoopprijs (€)") }}<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>{{ _("Waarde nu (€)") }}<input name="value" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>{{ _("Uitgeleend aan") }}<input name="loaned_to" maxlength="80" placeholder="{{ _("Niet uitgeleend") }}"></label>
+      <label>{{ _("Sinds") }}<input name="date_loaned" type="date"></label>
+      <label class="full">{{ _("Opmerkingen") }}<textarea name="remarks" rows="2"></textarea></label>
+      <fieldset class="full"><legend>{{ _("Kenmerken") }}</legend><div id="checks"></div></fieldset>
+      <fieldset class="full" id="coverbox"><legend>{{ _("Hoesfoto") }}</legend>
+        <img id="coverimg" alt="{{ _("Hoes") }}" hidden>
         <input id="coverfile" type="file" accept="image/*">
         <div id="coversearch" hidden>
-          <div class="searchrow"><input id="coverq" type="search" aria-label="Zoekterm voor cover"><button type="button" id="coverfind">Zoek cover</button></div>
+          <div class="searchrow"><input id="coverq" type="search" aria-label="{{ _("Zoekterm voor cover") }}"><button type="button" id="coverfind">{{ _("Zoek cover") }}</button></div>
           <div id="coverresults"></div>
         </div>
-        <button type="button" id="coverdel" class="danger" hidden>Foto verwijderen</button>
+        <button type="button" id="coverdel" class="danger" hidden>{{ _("Foto verwijderen") }}</button>
       </fieldset>
-      <fieldset class="full" id="matchbox" hidden><legend>Game-informatie</legend>
-        <p class="note">Klopt de speeltijd, score of uitgever niet? Kies hier de juiste game. Je keuze wordt meteen opgeslagen.</p>
-        <button type="button" id="matchopen">Andere game kiezen</button>
+      <fieldset class="full" id="matchbox" hidden><legend>{{ _("Game-informatie") }}</legend>
+        <p class="note">{{ _("Klopt de speeltijd, score of uitgever niet? Kies hier de juiste game. Je keuze wordt meteen opgeslagen.") }}</p>
+        <button type="button" id="matchopen">{{ _("Andere game kiezen") }}</button>
         <div id="matchsearch" hidden>
-          <div class="searchrow"><input id="matchq" type="search" aria-label="Zoek de juiste game"><button type="button" id="matchfind">Zoek</button></div>
+          <div class="searchrow"><input id="matchq" type="search" aria-label="{{ _("Zoek de juiste game") }}"><button type="button" id="matchfind">{{ _("Zoek") }}</button></div>
           <div id="matchresults"></div>
         </div>
       </fieldset>
     </div>
     </fieldset>
-    <fieldset id="gamelists"><legend>Ook op deze lijsten</legend><div id="gamelistchecks"></div></fieldset>
+    <fieldset id="gamelists"><legend>{{ _("Ook op deze lijsten") }}</legend><div id="gamelistchecks"></div></fieldset>
     <div class="actions">
-      <button type="button" id="delete" class="danger">Verwijderen</button><span></span>
-      <button type="button" data-close>Annuleren</button><button class="primary" id="save">Opslaan</button>
+      <button type="button" id="delete" class="danger">{{ _("Verwijderen") }}</button><span></span>
+      <button type="button" data-close>{{ _("Annuleren") }}</button><button class="primary" id="save">{{ _("Opslaan") }}</button>
     </div>
   </form>
   <div id="lists"></div>
 </dialog>
 
 <dialog id="play">
-  <div class="head"><h2>Wat zal ik spelen?</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="head"><h2>{{ _("Wat zal ik spelen?") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div class="fields">
-    <label>Platform<select id="playplatform"></select></label>
-    <label>Spelers<select id="playplayers"><option value="0">Maakt niet uit</option><option value="2">2 of meer</option><option value="4">4 of meer</option></select></label>
+    <label>{{ _("Platform") }}<select id="playplatform"></select></label>
+    <label>{{ _("Spelers") }}<select id="playplayers"><option value="0">{{ _("Maakt niet uit") }}</option><option value="2">{{ _("2 of meer") }}</option><option value="4">{{ _("4 of meer") }}</option></select></label>
   </div>
-  <label class="check"><input type="checkbox" id="playstarted"> Ook games waar ik al aan begonnen ben</label>
+  <label class="check"><input type="checkbox" id="playstarted"> {{ _("Ook games waar ik al aan begonnen ben") }}</label>
   <div id="playresult" aria-live="polite"></div>
-  <div class="actions"><span></span><button type="button" id="playopen">Openen</button><button type="button" class="primary" id="playagain">Kies een andere</button></div>
+  <div class="actions"><span></span><button type="button" id="playopen">{{ _("Openen") }}</button><button type="button" class="primary" id="playagain">{{ _("Kies een andere") }}</button></div>
 </dialog>
 
 <dialog id="series">
-  <div class="head"><h2>Series aanvullen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-  <form id="seriesform" class="searchrow"><input id="seriesq" type="search" list="seriesnames" placeholder="Naam van de serie…" aria-label="Naam van de serie" required><button class="primary">Zoek</button></form>
+  <div class="head"><h2>{{ _("Series aanvullen") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <form id="seriesform" class="searchrow"><input id="seriesq" type="search" list="seriesnames" placeholder="{{ _("Naam van de serie…") }}" aria-label="{{ _("Naam van de serie") }}" required><button class="primary">{{ _("Zoek") }}</button></form>
   <datalist id="seriesnames"></datalist>
-  <label id="seriespickrow" hidden>Reeks<select id="seriespick"></select></label>
+  <label id="seriespickrow" hidden>{{ _("Reeks") }}<select id="seriespick"></select></label>
   <p class="note" id="seriesnote"></p>
   <div id="seriesresults"></div>
-  <p class="note">Gegevens van IGDB. Remasters en heruitgaven met een andere titel kunnen als ontbrekend worden getoond.</p>
+  <p class="note">{{ _("Gegevens van IGDB. Remasters en heruitgaven met een andere titel kunnen als ontbrekend worden getoond.") }}</p>
 </dialog>
 
 <dialog id="loans">
-  <div class="head"><h2>Uitgeleend</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="head"><h2>{{ _("Uitgeleend") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div id="loanlist"></div>
 </dialog>
 
 <dialog id="scan">
-  <div class="head"><h2>Scannen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-  <label class="check"><input type="checkbox" id="scanseries"> Reeks scannen (meerdere achter elkaar)</label>
+  <div class="head"><h2>{{ _("Scannen") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <label class="check"><input type="checkbox" id="scanseries"> {{ _("Reeks scannen (meerdere achter elkaar)") }}</label>
   <video id="scanvideo" playsinline muted hidden></video>
   <p class="note" id="scannote" aria-live="polite"></p>
-  <label class="button" id="scanphotolabel">Maak een foto van de streepjescode<input id="scanfile" type="file" accept="image/*" capture="environment" hidden></label>
-  <label class="button" id="scanfrontlabel">Maak een foto van de voorkant<input id="scanfront" type="file" accept="image/*" capture="environment" hidden></label>
-  <form id="scanform" class="searchrow"><input id="scancode" inputmode="numeric" placeholder="Of typ het nummer" aria-label="Nummer onder de streepjescode"><button>Zoek</button></form>
+  <label class="button" id="scanphotolabel">{{ _("Maak een foto van de streepjescode") }}<input id="scanfile" type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="button" id="scanfrontlabel">{{ _("Maak een foto van de voorkant") }}<input id="scanfront" type="file" accept="image/*" capture="environment" hidden></label>
+  <form id="scanform" class="searchrow"><input id="scancode" inputmode="numeric" placeholder="{{ _("Of typ het nummer") }}" aria-label="{{ _("Nummer onder de streepjescode") }}"><button>{{ _("Zoek") }}</button></form>
   <div id="scanresults"></div>
   <div id="scanlogbox" hidden><h3 id="scanlogtitle"></h3><ul id="scanlog"></ul></div>
 </dialog>
 
 <dialog id="crop">
-  <div class="head"><h2>Foto bijsnijden</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-  <p class="note">Sleep de hoeken tot alleen het doosje in het kader staat.</p>
-  <div id="cropstage"><img id="cropimg" alt="Jouw foto"><div id="cropbox"><span data-corner="nw"></span><span data-corner="ne"></span><span data-corner="sw"></span><span data-corner="se"></span></div></div>
-  <div class="actions"><span></span><button type="button" data-close>Annuleren</button><button type="button" class="primary" id="cropok">Als cover gebruiken</button></div>
+  <div class="head"><h2>{{ _("Foto bijsnijden") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <p class="note">{{ _("Sleep de hoeken tot alleen het doosje in het kader staat.") }}</p>
+  <div id="cropstage"><img id="cropimg" alt="{{ _("Jouw foto") }}"><div id="cropbox"><span data-corner="nw"></span><span data-corner="ne"></span><span data-corner="sw"></span><span data-corner="se"></span></div></div>
+  <div class="actions"><span></span><button type="button" data-close>{{ _("Annuleren") }}</button><button type="button" class="primary" id="cropok">{{ _("Als cover gebruiken") }}</button></div>
 </dialog>
 
 <dialog id="group">
-  <div class="head"><h2 id="grouptitle"></h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
-  <p class="note">Kies een exemplaar.</p>
+  <div class="head"><h2 id="grouptitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <p class="note">{{ _("Kies een exemplaar.") }}</p>
   <div id="copies"></div>
 </dialog>
 
 <dialog id="diff">
-  <div class="head"><h2>Verschillen</h2><button type="button" data-close aria-label="Sluiten">✕</button></div>
+  <div class="head"><h2>{{ _("Verschillen") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <p class="note" id="diffsummary"></p>
   <div id="diffbody"></div>
-  <div class="actions"><span></span><button type="button" data-close>Annuleren</button><button type="button" class="primary" id="diffapply">Doorvoeren</button></div>
+  <div class="actions"><span></span><button type="button" data-close>{{ _("Annuleren") }}</button><button type="button" class="primary" id="diffapply">{{ _("Doorvoeren") }}</button></div>
 </dialog>
 
 <main id="settings" hidden>
-  <button type="button" id="settingsback" hidden>← Instellingen</button>
-  <h1>Instellingen</h1>
+  <button type="button" id="settingsback" hidden>{{ _("← Instellingen") }}</button>
+  <h1>{{ _("Instellingen") }}</h1>
   <div class="settings-layout">
-    <nav class="settings-nav" aria-label="Onderdelen">
-      <button type="button" data-page="account" aria-current="true">Account</button>
-      <button type="button" data-page="lists">Lijsten</button>
-      <button type="button" data-page="display">Weergave</button>
-      <button type="button" data-page="info">Game-informatie</button>
-      <button type="button" data-page="covers">Cover art</button>
-      <button type="button" data-page="excel">Excel</button>
-      <button type="button" data-page="insurance">Verzekering</button>
-      {% if user.is_admin %}<button type="button" data-page="users">Gebruikers{% if waiting %} ({{ waiting }}){% endif %}</button>
-      <button type="button" data-page="stats">Statistieken</button>{% endif %}
+    <nav class="settings-nav" aria-label="{{ _("Onderdelen") }}">
+      <button type="button" data-page="account" aria-current="true">{{ _("Account") }}</button>
+      <button type="button" data-page="lists">{{ _("Lijsten") }}</button>
+      <button type="button" data-page="display">{{ _("Weergave") }}</button>
+      <button type="button" data-page="info">{{ _("Game-informatie") }}</button>
+      <button type="button" data-page="covers">{{ _("Cover art") }}</button>
+      <button type="button" data-page="excel">{{ _("Excel") }}</button>
+      <button type="button" data-page="insurance">{{ _("Verzekering") }}</button>
+      {% if user.is_admin %}<button type="button" data-page="users">{{ _("Gebruikers") }}{% if waiting %} ({{ waiting }}){% endif %}</button>
+      <button type="button" data-page="stats">{{ _("Statistieken") }}</button>{% endif %}
     </nav>
     <div class="settings-pages">
 
@@ -374,40 +376,44 @@
         <section class="box">
           <div class="profile">
             <span class="avatar" aria-hidden="true">{{ user.username[:1]|upper }}</span>
-            <div><strong>{{ user.username }}</strong><span class="note">{{ "Beheerder" if user.is_admin else "Gebruiker" }}</span></div>
+            <div><strong>{{ user.username }}</strong><span class="note">{{ _("Beheerder") if user.is_admin else _("Gebruiker") }}</span></div>
           </div>
         </section>
         {% if has_password %}<section class="box">
-          <h3>Wachtwoord wijzigen</h3>
+          <h3>{{ _("Wachtwoord wijzigen") }}</h3>
           <form id="passwordform">
-            <label>Huidig wachtwoord<input type="password" name="current" autocomplete="current-password" required></label>
-            <label>Nieuw wachtwoord (minimaal 8 tekens)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
-            <button class="primary">Wachtwoord wijzigen</button>
+            <label>{{ _("Huidig wachtwoord") }}<input type="password" name="current" autocomplete="current-password" required></label>
+            <label>{{ _("Nieuw wachtwoord (minimaal 8 tekens)") }}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <button class="primary">{{ _("Wachtwoord wijzigen") }}</button>
           </form>
         </section>{% endif %}
         {% if passkeys %}<section class="box">
-          <h3>Passkeys</h3>
-          <p class="note" id="passkeynote">Log in met Face ID, je vingerafdruk of de pincode van je toestel. Voeg er een toe op elk toestel dat je gebruikt.</p>
+          <h3>{{ _("Passkeys") }}</h3>
+          <p class="note" id="passkeynote">{{ _("Log in met Face ID, je vingerafdruk of de pincode van je toestel. Voeg er een toe op elk toestel dat je gebruikt.") }}</p>
           <ul id="passkeys"></ul>
           <form id="passkeyform" method="post">
-            {% if has_password %}<label>Je wachtwoord, ter controle<input type="password" name="password" autocomplete="current-password" required></label>{% endif %}
-            <button>Dit toestel toevoegen</button>
+            {% if has_password %}<label>{{ _("Je wachtwoord, ter controle") }}<input type="password" name="password" autocomplete="current-password" required></label>{% endif %}
+            <button>{{ _("Dit toestel toevoegen") }}</button>
           </form>
         </section>{% endif %}
         <section class="box">
-          <h3>Uitloggen</h3>
-          <p class="note">Je wordt op dit apparaat uitgelogd.</p>
-          <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Uitloggen</button></form>
+          <h3>Taal / Language</h3>
+          <select id="langpick" aria-label="Taal / Language"><option value="nl" {% if lang == "nl" %}selected{% endif %}>Nederlands</option><option value="en" {% if lang == "en" %}selected{% endif %}>English</option></select>
+        </section>
+        <section class="box">
+          <h3>{{ _("Uitloggen") }}</h3>
+          <p class="note">{{ _("Je wordt op dit apparaat uitgelogd.") }}</p>
+          <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ _("Uitloggen") }}</button></form>
         </section>
       </div>
 
       <div data-section="lists" hidden>
         <section class="box">
-          <h3>Nieuwe lijst</h3>
+          <h3>{{ _("Nieuwe lijst") }}</h3>
           <form id="newlist">
-            <label>Naam<input name="name" maxlength="80" required placeholder="Bijv. Favorieten of Retro"></label>
-            <label>Soort lijst<select name="kind" required><option value="games">Games</option><option value="hardware">Hardware</option></select></label>
-            <button class="primary">Lijst aanmaken</button>
+            <label>{{ _("Naam") }}<input name="name" maxlength="80" required placeholder="{{ _("Bijv. Favorieten of Retro") }}"></label>
+            <label>{{ _("Soort lijst") }}<select name="kind" required><option value="games">{{ _("Games") }}</option><option value="hardware">{{ _("Hardware") }}</option></select></label>
+            <button class="primary">{{ _("Lijst aanmaken") }}</button>
           </form>
         </section>
         <div id="managelists"></div>
@@ -415,109 +421,109 @@
 
       <div data-section="info" hidden>
         <section class="box">
-          <h3>Voor al je games ophalen</h3>
-          <p class="note" id="infostatus">Laden…</p>
-          <button type="button" id="fetchinfo" class="primary" hidden>Informatie ophalen</button>
-          <button type="button" id="stopinfo" hidden>Stoppen</button>
-          <p class="note">Nodig om op score en speeltijd te sorteren en filteren. Bij een grote collectie duurt dit ongeveer een uur.</p>
+          <h3>{{ _("Voor al je games ophalen") }}</h3>
+          <p class="note" id="infostatus">{{ _("Laden…") }}</p>
+          <button type="button" id="fetchinfo" class="primary" hidden>{{ _("Informatie ophalen") }}</button>
+          <button type="button" id="stopinfo" hidden>{{ _("Stoppen") }}</button>
+          <p class="note">{{ _("Nodig om op score en speeltijd te sorteren en filteren. Bij een grote collectie duurt dit ongeveer een uur.") }}</p>
         </section>
         <section class="box">
-          <h3>Tonen bij een game</h3>
-          <div id="infoparts">{% for key, label in parts %}<label class="check"><input type="checkbox" value="{{ key }}" {% if key in shown_parts %}checked{% endif %}> {{ label }}</label>{% endfor %}</div>
-          <p class="note">De gegevens komen van IGDB (sleutel van de cover art). Voor de Metacritic-score is ook een RAWG-sleutel nodig (RAWG_API_KEY bij de container).</p>
+          <h3>{{ _("Tonen bij een game") }}</h3>
+          <div id="infoparts">{% for key, label in parts %}<label class="check"><input type="checkbox" value="{{ key }}" {% if key in shown_parts %}checked{% endif %}> {{ _(label) }}</label>{% endfor %}</div>
+          <p class="note">{{ _("De gegevens komen van IGDB (sleutel van de cover art). Voor de Metacritic-score is ook een RAWG-sleutel nodig (RAWG_API_KEY bij de container).") }}</p>
         </section>
       </div>
 
       <div data-section="display" hidden>
         <section class="box">
-          <h3>Bewerken</h3>
-          <label class="check"><input type="checkbox" id="editlock" {% if edit_lock %}checked{% endif %}> Bewerkbeveiliging</label>
-          <p class="note">Aan: hardware opent alleen-lezen tot je "Bewerken" aanvinkt. Een game opent altijd eerst het overzicht.</p>
+          <h3>{{ _("Bewerken") }}</h3>
+          <label class="check"><input type="checkbox" id="editlock" {% if edit_lock %}checked{% endif %}> {{ _("Bewerkbeveiliging") }}</label>
+          <p class="note">{{ _("Aan: hardware opent alleen-lezen tot je \"Bewerken\" aanvinkt. Een game opent altijd eerst het overzicht.") }}</p>
         </section>
       </div>
 
       <div data-section="covers" hidden>
         <section class="box">
-          <h3>Weergave</h3>
-          <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> Cover art tonen</label>
+          <h3>{{ _("Weergave") }}</h3>
+          <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> {{ _("Cover art tonen") }}</label>
         </section>
         <section class="box">
-          <h3>Automatisch ophalen</h3>
-          <p class="note" id="coverstatus">Laden…</p>
-          <button type="button" id="fetchcovers" class="primary" hidden>Ontbrekende covers ophalen</button>
-          <button type="button" id="stopcovers" hidden>Stoppen</button>
-          <p class="note">Covers komen van <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>.</p>
+          <h3>{{ _("Automatisch ophalen") }}</h3>
+          <p class="note" id="coverstatus">{{ _("Laden…") }}</p>
+          <button type="button" id="fetchcovers" class="primary" hidden>{{ _("Ontbrekende covers ophalen") }}</button>
+          <button type="button" id="stopcovers" hidden>{{ _("Stoppen") }}</button>
+          <p class="note">{{ _("Covers komen van") }} <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>.</p>
         </section>
       </div>
 
       <div data-section="insurance" hidden>
         <section class="box">
-          <h3>Verzekeringsoverzicht</h3>
-          <p class="note">Al je games en hardware met aankoopprijs en geschatte waarde, per platform en in totaal. Af te drukken of als PDF te bewaren.</p>
-          <p><a class="button" href="/overzicht">Overzicht openen</a></p>
+          <h3>{{ _("Verzekeringsoverzicht") }}</h3>
+          <p class="note">{{ _("Al je games en hardware met aankoopprijs en geschatte waarde, per platform en in totaal. Af te drukken of als PDF te bewaren.") }}</p>
+          <p><a class="button" href="/overzicht">{{ _("Overzicht openen") }}</a></p>
         </section>
       </div>
 
       <div data-section="excel" hidden>
         <section class="box">
-          <h3>Importeren</h3>
-          <p class="note">Nog geen bestand? <a href="{{ url_for('static', filename='Bananabox_sjabloon.xlsx') }}" download>Download het lege sjabloon</a> en vul je games in.</p>
+          <h3>{{ _("Importeren") }}</h3>
+          <p class="note">{{ _("Nog geen bestand?") }} <a href="{{ url_for('static', filename=template_file) }}" download>{{ _("Download het lege sjabloon") }}</a> {{ _("en vul je games in.") }}</p>
           <form id="importform">
-            <label>Naar welke lijst<select id="importlist" required></select></label>
-            <label>Excelbestand (.xlsx)<input type="file" name="file" accept=".xlsx" required></label>
-            <label class="check"><input type="radio" name="mode" value="select" checked> Verschillen bekijken en per regel kiezen</label>
-            <label class="check"><input type="radio" name="mode" value="overwrite"> Alles overschrijven met het bestand</label>
-            <label class="check"><input type="radio" name="mode" value="wipe"> Eerst alle games in deze lijst wissen</label>
-            <button class="primary">Doorgaan</button>
+            <label>{{ _("Naar welke lijst") }}<select id="importlist" required></select></label>
+            <label>{{ _("Excelbestand (.xlsx)") }}<input type="file" name="file" accept=".xlsx" required></label>
+            <label class="check"><input type="radio" name="mode" value="select" checked> {{ _("Verschillen bekijken en per regel kiezen") }}</label>
+            <label class="check"><input type="radio" name="mode" value="overwrite"> {{ _("Alles overschrijven met het bestand") }}</label>
+            <label class="check"><input type="radio" name="mode" value="wipe"> {{ _("Eerst alle games in deze lijst wissen") }}</label>
+            <button class="primary">{{ _("Doorgaan") }}</button>
           </form>
         </section>
         <section class="box">
-          <h3>Hardware importeren</h3>
-          <p class="note">Leest het tabblad "Hardware" uit een bestand dat je hier hebt gedownload (en eventueel aangepast).</p>
+          <h3>{{ _("Hardware importeren") }}</h3>
+          <p class="note">{{ _("Leest het tabblad \"Hardware\" uit een bestand dat je hier hebt gedownload (en eventueel aangepast).") }}</p>
           <form id="hwimportform">
-            <label>Nieuwe onderdelen naar<select name="list_id" id="hwimportlist" required></select></label>
-            <label>Excelbestand (.xlsx)<input type="file" name="file" accept=".xlsx" required></label>
-            <label class="check"><input type="checkbox" name="exact" value="1"> Verwijder uit deze lijst wat niet in het bestand staat</label>
-            <button class="primary">Hardware importeren</button>
+            <label>{{ _("Nieuwe onderdelen naar") }}<select name="list_id" id="hwimportlist" required></select></label>
+            <label>{{ _("Excelbestand (.xlsx)") }}<input type="file" name="file" accept=".xlsx" required></label>
+            <label class="check"><input type="checkbox" name="exact" value="1"> {{ _("Verwijder uit deze lijst wat niet in het bestand staat") }}</label>
+            <button class="primary">{{ _("Hardware importeren") }}</button>
           </form>
         </section>
         <section class="box">
-          <h3>Exporteren</h3>
-          <p class="note">Download je games als Excelbestand, met je hardware op een eigen tabblad. Hoesfoto's zitten er niet in.</p>
-          <label>Welke lijst<select id="exportlist"></select></label>
-          <label class="check"><input type="checkbox" id="exporthardware" checked> Al mijn hardware meenemen</label>
-          <a class="button" id="exportlink" href="/api/export?hardware=1">Download als Excel</a>
+          <h3>{{ _("Exporteren") }}</h3>
+          <p class="note">{{ _("Download je games als Excelbestand, met je hardware op een eigen tabblad. Hoesfoto's zitten er niet in.") }}</p>
+          <label>{{ _("Welke lijst") }}<select id="exportlist"></select></label>
+          <label class="check"><input type="checkbox" id="exporthardware" checked> {{ _("Al mijn hardware meenemen") }}</label>
+          <a class="button" id="exportlink" href="/api/export?hardware=1">{{ _("Download als Excel") }}</a>
         </section>
       </div>
 
       {% if user.is_admin %}
       <div data-section="stats" hidden>
         <section class="box">
-          <h3>Statistieken</h3>
-          <p class="note">Aantallen over alle accounts samen, zonder namen of inhoud.</p>
+          <h3>{{ _("Statistieken") }}</h3>
+          <p class="note">{{ _("Aantallen over alle accounts samen, zonder namen of inhoud.") }}</p>
           <div id="stats" class="tiles"></div>
         </section>
       </div>
 
       <div data-section="users" hidden>
-        <section class="box"><h3>Gebruikers</h3>
-          <p class="note">{% if google %}Met een Google-adres erbij kan iemand ook met Google inloggen.{% else %}Inloggen met Google staat uit: vul GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET en PUBLIC_URL in bij de container.{% endif %}</p>
+        <section class="box"><h3>{{ _("Gebruikers") }}</h3>
+          <p class="note">{% if google %}{{ _("Met een Google-adres erbij kan iemand ook met Google inloggen.") }}{% else %}{{ _("Inloggen met Google staat uit: vul GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET en PUBLIC_URL in bij de container.") }}{% endif %}</p>
           <ul id="users"></ul></section>
-        {% if google %}<section class="box"><h3>Zelf aanmelden</h3>
-          <label>Mogen mensen zelf een account maken met Google?
+        {% if google %}<section class="box"><h3>{{ _("Zelf aanmelden") }}</h3>
+          <label>{{ _("Mogen mensen zelf een account maken met Google?") }}
             <select id="signupmode">
-              <option value="off" {% if signup == "off" %}selected{% endif %}>Nee, alleen ik maak accounts</option>
-              <option value="approve" {% if signup == "approve" %}selected{% endif %}>Ja, na mijn goedkeuring</option>
-              <option value="open" {% if signup == "open" %}selected{% endif %}>Ja, iedereen direct</option>
+              <option value="off" {% if signup == "off" %}selected{% endif %}>{{ _("Nee, alleen ik maak accounts") }}</option>
+              <option value="approve" {% if signup == "approve" %}selected{% endif %}>{{ _("Ja, na mijn goedkeuring") }}</option>
+              <option value="open" {% if signup == "open" %}selected{% endif %}>{{ _("Ja, iedereen direct") }}</option>
             </select></label>
         </section>{% endif %}
         <section class="box">
-          <h3>Gebruiker toevoegen</h3>
+          <h3>{{ _("Gebruiker toevoegen") }}</h3>
           <form id="userform">
-            <label>Gebruikersnaam<input name="username" autocapitalize="none" autocomplete="off" required></label>
-            <label>Wachtwoord (minimaal 8 tekens)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
-            <label>Google-adres (mag leeg)<input type="email" name="email" autocomplete="off"></label>
-            <button class="primary">Gebruiker toevoegen</button>
+            <label>{{ _("Gebruikersnaam") }}<input name="username" autocapitalize="none" autocomplete="off" required></label>
+            <label>{{ _("Wachtwoord (minimaal 8 tekens)") }}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <label>{{ _("Google-adres (mag leeg)") }}<input type="email" name="email" autocomplete="off"></label>
+            <button class="primary">{{ _("Gebruiker toevoegen") }}</button>
           </form>
         </section>
       </div>

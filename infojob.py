@@ -4,6 +4,7 @@ import logging
 import threading
 
 import db
+import i18n
 import igdb
 import info
 
@@ -15,7 +16,8 @@ _lock = threading.Lock()
 def status(user_id):
     job = jobs.get(user_id) or {"running": False, "done": 0, "total": 0,
                                 "found": 0, "error": None}
-    return {k: v for k, v in job.items() if k != "stop"} | {"configured": igdb.configured()}
+    return {k: v for k, v in job.items() if k != "stop"} | {"configured": igdb.configured(),
+                                                             "error": i18n.message(job["error"])}
 
 
 def stop(user_id):

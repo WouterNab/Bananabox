@@ -7,6 +7,7 @@ from functools import partial
 from flask import abort, g, jsonify, request, send_file
 
 import db
+import i18n
 import excel
 import hardware_excel
 import importer
@@ -58,7 +59,7 @@ def register(app):
                  for n in diff["new"]],
             removed=[{k: r[k] for k in ("id", "title", "platform", "edition")}
                      for r in diff["removed"]],
-            warnings=warnings[:20])
+            warnings=[i18n.message(w) for w in warnings[:20]])
 
     @app.post("/api/import")
     @login_required
@@ -107,7 +108,7 @@ def register(app):
             if mode == "wipe":
                 lists.relink(con, to["id"], on_lists)
         return jsonify(imported=len(added), updated=len(updated), deleted=len(deleted),
-                       warnings=warnings[:20])
+                       warnings=[i18n.message(w) for w in warnings[:20]])
 
     @app.get("/api/export")
     @login_required
@@ -154,4 +155,4 @@ def register(app):
             to = lists.target(con, request.form.get("list_id"), "hardware", "own")
             added, updated, deleted = hardware_excel.store(
                 con, items, to, request.form.get("exact") == "1")
-        return jsonify(imported=added, updated=updated, deleted=deleted, warnings=warnings[:20])
+        return jsonify(imported=added, updated=updated, deleted=deleted, warnings=[i18n.message(w) for w in warnings[:20]])

@@ -6,6 +6,7 @@ from flask import abort, g, jsonify, request
 import db
 import excel
 import hardware
+from i18n import t
 from web import already_done
 
 ITEM_KINDS = ["Game"] + hardware.KINDS
@@ -45,7 +46,7 @@ def ensure_defaults(con):
     for kind, name in DEFAULTS:
         con.execute("INSERT INTO lists (owner_id, name, kind, is_default) SELECT %s,%s,%s,TRUE "
                     "WHERE NOT EXISTS (SELECT 1 FROM lists WHERE owner_id=%s AND kind=%s) "
-                    "ON CONFLICT DO NOTHING", (uid, name, kind, uid, kind))
+                    "ON CONFLICT DO NOTHING", (uid, t(name), kind, uid, kind))
     con.execute("INSERT INTO lists (owner_id, name, kind) VALUES (%s,'Wishlist','wishlist') "
                 "ON CONFLICT DO NOTHING", (uid,))
 
@@ -337,7 +338,7 @@ def register(app, login_required, insert_game):
                 abort(404, "Niet gevonden.")
             if is_game:
                 game = {f: None for _, f in excel.COLUMNS}
-                game.update(title=item["title"], platform=item["platform"] or "Onbekend",
+                game.update(title=item["title"], platform=item["platform"] or t("Onbekend"),
                             remarks=item["notes"], completion="Not started",
                             date_added=dt.date.today(), features="", playing=False,
                             barcode=item["barcode"])

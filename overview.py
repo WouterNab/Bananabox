@@ -4,12 +4,15 @@ import datetime as dt
 from flask import g, render_template, request
 
 import db
+import i18n
 from web import login_required
 
 
 def euro(amount):
     if amount is None:
         return ""
+    if i18n.language() == "en":
+        return f"€ {amount:,.2f}"
     return "€ " + f"{amount:,.2f}".translate(str.maketrans(",.", ".,"))
 
 
@@ -34,7 +37,7 @@ def register(app):
                 for field in ("price", "value"):
                     row[field] = None if row[field] is None else float(row[field])
                 amount = (row.get("quantity") or 1)
-                name = row["platform"] or "Overig"
+                name = row["platform"] or i18n.t("Overig")
                 p = platforms.setdefault(name.lower(), {"name": name, "games": 0, "hardware": 0,
                                                         "price": 0, "value": 0})
                 for target in (p, total):
@@ -45,5 +48,5 @@ def register(app):
                     total[kind + "_without"] += amount
         return render_template("overview.html", user=g.user, games=games, hardware=items,
                                platforms=[platforms[k] for k in sorted(platforms)], total=total,
-                               today=dt.date.today().strftime("%d-%m-%Y"),
+                               today=dt.date.today().strftime("%d/%m/%Y" if i18n.language() == "en" else "%d-%m-%Y"),
                                short=request.args.get("kort") == "1")

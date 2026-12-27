@@ -1,9 +1,9 @@
 "use strict";
 // Offline wijzigen: wat niet verstuurd kan worden blijft op dit toestel tot er weer verbinding is.
 const QUEUE_KEY = "queue:" + document.body.dataset.user;  // per account
-const OFFLINE_FIELDS = {completion: "Status", location: "Locatie", loaned_to: "Uitgeleend aan",
-  date_loaned: "Uitgeleend op", date_completed: "Uitgespeeld op", playing: "Aan het spelen",
-  rating: "Sterren", remarks: "Opmerking"};
+const OFFLINE_FIELDS = {completion: _t("Status"), location: _t("Locatie"), loaned_to: _t("Uitgeleend aan"),
+  date_loaned: _t("Uitgeleend op"), date_completed: _t("Uitgespeeld op"), playing: _t("Aan het spelen"),
+  rating: _t("Sterren"), remarks: _t("Opmerking")};
 const changeId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2);
 let memoryQueue = [], sending = false;
 
@@ -15,7 +15,7 @@ function keep(items) {
   try { localStorage.setItem(QUEUE_KEY, JSON.stringify(items)); } catch {}
   showQueue();
 }
-const saved = () => toast("Bewaard op dit toestel. Wordt verstuurd zodra er verbinding is.");
+const saved = () => toast(_t("Bewaard op dit toestel. Wordt verstuurd zodra er verbinding is."));
 
 // Iets nieuws (game of wens). Het kenmerk voorkomt dat het twee keer aankomt.
 async function createOrQueue(url, body, label) {
@@ -59,7 +59,7 @@ async function updateGame(game, changes) {
   } catch (e) {
     if (!e.offline) throw e;
     const other = Object.keys(changes).filter(f => !(f in OFFLINE_FIELDS));
-    if (other.length) throw new Error("Dit kan alleen als je online bent.");
+    if (other.length) throw new Error(_t("Dit kan alleen als je online bent."));
     queueEdit(game, changes);
     return false;
   }
@@ -97,31 +97,32 @@ async function sendQueue() {
         if (changed) Object.assign(now.body.base, item.body.changes);
         else items.splice(items.indexOf(now), 1);
       } else if (r.status === 409 && data.conflict) now.conflict = data.conflict;
-      else now.error = data.error || "Niet gelukt (" + r.status + ")";
+      else now.error = data.error || _t("Niet gelukt (") + r.status + ")";
       keep(items);
     }
   } finally { sending = false; }
   if (done) {
-    toast(done === 1 ? "1 wijziging verstuurd" : done + " wijzigingen verstuurd");
+    toast(done === 1 ? _t("1 wijziging verstuurd") : _t("{0} wijzigingen verstuurd", done));
     await load();
     await loadLists();
   }
 }
 
 const shownValue = (field, value) => field === "completion" ? STATUS[value] || value || "-"
-  : field === "playing" ? (value ? "ja" : "nee") : value || "-";
+  : field === "playing" ? (value ? _t("ja") : _t("nee")) : value || "-";
 
 function showQueue() {
   const items = queued(), button = $("#pending");
   const problems = items.filter(i => i.conflict || i.error).length;
   button.hidden = !items.length;
-  button.textContent = problems ? `⚠ ${problems} wijziging${problems > 1 ? "en" : ""} vraagt aandacht`
-    : `⏳ ${items.length} wijziging${items.length > 1 ? "en wachten" : " wacht"}`;
+  button.textContent = problems
+    ? (problems > 1 ? _t("⚠ {0} wijzigingen vragen aandacht", problems) : _t("⚠ 1 wijziging vraagt aandacht"))
+    : (items.length > 1 ? _t("⏳ {0} wijzigingen wachten", items.length) : _t("⏳ 1 wijziging wacht"));
   $("#queueitems").replaceChildren(...items.map(item => {
     const li = el("li");
     const changes = item.gameId ? Object.entries(item.body.changes)
       .map(([f, v]) => `${OFFLINE_FIELDS[f]}: ${shownValue(f, v)}`).join(" · ")
-      : item.url.includes("/items") ? "Op de wishlist" : "Nieuwe game";
+      : item.url.includes("/items") ? _t("Op de wishlist") : _t("Nieuwe game");
     li.append(el("strong", null, item.label), el("span", "note", changes));
     const buttons = el("span", "searchrow");
     const button = (text, action) => {
@@ -132,20 +133,20 @@ function showQueue() {
     };
     const others = () => queued().filter(i => i.id !== item.id);
     if (item.conflict) {
-      li.append(el("span", "error", "Intussen ergens anders gewijzigd. Daar staat nu: " +
+      li.append(el("span", "error", _t("Intussen ergens anders gewijzigd. Daar staat nu: ") +
         Object.entries(item.conflict).map(([f, v]) => `${OFFLINE_FIELDS[f]}: ${shownValue(f, v)}`).join(" · ")));
-      button("Mijn versie", async () => {
+      button(_t("Mijn versie"), async () => {
         const all = queued(), mine = all.find(i => i.id === item.id);
         Object.assign(mine.body.base, mine.conflict);
         delete mine.conflict;
         keep(all);
         await sendQueue();
       });
-      button("Andere versie houden", async () => { keep(others()); await load(); });
+      button(_t("Andere versie houden"), async () => { keep(others()); await load(); });
     } else {
       if (item.error) li.append(el("span", "error", item.error));
-      button("Weggooien", async () => {
-        if (!confirm("Deze wijziging niet versturen?")) return;
+      button(_t("Weggooien"), async () => {
+        if (!confirm(_t("Deze wijziging niet versturen?"))) return;
         keep(others());
         await load();
       });

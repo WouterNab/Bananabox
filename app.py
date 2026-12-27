@@ -15,6 +15,7 @@ import excel
 import games
 import google_login
 import hardware
+import i18n
 import info
 import lists
 import loans
@@ -69,11 +70,12 @@ def create_app():
                                    (session["uid"],)).fetchone()
             if user and user["approved"] and user["session_version"] == session.get("sv"):
                 g.user = user
+        g.lang = (g.user and g.user["lang"]) or i18n.browser_language()
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             sent = request.headers.get("X-CSRF-Token") or request.form.get("csrf", "")
             if not hmac.compare_digest(sent.encode(), session.get("csrf", "-").encode()):
                 if request.headers.get("X-Change-Id"):  # de wachtrij probeert het later opnieuw
-                    return jsonify(error="Sessie verlopen, ververs de pagina.", expired=True), 400
+                    return jsonify(error=i18n.t("Sessie verlopen, ververs de pagina."), expired=True), 400
                 abort(400, "Sessie verlopen, ververs de pagina.")
 
     @app.after_request
@@ -95,7 +97,7 @@ def create_app():
     @app.errorhandler(404)
     @app.errorhandler(413)
     def errors(e):
-        return jsonify(error=e.description), e.code
+        return jsonify(error=i18n.message(e.description)), e.code
 
     @app.get("/sw.js")
     def service_worker():
@@ -157,6 +159,24 @@ def create_app():
                 con.execute("INSERT INTO settings VALUES (%s,%s) ON CONFLICT (key) "
                             "DO UPDATE SET value=EXCLUDED.value",
                             (f"{name}:{g.user['id']}", "1" if value else "0"))
+        return jsonify(ok=True)
+
+    app.jinja_env.globals["_"] = i18n.t
+
+    @app.context_processor
+    def language():
+        lang = i18n.language()
+        template = "Bananabox_template.xlsx" if lang == "en" else "Bananabox_sjabloon.xlsx"
+        return {"lang": lang, "dictionary": i18n.dictionary(lang), "template_file": template}
+
+    @app.put("/api/preferences/language")
+    @login_required
+    def language_preference():
+        chosen = (request.get_json(silent=True) or {}).get("lang")
+        if chosen not in i18n.LANGUAGES:
+            abort(400, "Ongeldige keuze.")
+        with db.connect() as con:
+            con.execute("UPDATE users SET lang=%s WHERE id=%s", (chosen, g.user["id"]))
         return jsonify(ok=True)
 
     auth.register(app)

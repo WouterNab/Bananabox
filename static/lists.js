@@ -2,18 +2,18 @@
 // Lijsten en wishlist. Gebruikt de hulpfuncties uit app.js.
 let myLists = [], people = [], openList = null, listItems = [], listItem = null;
 const itemForm = $("#itemform");
-const ROLE = {own: "", read: "Alleen lezen", edit: "Lezen en bewerken"};
+const ROLE = {own: "", read: _t("Alleen lezen"), edit: _t("Lezen en bewerken")};
 const TYPE = {games: "Games", hardware: "Hardware", wishlist: "Wishlist"};
 const NEW_LIST = "__nieuw__";
 const ownLists = kind => myLists.filter(l => l.kind === kind && l.role === "own");
-const listName = l => l.role === "own" ? l.name : `${l.name} (van ${l.owner})`;
+const listName = l => l.role === "own" ? l.name : _t("{0} (van {1})", l.name, l.owner);
 
 // Bovenaan Collectie en Hardware: alle eigen lijsten samen, of één lijst.
 function fillPick(select, kind, key) {
   let old = select.value;
   if (!old) try { old = localStorage.getItem(key); } catch {}
   const options = myLists.filter(l => l.kind === kind).map(l => new Option(listName(l), l.id));
-  if (ownLists(kind).length > 1) options.unshift(new Option("Alle mijn lijsten", "all"));
+  if (ownLists(kind).length > 1) options.unshift(new Option(_t("Alle mijn lijsten"), "all"));
   select.replaceChildren(...options);
   select.value = options.some(o => o.value === old) ? old : options[0].value;
 }
@@ -28,11 +28,11 @@ async function loadLists() {
   people = data.people;
   fillPick($("#listpick"), "games", "list");
   fillPick($("#hwpick"), "hardware", "hwlist");
-  fillOwn($("#importlist"), [new Option("+ Nieuwe lijst…", NEW_LIST)]);
+  fillOwn($("#importlist"), [new Option(_t("+ Nieuwe lijst…"), NEW_LIST)]);
   $("#hwimportlist").replaceChildren(...ownLists("hardware").map(l => new Option(l.name, l.id)));
   const chosen = $("#exportlist").value;
   fillOwn($("#exportlist"));
-  if (ownLists("games").length > 1) $("#exportlist").add(new Option("Alle mijn lijsten", "all"));
+  if (ownLists("games").length > 1) $("#exportlist").add(new Option(_t("Alle mijn lijsten"), "all"));
   if (chosen) $("#exportlist").value = chosen;
   exportLink();
   listButtons();
@@ -51,7 +51,7 @@ $("#exportlist").onchange = $("#exporthardware").onchange = exportLink;
 $("#importlist").onchange = run(async e => {
   const select = e.target;
   if (select.value !== NEW_LIST) return;
-  const name = (prompt("Naam van de nieuwe gameslijst:") || "").trim();
+  const name = (prompt(_t("Naam van de nieuwe gameslijst:")) || "").trim();
   select.selectedIndex = 0;
   if (!name) return;
   const made = await api("/api/lists", "POST", {name, kind: "games"});
@@ -71,8 +71,8 @@ function showOverview() {
     b.append(el("span", "note", TYPE[l.kind]),
       el("strong", null, (l.kind === "wishlist" ? "★ " : "") + l.name),
       el("span", "sub", `${l.items} ${l.items === 1 ? "item" : "items"}`),
-      el("span", "note", l.role === "own" ? (shared ? `Gedeeld met ${shared}` : "Privé")
-        : `Van ${l.owner} · ${ROLE[l.role]}`));
+      el("span", "note", l.role === "own" ? (shared ? _t("Gedeeld met {0}", shared) : _t("Privé"))
+        : _t("Van {0} · {1}", l.owner, ROLE[l.role])));
     b.onclick = run(() => openTile(l));
     return b;
   };
@@ -100,7 +100,7 @@ async function showList(id) {
   $("#listoverview").hidden = true;
   $("#listdetail").hidden = false;
   $("#listtitle").textContent = openList.name;
-  $("#listsub").textContent = openList.role === "own" ? "" : `Van ${openList.owner} · ${ROLE[openList.role]}`;
+  $("#listsub").textContent = openList.role === "own" ? "" : _t("Van {0} · {1}", openList.owner, ROLE[openList.role]);
   $("#additem").hidden = openList.role === "read";
   $("#listq").value = "";
   renderItems();
@@ -109,13 +109,13 @@ function renderItems() {
   const words = norm($("#listq").value).split(/\s+/).filter(Boolean);
   const found = listItems.filter(i => words.every(w => tight([i.title, i.platform, i.notes].join(" ")).includes(w)));
   $("#listitems").replaceChildren(...found.map(itemRow));
-  if (!found.length) $("#listitems").append(el("p", "note", listItems.length ? "Niets gevonden."
-    : "Deze lijst is nog leeg."));
+  if (!found.length) $("#listitems").append(el("p", "note", listItems.length ? _t("Niets gevonden.")
+    : _t("Deze lijst is nog leeg.")));
 }
-const PRIORITY = {1: "Hoog", 2: "Gemiddeld", 3: "Laag"};
+const PRIORITY = {1: _t("Hoog"), 2: _t("Gemiddeld"), 3: _t("Laag")};
 function wishText(item) {
-  return [item.priority ? "Prioriteit " + PRIORITY[item.priority].toLowerCase() : null,
-    item.max_price != null ? "max. " + euro.format(item.max_price) : null].filter(Boolean).join(" · ");
+  return [item.priority ? _t("Prioriteit ") + PRIORITY[item.priority].toLowerCase() : null,
+    item.max_price != null ? _t("max. ") + euro.format(item.max_price) : null].filter(Boolean).join(" · ");
 }
 function itemRow(item) {
   const row = el("button", "item");
@@ -123,7 +123,7 @@ function itemRow(item) {
   const art = el("span", "thumb h" + hue(item.platform || ""));
   const text = el("span", "itemtext");
   text.append(el("strong", null, item.title),
-    el("span", "sub", [item.kind === "Game" ? null : item.kind, item.platform].filter(Boolean).join(" · ")));
+    el("span", "sub", [item.kind === "Game" ? null : _t(item.kind), item.platform].filter(Boolean).join(" · ")));
   const wish = wishText(item);
   if (wish) text.append(el("span", "wish", wish));
   if (item.notes) text.append(el("span", "note", item.notes));
@@ -141,7 +141,7 @@ function openItem(item) {
   for (const input of itemForm.elements)
     if (input.name) input.value = item?.[input.name] ?? (input.name === "kind" ? "Game" : "");
   itemForm.platform.required = false;
-  $("#itemtitle").textContent = !item ? "Toevoegen" : item.title;
+  $("#itemtitle").textContent = !item ? _t("Toevoegen") : item.title;
   $("#itemfields").disabled = !mayEdit;
   $("#itemsave").hidden = !mayEdit;
   $("#itemdelete").hidden = !item || !mayEdit;
@@ -166,10 +166,10 @@ itemForm.onsubmit = run(async e => {
   if (listItem) await api(itemUrl(), "PUT", data);
   else if (!await createOrQueue(itemUrl(), data, data.title)) return $("#itemform").closest("dialog").close();
   await refreshList();
-  toast("Opgeslagen");
+  toast(_t("Opgeslagen"));
 });
 $("#itemdelete").onclick = run(async () => {
-  if (!confirm(`"${listItem.title}" van de wishlist halen?`)) return;
+  if (!confirm(_t("\"{0}\" van de wishlist halen?", listItem.title))) return;
   await api(itemUrl(), "DELETE");
   await refreshList();
 });
@@ -180,7 +180,7 @@ $("#itembought").onclick = run(async () => {
     const r = await api(itemUrl() + "/bought", "POST", {list_id: $("#buyto").value});
     await refreshList();
     await load();
-    toast("Toegevoegd aan " + r.list);
+    toast(_t("Toegevoegd aan ") + r.list);
   } finally { button.disabled = false; }
 });
 
@@ -195,7 +195,7 @@ function renderPicker() {
     row.type = "button";
     row.disabled = onList.has(game.id);
     row.append(el("span", "name", game.title), el("span", "sub",
-      [game.platform, game.edition, onList.has(game.id) ? "✓ op lijst" : null].filter(Boolean).join(" · ")));
+      [game.platform, game.edition, onList.has(game.id) ? _t("✓ op lijst") : null].filter(Boolean).join(" · ")));
     row.onclick = run(async () => {
       row.disabled = true;
       await api(`/api/lists/${$("#listpick").value}/games/${game.id}`, "POST");
@@ -205,8 +205,8 @@ function renderPicker() {
     });
     return row;
   }));
-  if (words.length && !found.length) $("#pickresults").append(el("p", "note", "Geen games gevonden."));
-  if (found.length > 50) $("#pickresults").append(el("p", "note", "Typ verder om de lijst korter te maken."));
+  if (words.length && !found.length) $("#pickresults").append(el("p", "note", _t("Geen games gevonden.")));
+  if (found.length > 50) $("#pickresults").append(el("p", "note", _t("Typ verder om de lijst korter te maken.")));
 }
 $("#addlinked").onclick = run(async () => {
   pickable = await api("/api/games?list=all");
@@ -232,7 +232,7 @@ async function editorLists(game) {
     check.onchange = run(async () => {
       try {
         await api(`/api/lists/${l.id}/games/${game.id}`, check.checked ? "POST" : "DELETE");
-        toast(check.checked ? `Op ${l.name} gezet` : `Van ${l.name} gehaald`);
+        toast(check.checked ? _t("Op {0} gezet", l.name) : _t("Van {0} gehaald", l.name));
         await load();
         await loadLists();
       } catch (e) { check.checked = !check.checked; throw e; }
@@ -251,12 +251,12 @@ async function afterManage() {
 async function removeList(l) {
   const what = l.kind === "hardware" ? "hardware" : "games";
   if (!l.items) {
-    if (!confirm(`Lege lijst "${l.name}" verwijderen?`)) return;
+    if (!confirm(_t("Lege lijst \"{0}\" verwijderen?", l.name))) return;
   } else {
-    const typed = prompt(`LET OP: alle ${what} die in "${l.name}" thuishoren worden definitief verwijderd, `
-      + `met foto's. Typ de naam van de lijst om door te gaan.`);
+    const typed = prompt(_t("LET OP: alle {0} die in \"{1}\" thuishoren worden definitief verwijderd, ", what, l.name)
+      + _t("met foto's. Typ de naam van de lijst om door te gaan."));
     if (typed === null) return;
-    if (typed.trim() !== l.name) return toast("Naam klopt niet, niets verwijderd.");
+    if (typed.trim() !== l.name) return toast(_t("Naam klopt niet, niets verwijderd."));
   }
   await api("/api/lists/" + l.id, "DELETE");
   await afterManage();
@@ -267,48 +267,48 @@ function renderManage() {
     box.append(el("p", "note", `${TYPE[l.kind]} · ${l.items} ${l.items === 1 ? "item" : "items"}`));
     if (l.kind === "wishlist") box.append(el("h3", null, "★ " + l.name));
     else {
-      const form = el("form", "rename"), input = el("input"), save = el("button", null, "Naam opslaan");
-      input.value = l.name; input.required = true; input.maxLength = 80; input.setAttribute("aria-label", "Naam van de lijst");
+      const form = el("form", "rename"), input = el("input"), save = el("button", null, _t("Naam opslaan"));
+      input.value = l.name; input.required = true; input.maxLength = 80; input.setAttribute("aria-label", _t("Naam van de lijst"));
       form.onsubmit = run(async e => {
         e.preventDefault();
         await api("/api/lists/" + l.id, "PUT", {name: input.value});
-        await afterManage(); toast("Naam opgeslagen");
+        await afterManage(); toast(_t("Naam opgeslagen"));
       });
       form.append(input, save);
       if (ownLists(l.kind).length > 1) {
-        const remove = el("button", "danger", "Verwijderen");
+        const remove = el("button", "danger", _t("Verwijderen"));
         remove.type = "button";
         remove.onclick = run(() => removeList(l));
         form.append(remove);
       }
       box.append(form);
     }
-    box.append(el("p", "note", "Delen met"));
+    box.append(el("p", "note", _t("Delen met")));
     for (const person of people.filter(person => l.shares[person.id])) {
       const label = el("label", "share"), select = el("select");
-      select.append(new Option("Niet delen", ""), new Option("Alleen lezen", "read"), new Option("Lezen en bewerken", "edit"));
+      select.append(new Option(_t("Niet delen"), ""), new Option(_t("Alleen lezen"), "read"), new Option(_t("Lezen en bewerken"), "edit"));
       select.value = l.shares[person.id] || "";
       select.onchange = run(async () => {
         try {
           await api(`/api/lists/${l.id}/shares/${person.id}`, "PUT", {role: select.value});
-          toast("Delen aangepast");
+          toast(_t("Delen aangepast"));
         } finally { await loadLists(); renderManage(); }
       });
       label.append(el("span", null, person.username), select);
       box.append(label);
     }
-    const add = el("form", "shareadd"), who = el("input"), role = el("select"), go = el("button", null, "Delen");
+    const add = el("form", "shareadd"), who = el("input"), role = el("select"), go = el("button", null, _t("Delen"));
     who.required = true;
-    who.placeholder = "Gebruikersnaam of Google-adres";
-    who.setAttribute("aria-label", "Delen met wie");
+    who.placeholder = _t("Gebruikersnaam of Google-adres");
+    who.setAttribute("aria-label", _t("Delen met wie"));
     who.autocapitalize = "none";
-    role.setAttribute("aria-label", "Rechten");
-    role.append(new Option("Alleen lezen", "read"), new Option("Lezen en bewerken", "edit"));
+    role.setAttribute("aria-label", _t("Rechten"));
+    role.append(new Option(_t("Alleen lezen"), "read"), new Option(_t("Lezen en bewerken"), "edit"));
     add.append(who, role, go);
     add.onsubmit = run(async e => {
       e.preventDefault();
       const r = await api(`/api/lists/${l.id}/shares`, "POST", {who: who.value, role: role.value});
-      toast("Gedeeld met " + r.username);
+      toast(_t("Gedeeld met ") + r.username);
       await loadLists();
       renderManage();
     });
@@ -328,7 +328,7 @@ $("#newlist").onsubmit = run(async e => {
   e.preventDefault();
   await api("/api/lists", "POST", Object.fromEntries(new FormData(e.target)));
   e.target.reset();
-  await loadLists(); renderManage(); toast("Lijst aangemaakt");
+  await loadLists(); renderManage(); toast(_t("Lijst aangemaakt"));
 });
 $("#listq").oninput = renderItems;
 $("#additem").onclick = () => openItem(null);

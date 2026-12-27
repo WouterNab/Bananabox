@@ -238,6 +238,16 @@ bedragen die je zelf hebt ingevuld.
 Op het **Dashboard** zie je per jaar wat je hebt toegevoegd en uitgespeeld. Op de
 wishlist kun je een prioriteit en maximumprijs invullen.
 
+## Taal (Nederlands / English)
+
+Iedere gebruiker kiest zijn eigen taal onder **☰ → Account**. Het inlogscherm volgt
+de taal van de browser. Wat je zelf invoert en informatie van andere websites
+(zoals game-omschrijvingen) wordt niet vertaald.
+
+Nieuwe tekst toevoegen: schrijf hem in het Nederlands als `_t("…")` (JavaScript),
+`_("…")` (schermen) of `t("…")` (Python) en zet de vertaling in `lang/en.json`.
+`tests/test_i18n.py` controleert of er niets ontbreekt.
+
 ## Toegang via https
 
 Gebruik je een domeinnaam met https, zet dan bij de container **Alleen https**

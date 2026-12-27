@@ -3,10 +3,10 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const csrf = $('meta[name=csrf]').content;
 const FEATURES = document.body.dataset.features.split(",");
-const STATUS = {"Not started": "Niet begonnen", "Started": "Begonnen", "Main story": "Verhaal uit",
-  "Story and DLC": "Verhaal + DLC", "Completed 100%": "100% voltooid", "Unending": "Eindeloos"};
-const LABELS = {platform: "Alle platforms", completion: "Elke status", location: "Alle locaties",
-  series: "Alle series", genre: "Alle genres", features: "Alle kenmerken"};
+const STATUS = {"Not started": _t("Niet begonnen"), "Started": _t("Begonnen"), "Main story": _t("Verhaal uit"),
+  "Story and DLC": _t("Verhaal + DLC"), "Completed 100%": _t("100% voltooid"), "Unending": _t("Eindeloos")};
+const LABELS = {platform: _t("Alle platforms"), completion: _t("Elke status"), location: _t("Alle locaties"),
+  series: _t("Alle series"), genre: _t("Alle genres"), features: _t("Alle kenmerken")};
 const PAGE = 120;
 let games = [], shown = [], limit = PAGE, current = null, listView = false, pick = null;
 let selection = null;  // gekozen game-id's tijdens "Selecteren" (zie bulk.js)
@@ -18,7 +18,7 @@ const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toL
   .replace(/['’.:\-_!,]/g, "");
 // Zonder spaties en leestekens, zodat "blackflag" ook "Black Flag" vindt.
 const tight = s => norm(s).replace(/[^\p{L}\p{N}]/gu, "");
-const cmp = new Intl.Collator("nl", {numeric: true, sensitivity: "base"}).compare;
+const cmp = new Intl.Collator(document.documentElement.lang || "nl", {numeric: true, sensitivity: "base"}).compare;
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -34,7 +34,7 @@ function toast(message) {
   toast.timer = setTimeout(() => t.hidePopover(), 4000);
 }
 function offlineError() {
-  const error = new Error("Geen verbinding. Dit kan alleen als je online bent.");
+  const error = new Error(_t("Geen verbinding. Dit kan alleen als je online bent."));
   error.offline = true;
   return error;
 }
@@ -49,9 +49,9 @@ async function api(url, method = "GET", body, headers) {
   catch { throw offlineError(); }
   if ([502, 503, 504].includes(r.status)) throw offlineError();
   if (method === "GET") $("#offline").hidden = !r.headers.has("X-Offline");
-  if (r.status === 401) { location.href = "/login"; throw new Error("Niet ingelogd"); }
+  if (r.status === 401) { location.href = "/login"; throw new Error(_t("Niet ingelogd")); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || "Er ging iets mis (" + r.status + ")");
+  if (!r.ok) throw new Error(data.error || _t("Er ging iets mis (") + r.status + ")");
   return data;
 }
 const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
@@ -125,15 +125,15 @@ function apply(keep) {
   $("#reset").hidden = !active.length && !ranges.length && !words.length && !pick;
   const total = new Set(games.map(g => g.key)).size, copies = shown.length;
   shown = group(shown);
-  $("#count").textContent = (shown.length === total ? `${total} titels` : `${shown.length} van ${total} titels`)
-    + ` · ${copies} exemplaren`;
-  if (guessed && copies) $("#count").textContent = "Niets precies zo gevonden, wel dit: " + $("#count").textContent;
+  $("#count").textContent = (shown.length === total ? _t("{0} titels", total) : _t("{0} van {1} titels", shown.length, total))
+    + _t(" · {0} exemplaren", copies);
+  if (guessed && copies) $("#count").textContent = _t("Niets precies zo gevonden, wel dit: ") + $("#count").textContent;
   // Score en speeltijd zijn er pas als de informatie is opgehaald.
-  const unknown = [["hours", "speeltijd"], ["score", "score"]]
+  const unknown = [["hours", _t("speeltijd")], ["score", "score"]]
     .filter(([field]) => sort === field || ranges.some(r => r[0] === field))
     .map(([field, name]) => [games.filter(g => g[field] == null).length, name])
-    .filter(([without]) => without).map(([without, name]) => `${without} zonder ${name}`);
-  if (unknown.length) $("#count").textContent += ` · ${unknown.join(", ")} (ophalen via ☰ → Game-informatie)`;
+    .filter(([without]) => without).map(([without, name]) => _t("{0} zonder {1}", without, name));
+  if (unknown.length) $("#count").textContent += _t(" · {0} (ophalen via ☰ → Game-informatie)", unknown.join(", "));
   if (keep !== true) limit = PAGE;
   render();
   renderPlaying();
@@ -183,8 +183,8 @@ function card({found, copies}) {
     info.append(el("span", "status s-" + g.completion.split(" ")[0], STATUS[g.completion] || g.completion));
   const stars = Math.max(0, ...copies.map(c => c.rating || 0));
   if (stars) info.append(el("span", "rated", "★".repeat(stars)));
-  if (copies.some(c => queued().some(i => i.gameId === c.id))) info.append(el("span", "waiting", "⏳ Nog niet verstuurd"));
-  if (copies.some(c => c.loaned_to)) info.append(el("span", "loaned", "Uitgeleend"));
+  if (copies.some(c => queued().some(i => i.gameId === c.id))) info.append(el("span", "waiting", _t("⏳ Nog niet verstuurd")));
+  if (copies.some(c => c.loaned_to)) info.append(el("span", "loaned", _t("Uitgeleend")));
   b.append(art, info);
   if (selection) {
     const mine = found.filter(c => c.can_edit), all = () => mine.length && mine.every(c => selection.has(c.id));
@@ -194,7 +194,7 @@ function card({found, copies}) {
   b.onclick = () => {
     if (selection) {
       const mine = found.filter(c => c.can_edit), on = !mine.every(c => selection.has(c.id));
-      if (!mine.length) return toast("Deze mag je niet aanpassen.");
+      if (!mine.length) return toast(_t("Deze mag je niet aanpassen."));
       mine.forEach(c => on ? selection.add(c.id) : selection.delete(c.id));
       b.classList.toggle("selected", on);
       b.setAttribute("aria-pressed", on);
@@ -237,18 +237,18 @@ function redraw() {
 function render() {
   const box = $("#games");
   box.className = listView ? "list" : "grid";
-  $("#view").textContent = listView ? "▦ Tegels" : "☰ Lijst";
+  $("#view").textContent = listView ? _t("▦ Tegels") : _t("☰ Lijst");
   box.replaceChildren(...shown.slice(0, limit).map(card));
-  if (!shown.length) box.append(games.length ? el("p", "empty", "Geen games gevonden.") : welcome());
+  if (!shown.length) box.append(games.length ? el("p", "empty", _t("Geen games gevonden.")) : welcome());
   watchMore();
 }
 // Een lege lijst: meteen de drie manieren om te beginnen.
 function welcome() {
   const box = el("div", "empty welcome");
-  box.append(el("h2", null, "Welkom bij Bananabox"), el("p", null, "Deze lijst is nog leeg. Hoe wil je beginnen?"));
-  for (const [text, action] of [["+ Game toevoegen", () => openEditor(null)],
-    ["📷 Streepjescode scannen", () => $("#scanbutton").click()],
-    ["Excel importeren", () => { $("#menu").click(); openSection("excel"); }]]) {
+  box.append(el("h2", null, _t("Welkom bij Bananabox")), el("p", null, _t("Deze lijst is nog leeg. Hoe wil je beginnen?")));
+  for (const [text, action] of [[_t("+ Game toevoegen"), () => openEditor(null)],
+    [_t("📷 Streepjescode scannen"), () => $("#scanbutton").click()],
+    [_t("Excel importeren"), () => { $("#menu").click(); openSection("excel"); }]]) {
     const b = el("button", null, text);
     b.type = "button";
     b.onclick = action;

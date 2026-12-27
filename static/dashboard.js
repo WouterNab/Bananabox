@@ -32,19 +32,19 @@ function bars(title, field, max, note) {
   const counts = new Map(), missing = games.filter(g => !g[field]).length;
   games.forEach(g => g[field] && counts.set(g[field], (counts.get(g[field]) || 0) + 1));
   const rows = [...counts].sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])).slice(0, max || Infinity);
-  const p = panel(title, [note, missing ? `${missing} games zonder waarde niet meegeteld.` : ""].filter(Boolean).join(" "));
+  const p = panel(title, [note, missing ? _t("{0} games zonder waarde niet meegeteld.", missing) : ""].filter(Boolean).join(" "));
   const top = rows.length ? rows[0][1] : 1;
   for (const [value, n] of rows) {
     const row = el("button", "barrow"), track = el("span", "track"), fill = el("span", "fill");
     fill.style.width = (n / top * 100) + "%";
     track.append(fill);
-    row.title = `${STATUS[value] || value}: ${n} van ${games.length} games (${Math.round(n / games.length * 100)}%)`;
+    row.title = _t("{0}: {1} van {2} games ({3}%)", STATUS[value] || value, n, games.length, Math.round(n / games.length * 100));
     row.append(el("span", "name", STATUS[value] || value), track, el("span", "num", n));
     row.onclick = () => drill(field in LABELS ? field : null, value,
       field in LABELS ? null : games.filter(g => g[field] === value).map(g => g.id));
     p.append(row);
   }
-  if (!rows.length) p.append(el("p", "note", "Nog niets ingevuld."));
+  if (!rows.length) p.append(el("p", "note", _t("Nog niets ingevuld.")));
   return p;
 }
 function groupBy(key) {
@@ -61,7 +61,7 @@ function dupList(title, note, groups, describe) {
     row.onclick = () => drill(null, null, group.map(g => g.id));
     box.append(row);
   }
-  if (!groups.length) box.append(el("p", "note", "Geen gevonden."));
+  if (!groups.length) box.append(el("p", "note", _t("Geen gevonden.")));
   p.append(box);
   return p;
 }
@@ -71,9 +71,9 @@ function renderDash() {
   const multi = groupBy(titleKey).filter(x => new Set(x.map(g => g.platform)).size > 1);
   const done = games.filter(g => ["Main story", "Story and DLC", "Completed 100%"].includes(g.completion)).length;
   const tiles = el("div", "tiles");
-  for (const [label, value] of [["Games", games.length], ["Platforms", values("platform").length],
-      ["Uitgespeeld", games.length ? Math.round(done / games.length * 100) + "%" : "0%"],
-      ["Extra exemplaren", exact.reduce((n, x) => n + x.length - 1, 0)]]) {
+  for (const [label, value] of [[_t("Games"), games.length], [_t("Platforms"), values("platform").length],
+      [_t("Uitgespeeld"), games.length ? Math.round(done / games.length * 100) + "%" : "0%"],
+      [_t("Extra exemplaren"), exact.reduce((n, x) => n + x.length - 1, 0)]]) {
     const tile = el("div", "tile");
     tile.append(el("span", "note", label), el("strong", null, value));
     tiles.append(tile);
@@ -81,21 +81,21 @@ function renderDash() {
   const grid = el("div", "panels");
   grid.append(
     worth(),
-    bars("Games per platform", "platform"),
+    bars(_t("Games per platform"), "platform"),
     backlog(),
     completeness(),
     genrePanel(),
     yearPanel(),
     recapPanel(),
-    bars("Voortgang", "completion"),
-    bars("Locatie", "location"),
-    bars("Grootste series", "series", 10, "Top 10."),
-    bars("Staat van de game", "cond_game"),
-    dupList("Dubbel", "Zelfde titel, platform en editie.", exact, x => `${x[0].platform} · ${x.length}x`),
-    dupList("Op meerdere platforms", "Zelfde titel op verschillende platforms.", multi,
+    bars(_t("Voortgang"), "completion"),
+    bars(_t("Locatie"), "location"),
+    bars(_t("Grootste series"), "series", 10, _t("Top 10.")),
+    bars(_t("Staat van de game"), "cond_game"),
+    dupList(_t("Dubbel"), _t("Zelfde titel, platform en editie."), exact, x => `${x[0].platform} · ${x.length}x`),
+    dupList(_t("Op meerdere platforms"), _t("Zelfde titel op verschillende platforms."), multi,
       x => [...new Set(x.map(g => g.platform))].join(", ")));
   const pickRow = el("div", "filters"), select = el("select", "listpick");
-  select.setAttribute("aria-label", "Lijst");
+  select.setAttribute("aria-label", _t("Lijst"));
   select.append(...[...$("#listpick").options].map(o => new Option(o.text, o.value)));
   select.value = $("#listpick").value;
   select.onchange = () => { $("#listpick").value = select.value; run(changeList)(); };

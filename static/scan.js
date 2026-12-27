@@ -10,7 +10,7 @@ const inSeries = () => $("#scanseries").checked;
 function showLog() {
   $("#scanlogbox").hidden = !scanned.length;
   const linked = scanned.filter(s => s.linked).length;
-  $("#scanlogtitle").textContent = `${scanned.length} gescand` + (linked ? ` · ${linked} gekoppeld` : "");
+  $("#scanlogtitle").textContent = _t("{0} gescand", scanned.length) + (linked ? _t(" · {0} gekoppeld", linked) : "");
   $("#scanlog").replaceChildren(...scanned.map(s => el("li", null, s.text)));
 }
 // Bij een reeks: onthouden en door naar de volgende.
@@ -59,7 +59,7 @@ async function openScan() {
   $("#scancode").value = "";
   $("#scannote").textContent = "";
   if (!scanner.open) scanner.showModal();
-  if (await startCamera(round)) $("#scannote").textContent = "Richt de camera op de streepjescode.";
+  if (await startCamera(round)) $("#scannote").textContent = _t("Richt de camera op de streepjescode.");
 }
 const normalCode = text => {
   const digits = text.replace(/\D/g, "");
@@ -78,7 +78,7 @@ function show(g) {
 }
 async function lookUp(text) {
   const code = normalCode(text), box = $("#scanresults");
-  if (code.length < 6) { toast("Dit is geen volledige streepjescode."); return; }
+  if (code.length < 6) { toast(_t("Dit is geen volledige streepjescode.")); return; }
   const round = ++scanRound;
   stopCamera();
   $("#scancode").value = code;
@@ -92,12 +92,12 @@ async function lookUp(text) {
     const wished = await wishFor(code);
     if (round !== scanRound) return;
     linkTo(code, pool);
-    if (wished) $("#scannote").textContent = `☆ Staat op je wishlist: ${[wished.title, wished.platform, wishText(wished)].filter(Boolean).join(" · ")}. Heb je hem nu? Koppel hem hieronder.`;
+    if (wished) $("#scannote").textContent = _t("☆ Staat op je wishlist: {0}. Heb je hem nu? Koppel hem hieronder.", [wished.title, wished.platform, wishText(wished)].filter(Boolean).join(" · "));
     return;
   }
-  if (inSeries()) return next("✓ Heb je al: " + known.map(gameLabel).join(", "));
-  $("#scannote").textContent = "✓ Deze heb je al:";
-  const other = el("button", null, "Aan een andere game koppelen");
+  if (inSeries()) return next(_t("✓ Heb je al: ") + known.map(gameLabel).join(", "));
+  $("#scannote").textContent = _t("✓ Deze heb je al:");
+  const other = el("button", null, _t("Aan een andere game koppelen"));
   other.type = "button";
   other.onclick = () => linkTo(code, pool);
   box.replaceChildren(...known.map(g => resultRow(g, () => show(g))), againButton(), other);
@@ -106,12 +106,12 @@ async function lookUp(text) {
 async function pickGame(g, shot) {
   if (shot) scanShot = {id: g.id, file: shot};
   const code = pendingCode;
-  if (!code || !g.can_edit) return inSeries() ? next("✓ Heb je al: " + gameLabel(g)) : show(g);
-  if (g.barcode && g.barcode !== code && !confirm("Deze game heeft al een andere streepjescode. Vervangen?")) return;
+  if (!code || !g.can_edit) return inSeries() ? next(_t("✓ Heb je al: ") + gameLabel(g)) : show(g);
+  if (g.barcode && g.barcode !== code && !confirm(_t("Deze game heeft al een andere streepjescode. Vervangen?"))) return;
   await api("/api/games/" + g.id, "PUT", {...g, barcode: code});
   await load();
-  toast("Streepjescode gekoppeld");
-  if (inSeries()) return next("🔗 Gekoppeld: " + gameLabel(g), true);
+  toast(_t("Streepjescode gekoppeld"));
+  if (inSeries()) return next(_t("🔗 Gekoppeld: ") + gameLabel(g), true);
   show(games.find(x => x.id === g.id) || {...g, barcode: code});
 }
 function coverRow(g, shot) {
@@ -129,8 +129,8 @@ function coverRow(g, shot) {
 function nameSearch(pool) {
   const search = el("input"), found = el("div");
   search.type = "search";
-  search.placeholder = "Naam van de game…";
-  search.setAttribute("aria-label", "Naam van de game");
+  search.placeholder = _t("Naam van de game…");
+  search.setAttribute("aria-label", _t("Naam van de game"));
   search.autocomplete = "off";
   search.oninput = () => {
     const words = norm(search.value).split(/\s+/).filter(Boolean);
@@ -139,13 +139,13 @@ function nameSearch(pool) {
     if (words.length && !hits.length) hits = matches(roughly);
     hits.sort((a, b) => cmp(a.title, b.title) || cmp(a.platform, b.platform));
     found.replaceChildren(...hits.slice(0, 50).map(g => resultRow(g, () => pickGame(g))));
-    if (hits.length > 50) found.append(el("p", "note", "Er zijn er meer. Typ iets preciezer."));
-    if (words.length && !hits.length) found.append(el("p", "note", "Niet in je collectie."));
+    if (hits.length > 50) found.append(el("p", "note", _t("Er zijn er meer. Typ iets preciezer.")));
+    if (words.length && !hits.length) found.append(el("p", "note", _t("Niet in je collectie.")));
   };
   return [search, found];
 }
 function addButton() {
-  const code = pendingCode, add = el("button", "primary", code ? "+ Nieuwe game met deze code" : "+ Nieuwe game");
+  const code = pendingCode, add = el("button", "primary", code ? _t("+ Nieuwe game met deze code") : _t("+ Nieuwe game"));
   add.type = "button";
   add.onclick = () => {
     scanner.close();
@@ -163,18 +163,18 @@ async function wishFor(code) {
 }
 // Niet in je collectie: op de wishlist zetten, met de streepjescode erbij.
 function wishButton() {
-  const code = pendingCode, button = el("button", null, "☆ Op wishlist");
+  const code = pendingCode, button = el("button", null, _t("☆ Op wishlist"));
   button.type = "button";
   button.hidden = !wishlistId();
   button.onclick = () => {
     const box = $("#scanresults"), typed = box.querySelector("input[type=search]")?.value || "";
-    const wish = el("form"), title = el("input"), platform = el("input"), save = el("button", "primary", "Op wishlist zetten");
+    const wish = el("form"), title = el("input"), platform = el("input"), save = el("button", "primary", _t("Op wishlist zetten"));
     title.required = true;
     title.value = typed;
-    title.placeholder = "Naam van de game";
-    title.setAttribute("aria-label", "Naam van de game");
-    platform.placeholder = "Platform";
-    platform.setAttribute("aria-label", "Platform");
+    title.placeholder = _t("Naam van de game");
+    title.setAttribute("aria-label", _t("Naam van de game"));
+    platform.placeholder = _t("Platform");
+    platform.setAttribute("aria-label", _t("Platform"));
     platform.setAttribute("list", "l-platform");
     wish.id = "wishform";
     wish.append(title, platform, save);
@@ -185,13 +185,13 @@ function wishButton() {
         if (await createOrQueue(`/api/lists/${wishlistId()}/items`,
           {title: title.value, platform: platform.value, kind: "Game", barcode: code}, title.value)) {
           await loadLists();
-          toast("Op je wishlist gezet");
+          toast(_t("Op je wishlist gezet"));
         }
       } finally { save.disabled = false; }
-      if (inSeries()) return next("☆ Op wishlist: " + title.value);
+      if (inSeries()) return next(_t("☆ Op wishlist: ") + title.value);
       scanner.close();
     });
-    $("#scannote").textContent = "Wat wil je op je wishlist zetten?";
+    $("#scannote").textContent = _t("Wat wil je op je wishlist zetten?");
     box.replaceChildren(wish, againButton());
     title.focus();
   };
@@ -201,7 +201,7 @@ function wishButton() {
 function linkTo(code, pool) {
   pendingCode = code;
   scanner.classList.add("linking");  // de knoppen voor de streepjescode zijn nu niet meer nodig
-  $("#scannote").textContent = `Code ${code}. Bij welke game hoort hij? Typ een deel van de naam en tik de game aan, of maak een foto van de voorkant.`;
+  $("#scannote").textContent = _t("Code {0}. Bij welke game hoort hij? Typ een deel van de naam en tik de game aan, of maak een foto van de voorkant.", code);
   const [search, found] = nameSearch(pool);
   $("#scanresults").replaceChildren(search, found, addButton(), wishButton(), againButton());
   search.focus();
@@ -214,7 +214,7 @@ $("#scanfront").onchange = run(async e => {
   const round = ++scanRound;
   stopCamera();
   $("#scanresults").replaceChildren();
-  $("#scannote").textContent = "Voorkant bekijken…";
+  $("#scannote").textContent = _t("Voorkant bekijken…");
   let ids, all;
   try {
     ids = (await api("/api/frontcover", "POST", await shrink(file, 2400))).ids;
@@ -226,8 +226,8 @@ $("#scanfront").onchange = run(async e => {
   if (round !== scanRound) return;
   const pool = new Map(games.concat(all).map(g => [g.id, g]));
   const hits = ids.map(id => pool.get(id)).filter(Boolean);
-  $("#scannote").textContent = hits.length ? "Is het een van deze? Tik hem aan."
-    : "Niets herkend. Probeer het recht van voren met goed licht, of typ een deel van de naam.";
+  $("#scannote").textContent = hits.length ? _t("Is het een van deze? Tik hem aan.")
+    : _t("Niets herkend. Probeer het recht van voren met goed licht, of typ een deel van de naam.");
   scanner.classList.add("linking");  // zodat de gevonden games meteen in beeld staan
   const [search, found] = nameSearch(pool);
   $("#scanresults").replaceChildren(...hits.map(g => coverRow(g, file)), search, found, addButton(), wishButton(), againButton());
@@ -241,10 +241,10 @@ function prepare(g) {
   return g;
 }
 function againButton() {
-  const b = el("button", null, "Nog een scannen");
+  const b = el("button", null, _t("Nog een scannen"));
   b.type = "button";
   b.onclick = run(async () => {
-    if (inSeries() && pendingCode) return next("– Overgeslagen: " + pendingCode);
+    if (inSeries() && pendingCode) return next(_t("– Overgeslagen: ") + pendingCode);
     await openScan();
   });
   return b;
@@ -258,13 +258,13 @@ $("#scanfile").onchange = run(async e => {
   stopCamera();
   scanner.classList.remove("linking");
   $("#scanresults").replaceChildren();
-  $("#scannote").textContent = "Foto lezen…";
+  $("#scannote").textContent = _t("Foto lezen…");
   let code = null;
   try { code = (await api("/api/barcode", "POST", await shrink(file, 1600))).code; }
   finally { if (round === scanRound) $("#scannote").textContent = ""; }
   if (round !== scanRound) return;
   if (code) await lookUp(code);
-  else $("#scannote").textContent = "Geen streepjescode herkend. Houd de code recht, scherp en goed verlicht, of typ het nummer.";
+  else $("#scannote").textContent = _t("Geen streepjescode herkend. Houd de code recht, scherp en goed verlicht, of typ het nummer.");
 });
 $("#scanform").onsubmit = run(async e => { e.preventDefault(); await lookUp($("#scancode").value); });
 $("#scanbutton").onclick = run(async () => {

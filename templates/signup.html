@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bananabox - account maken</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
+<html lang="{{ lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ _("Bananabox - account maken") }}</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
 <link rel="icon" href="/static/icon.svg?v={{ v }}">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{ v }}"></head>
 <body class="login">
 <form method="post" action="/auth/signup" class="panel">
   <img src="/static/icon.svg?v={{ v }}" alt="" width="56" height="56">
-  <h1>Account maken</h1>
-  <p class="note">Je meldt je aan met {{ email }}. De beheerder van deze Bananabox kan dit adres zien.</p>
+  <h1>{{ _("Account maken") }}</h1>
+  <p class="note">{{ _("Je meldt je aan met {0}. De beheerder van deze Bananabox kan dit adres zien.", email) }}</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Gebruikersnaam (hiermee kunnen anderen lijsten met je delen)<input name="username" value="{{ name }}" minlength="3" maxlength="30" required></label>
-  <button class="primary">Account maken</button>
-  <a class="button" href="/login">Annuleren</a>
+  <label>{{ _("Gebruikersnaam (hiermee kunnen anderen lijsten met je delen)") }}<input name="username" value="{{ name }}" minlength="3" maxlength="30" required></label>
+  <button class="primary">{{ _("Account maken") }}</button>
+  <a class="button" href="/login">{{ _("Annuleren") }}</a>
 </form>
 </body></html>

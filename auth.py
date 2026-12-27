@@ -6,6 +6,7 @@ from flask import abort, g, jsonify, redirect, render_template, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
+import i18n
 import google_login
 import passkeys
 from web import SIGNUP_MODES, admin_required, csrf_token, login_required, signup_mode, start_session
@@ -24,12 +25,12 @@ def register(app):
     def login_page(error=None, message=None):
         with db.connect() as con:
             signup = google_login.enabled() and signup_mode(con) != "off"
-        return render_template("login.html", error=error, message=message, csrf=csrf_token(),
+        return render_template("login.html", error=i18n.message(error), message=i18n.message(message), csrf=csrf_token(),
                                google=google_login.enabled(), signup=signup,
                                passkeys=bool(passkeys.site()))
 
     def signup_page(email, name, error=None):
-        return render_template("signup.html", email=email, name=name, error=error, csrf=csrf_token())
+        return render_template("signup.html", email=email, name=name, error=i18n.message(error), csrf=csrf_token())
 
     @app.get("/auth/google")
     def google_start():

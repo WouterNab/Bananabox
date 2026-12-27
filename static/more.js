@@ -35,7 +35,7 @@ async function saveOwn(change) {
 }
 // De status in het lijstje met gegevens bijwerken zonder de rest opnieuw op te halen.
 function ownStatus(g) {
-  const label = $$("#viewfacts dt").find(dt => dt.textContent === "Status");
+  const label = $$("#viewfacts dt").find(dt => dt.textContent === _t("Status"));
   if (label) label.nextSibling.textContent = STATUS[g.completion] || g.completion || "-";
 }
 function showOwn(g) {
@@ -43,7 +43,7 @@ function showOwn(g) {
     const b = el("button", n <= (g.rating || 0) ? "on" : "", n <= (g.rating || 0) ? "★" : "☆");
     b.type = "button";
     b.disabled = !g.can_edit;
-    b.setAttribute("aria-label", `${n} van 5 sterren`);
+    b.setAttribute("aria-label", _t("{0} van 5 sterren", n));
     b.setAttribute("aria-pressed", n === g.rating);
     b.onclick = run(() => saveOwn({rating: viewing.rating === n ? null : n}));
     return b;
@@ -51,7 +51,7 @@ function showOwn(g) {
   const playing = $("#viewplaying");
   playing.hidden = !g.can_edit;
   playing.setAttribute("aria-pressed", g.playing);
-  playing.textContent = g.playing ? "✓ Nu aan het spelen" : "▶ Nu aan het spelen";
+  playing.textContent = g.playing ? _t("✓ Nu aan het spelen") : _t("▶ Nu aan het spelen");
   const mayAddCover = g.can_edit && !g.cover;
   $("#viewphoto").hidden = !mayAddCover;
   $("#viewshot").hidden = !mayAddCover || scanShot?.id !== g.id;
@@ -76,7 +76,7 @@ async function crop(file) {
   const url = URL.createObjectURL(file);
   cropImage.src = url;
   try { await cropImage.decode(); }
-  catch { URL.revokeObjectURL(url); throw new Error("Dit beeldformaat wordt niet ondersteund."); }
+  catch { URL.revokeObjectURL(url); throw new Error(_t("Dit beeldformaat wordt niet ondersteund.")); }
   frame = {x1: 0.12, y1: 0.12, x2: 0.88, y2: 0.88};
   placeFrame();
   cropper.showModal();
@@ -126,12 +126,12 @@ async function useAsCover(file) {
   if (!blob) return;
   await api(`/api/games/${g.id}/cover`, "PUT", blob);
   await load();
-  toast("Cover opgeslagen");
+  toast(_t("Cover opgeslagen"));
   if (viewing?.id !== g.id || !$("#gameview").open) return;
   viewing = games.find(x => x.id === g.id) || g;
   const img = el("img");
   img.src = `/api/games/${g.id}/cover?v=${viewing.cover || Date.now()}`;
-  img.alt = "Hoes";
+  img.alt = _t("Hoes");
   $("#viewart .art").replaceChildren(img);
   showOwn(viewing);
 }
@@ -151,40 +151,40 @@ function tally(title, rows, note) {
     row.type = "button";
     fill.style.width = (list.length / top * 100) + "%";
     track.append(fill);
-    row.title = `${name}: ${list.length} games`;
+    row.title = _t("{0}: {1} games", name, list.length);
     row.append(el("span", "name", name), track, el("span", "num", list.length));
     row.onclick = () => drill(null, null, list.map(g => g.id));
     p.append(row);
   }
-  if (!rows.length) p.append(el("p", "note", "Nog geen gegevens."));
+  if (!rows.length) p.append(el("p", "note", _t("Nog geen gegevens.")));
   return p;
 }
 function completeness() {
   const known = games.filter(g => g.cond_game && g.cond_case && g.cond_manual);
   const missing = field => known.filter(g => g[field] === "Missing");
   const complete = known.filter(g => ![g.cond_game, g.cond_case, g.cond_manual].includes("Missing"));
-  const rows = [["Compleet", complete], ["Game ontbreekt", missing("cond_game")],
-    ["Doosje ontbreekt", missing("cond_case")], ["Boekje ontbreekt", missing("cond_manual")]];
-  return tally("Compleetheid", known.length ? rows.filter(r => r[1].length) : [],
-    `Van de ${known.length} games waarbij de staat van game, doosje en boekje is ingevuld. ` +
-    `"Not available" telt niet als ontbrekend.`);
+  const rows = [[_t("Compleet"), complete], [_t("Game ontbreekt"), missing("cond_game")],
+    [_t("Doosje ontbreekt"), missing("cond_case")], [_t("Boekje ontbreekt"), missing("cond_manual")]];
+  return tally(_t("Compleetheid"), known.length ? rows.filter(r => r[1].length) : [],
+    _t("Van de {0} games waarbij de staat van game, doosje en boekje is ingevuld. ", known.length) +
+    _t("\"Not available\" telt niet als ontbrekend."));
 }
 function backlog() {
   const open = games.filter(g => g.completion === "Not started");
   const titles = [...new Map(open.map(g => [g.key, g])).values()];  // dubbele maar één keer
   const timed = titles.filter(g => g.hours != null);
   const total = Math.round(timed.reduce((sum, g) => sum + g.hours, 0));
-  const p = panel(`Nog te spelen (${titles.length})`, timed.length
-    ? `Ongeveer ${total} uur, bij ${timed.length} titels waarvan de speeltijd bekend is.`
-    : "Haal de game-informatie op om te zien hoeveel uur dit is.");
+  const p = panel(_t("Nog te spelen ({0})", titles.length), timed.length
+    ? _t("Ongeveer {0} uur, bij {1} titels waarvan de speeltijd bekend is.", total, timed.length)
+    : _t("Haal de game-informatie op om te zien hoeveel uur dit is."));
   const best = titles.filter(g => g.score != null).sort((a, b) => b.score - a.score || cmp(a.title, b.title)).slice(0, 10);
   const box = el("div", "dups");
-  if (best.length) p.append(el("p", "note", "Best beoordeeld en nog niet gespeeld:"));
+  if (best.length) p.append(el("p", "note", _t("Best beoordeeld en nog niet gespeeld:")));
   for (const g of best) {
     const row = el("button", "duprow");
     row.type = "button";
     row.append(el("span", "name", g.title),
-      el("span", "sub", [g.platform, g.score, g.hours != null && `${Math.max(1, Math.round(g.hours))} uur`].filter(Boolean).join(" · ")));
+      el("span", "sub", [g.platform, g.score, g.hours != null && _t("{0} uur", Math.max(1, Math.round(g.hours)))].filter(Boolean).join(" · ")));
     row.onclick = () => openView(g);
     box.append(row);
   }
@@ -202,14 +202,14 @@ function genrePanel() {
   const rows = collectBy(g => g.genres?.length ? g.genres : g.genre ? [g.genre] : [])
     .sort((a, b) => b[1].length - a[1].length || cmp(a[0], b[0]));
   const without = games.filter(g => !g.genres?.length && !g.genre).length;
-  return tally("Genres", rows.slice(0, 12), [rows.length > 12 ? "Top 12." : "",
-    without ? `${without} games zonder genre.` : ""].filter(Boolean).join(" "));
+  return tally(_t("Genres"), rows.slice(0, 12), [rows.length > 12 ? _t("Top 12.") : "",
+    without ? _t("{0} games zonder genre.", without) : ""].filter(Boolean).join(" "));
 }
 function yearPanel() {
   const rows = collectBy(g => g.year ? [Math.floor(g.year / 5) * 5] : [])
     .sort((a, b) => a[0] - b[0]).map(([from, list]) => [`${from}–${from + 4}`, list]);
   const without = games.filter(g => !g.year).length;
-  return tally("Jaar van uitgave", rows, without ? `${without} games nog zonder jaartal (komt uit de game-informatie).` : "");
+  return tally(_t("Jaar van uitgave"), rows, without ? _t("{0} games nog zonder jaartal (komt uit de game-informatie).", without) : "");
 }
 
 /* ---------- jaaroverzicht ---------- */
@@ -218,14 +218,14 @@ function recapPanel() {
   const year = g => (g || "").slice(0, 4);
   const years = [...new Set(games.flatMap(g => [year(g.date_added), year(g.date_completed)]).filter(Boolean))]
     .sort().reverse();
-  const box = panel("Jaaroverzicht");
+  const box = panel(_t("Jaaroverzicht"));
   if (!years.length) {
-    box.append(el("p", "note", "Nog geen datums van toevoegen of uitspelen ingevuld."));
+    box.append(el("p", "note", _t("Nog geen datums van toevoegen of uitspelen ingevuld.")));
     return box;
   }
   const now = String(new Date().getFullYear());
   const select = el("select"), body = el("div");
-  select.setAttribute("aria-label", "Jaar");
+  select.setAttribute("aria-label", _t("Jaar"));
   select.append(...years.map(y => new Option(y, y)));
   select.value = years.includes(recapYear) ? recapYear : years.includes(now) ? now : years[0];
   const fill = () => {
@@ -244,12 +244,12 @@ function recapPanel() {
       row.onclick = () => drill(null, null, found.map(g => g.id));
       body.append(row);
     };
-    line("Toegevoegd", added);
-    line("Uitgespeeld", done);
+    line(_t("Toegevoegd"), added);
+    line(_t("Uitgespeeld"), done);
     if (spent.length) body.append(el("p", null,
-      `Uitgegeven: ${euro.format(spent.reduce((n, g) => n + g.price, 0))} (${spent.length} van ${added.length} met prijs)`));
-    if (top.length) body.append(el("p", "note", "Meest toegevoegd: " + top.map(([p, n]) => `${p} (${n})`).join(", ")));
-    if (done.length) body.append(el("h4", null, "Uitgespeeld"),
+      _t("Uitgegeven: {0} ({1} van {2} met prijs)", euro.format(spent.reduce((n, g) => n + g.price, 0)), spent.length, added.length)));
+    if (top.length) body.append(el("p", "note", _t("Meest toegevoegd: ") + top.map(([p, n]) => `${p} (${n})`).join(", ")));
+    if (done.length) body.append(el("h4", null, _t("Uitgespeeld")),
       ...done.sort((a, b) => cmp(a.date_completed, b.date_completed)).map(g => el("p", "note", `${g.title} · ${g.platform}`)));
   };
   select.onchange = () => { recapYear = select.value; fill(); };

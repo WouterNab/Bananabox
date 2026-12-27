@@ -4,6 +4,7 @@ from openpyxl.styles import Font, PatternFill
 
 import excel
 import hardware
+import i18n
 
 SHEET = "Hardware"
 COLUMNS = [  # (Excel-kop, databaseveld)
@@ -68,8 +69,8 @@ def read(stream):
                 warnings.append(f"Rij {number}: overgeslagen, naam ontbreekt")
             continue
         item["id"], item["parent_id"] = _whole(get("Id")), _whole(get("Linked to"))
-        item["kind"] = _choice(get("Kind"), hardware.KINDS, "Overig")
-        item["status"] = _choice(get("Status"), hardware.STATUSES, "Niet getest")
+        item["kind"] = _choice(i18n.original(get("Kind")), hardware.KINDS, "Overig")
+        item["status"] = _choice(i18n.original(get("Status")), hardware.STATUSES, "Niet getest")
         item["quantity"] = excel.clean_players(get("Quantity")) or 1
         for field, label in (("price", "Price"), ("value", "Value")):
             item[field] = excel.clean_money(get(label))

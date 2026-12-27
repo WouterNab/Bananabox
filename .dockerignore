@@ -6,3 +6,4 @@ unraid
 *.xlsx
 .env
 !static/Bananabox_sjabloon.xlsx
+!static/Bananabox_template.xlsx

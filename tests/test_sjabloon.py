@@ -22,4 +22,9 @@ wb.save(filled)
 filled.seek(0)
 found, warnings = excel.read_workbook(filled)
 assert [g["title"] for g in found] == ["Voorbeeld"] and not warnings, (found, warnings)
+english = openpyxl.load_workbook("static/Bananabox_template.xlsx")
+assert english.sheetnames == ["DB Software", "Hardware", "Help"]
+for name in ("DB Software", "Hardware"):
+    assert [c.value for c in english[name][1]] == [c.value for c in openpyxl.load_workbook(
+        "static/Bananabox_sjabloon.xlsx")[name][1]]
 print("sjabloon: geslaagd")
