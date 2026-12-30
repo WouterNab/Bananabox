@@ -18,6 +18,7 @@ function ownFacts(g) {
   $("#viewfacts").replaceChildren();
   fact(_t("Status"), STATUS[g.completion] || g.completion);
   fact(_t("Locatie"), g.location);
+  fact(_t("Barcode"), g.barcode);
   fact(_t("Uitgeleend aan"), g.loaned_to && [g.loaned_to, day(g.date_loaned)].filter(Boolean).join(" · "));
 }
 function showInfo(game, data) {

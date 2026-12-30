@@ -1,6 +1,7 @@
 "use strict";
 // Streepjescode scannen. Gebruikt de hulpfuncties uit app.js.
 const scanner = $("#scan"), video = $("#scanvideo");
+let target = null;  // vanuit het gamescherm: de code hoort bij deze game
 let stream = null, scanRound = 0;  // elke keer openen of sluiten maakt oudere acties ongeldig
 let pendingCode = null;  // gescande streepjescode die nog bij geen game hoort
 let codeHint = null;  // wat ScanDex of UPCitemdb over die code weet
@@ -55,12 +56,28 @@ async function openScan() {
   const round = ++scanRound;
   stopCamera();
   scanner.classList.remove("linking");
+  scanner.classList.toggle("fortarget", Boolean(target));
   pendingCode = codeHint = null;
   $("#scanresults").replaceChildren();
   $("#scancode").value = "";
   $("#scannote").textContent = "";
   if (!scanner.open) scanner.showModal();
-  if (await startCamera(round)) $("#scannote").textContent = _t("Richt de camera op de streepjescode.");
+  if (target) $("#scannote").textContent = _t("Scan de streepjescode van {0}.", target.title);
+  if (await startCamera(round) && !target) $("#scannote").textContent = _t("Richt de camera op de streepjescode.");
+}
+async function saveForTarget(code, others) {
+  const g = target;
+  const other = others.find(x => x.id !== g.id && x.barcode === code && tight(x.title) !== tight(g.title));
+  if (other && !confirm(_t("Deze code hoort al bij {0}. Toch koppelen?", gameLabel(other)))) return openScan();
+  if (g.barcode && g.barcode !== code && !confirm(_t("Deze game heeft al een andere streepjescode. Vervangen?"))) return openScan();
+  await api("/api/games/" + g.id, "PUT", {...g, barcode: code});
+  await load();
+  scanner.close();
+  toast(_t("Streepjescode gekoppeld"));
+  if (viewing?.id !== g.id) return;
+  viewing = games.find(x => x.id === g.id) || {...g, barcode: code};
+  $("#gameview").close();
+  await openView(viewing);
 }
 const normalCode = text => {
   const digits = text.replace(/\D/g, "");
@@ -87,6 +104,7 @@ async function lookUp(text) {
   if (round !== scanRound) return;
   // Je eigen games, plus wat je in de gekozen (gedeelde) lijst mag bewerken.
   const pool = new Map(games.concat(all).map(g => [g.id, g]));
+  if (target) return saveForTarget(code, [...pool.values()]);
   const known = [...pool.values()].filter(g => g.barcode === code);
   lastCode = code;
   if (!known.length) {
@@ -300,11 +318,20 @@ $("#scanfile").onchange = run(async e => {
   else $("#scannote").textContent = _t("Geen streepjescode herkend. Houd de code recht, scherp en goed verlicht, of typ het nummer.");
 });
 $("#scanform").onsubmit = run(async e => { e.preventDefault(); await lookUp($("#scancode").value); });
-$("#scanbutton").onclick = run(async () => {
+$("#viewbarcode").onclick = run(async () => {
+  target = viewing;
+  $("#scanseries").checked = false;
   scanned = [];
   lastCode = scanShot = null;
   showLog();
   await openScan();
 });
-scanner.addEventListener("close", () => { if (!scanner.open) { scanRound++; stopCamera(); } });
+$("#scanbutton").onclick = run(async () => {
+  target = null;
+  scanned = [];
+  lastCode = scanShot = null;
+  showLog();
+  await openScan();
+});
+scanner.addEventListener("close", () => { if (!scanner.open) { scanRound++; target = null; stopCamera(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopCamera(); });

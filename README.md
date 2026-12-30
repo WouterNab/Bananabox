@@ -98,7 +98,8 @@ release, omschrijving en meer. Met **Bewerken** pas je je eigen gegevens aan. Vi
 
 **📷 Scan** in de collectie leest de streepjescode van een doosje en laat zien of je
 de game al hebt. Een onbekende code koppel je één keer aan een game (of je maakt er
-een nieuwe game mee). Op Android (Chrome) kijkt de camera direct mee; op iPhone maak
+een nieuwe game mee). Je kunt ook een game openen en daar op **📷 Streepjescode scannen** tikken: de code
+wordt dan bij die game opgeslagen. Op Android (Chrome) kijkt de camera direct mee; op iPhone maak
 je een foto van de code. Rechtstreeks meekijken werkt alleen via https.
 
 Je kunt ook een **foto van de voorkant** maken: Bananabox leest de tekst op het

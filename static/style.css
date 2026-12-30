@@ -179,6 +179,7 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 #scan .searchrow{margin-bottom:10px}#scanresults>input{width:100%;margin-bottom:8px}#scanresults>button:not(.duprow){margin:10px 8px 0 0}
 /* Koppelen: zoekveld bovenaan, zodat het toetsenbord de resultaten niet afdekt. */
 #scan.linking{margin-top:10px}#scan.linking #scanphotolabel,#scan.linking #scanform{display:none}
+#scan.fortarget #scanfrontlabel,#scan.fortarget>.check{display:none}
 .duprow.withcover{display:flex;align-items:center;gap:10px}.duprow.withcover img{width:44px;height:58px;object-fit:cover;border-radius:6px;flex:none}
 .duprow.withcover .name{flex:1;min-width:0}#scanresults .duprow+input{margin-top:12px}
 .rated{font-size:12px;color:var(--accent);letter-spacing:1px}
