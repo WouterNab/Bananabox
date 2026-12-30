@@ -3,6 +3,7 @@
 const scanner = $("#scan"), video = $("#scanvideo");
 let stream = null, scanRound = 0;  // elke keer openen of sluiten maakt oudere acties ongeldig
 let pendingCode = null;  // gescande streepjescode die nog bij geen game hoort
+let codeHint = null;  // wat ScanDex of UPCitemdb over die code weet
 let lastCode = null;  // net verwerkt: de camera ziet hetzelfde doosje nog
 let scanned = [];  // bij "reeks scannen": wat er al voorbij is gekomen
 const inSeries = () => $("#scanseries").checked;
@@ -54,7 +55,7 @@ async function openScan() {
   const round = ++scanRound;
   stopCamera();
   scanner.classList.remove("linking");
-  pendingCode = null;
+  pendingCode = codeHint = null;
   $("#scanresults").replaceChildren();
   $("#scancode").value = "";
   $("#scannote").textContent = "";
@@ -150,7 +151,12 @@ function addButton() {
   add.onclick = () => {
     scanner.close();
     openEditor(null);
-    if (code) form.barcode.value = code;
+    if (!code) return;
+    form.barcode.value = code;
+    if (!codeHint) return;
+    form.title.value = codeHint.name;
+    const option = [...form.platform.options].find(o => tight(o.value) === codeHint.platform);
+    if (option) form.platform.value = option.value;
   };
   return add;
 }
@@ -170,7 +176,7 @@ function wishButton() {
     const box = $("#scanresults"), typed = box.querySelector("input[type=search]")?.value || "";
     const wish = el("form"), title = el("input"), platform = el("input"), save = el("button", "primary", _t("Op wishlist zetten"));
     title.required = true;
-    title.value = typed;
+    title.value = typed || codeHint?.name || "";
     title.placeholder = _t("Naam van de game");
     title.setAttribute("aria-label", _t("Naam van de game"));
     platform.placeholder = _t("Platform");
@@ -200,11 +206,38 @@ function wishButton() {
 // Typ een deel van de naam en tik de game aan waar de code bij hoort.
 function linkTo(code, pool) {
   pendingCode = code;
+  codeHint = null;
   scanner.classList.add("linking");  // de knoppen voor de streepjescode zijn nu niet meer nodig
   $("#scannote").textContent = _t("Code {0}. Bij welke game hoort hij? Typ een deel van de naam en tik de game aan, of maak een foto van de voorkant.", code);
   const [search, found] = nameSearch(pool);
   $("#scanresults").replaceChildren(search, found, addButton(), wishButton(), againButton());
   search.focus();
+  lookupHint(code, pool, scanRound).catch(() => {});  // geen verbinding: dan zonder voorstel
+}
+// Games uit je collectie die bij de gevonden naam passen.
+function hintMatches(pool, found) {
+  const wanted = tight(found.name), words = new Set(norm(found.name).split(/[^\p{L}\p{N}]+/u));
+  const all = [...pool.values()];
+  let hits = all.filter(g => tight(g.title) === wanted);
+  if (!hits.length) {  // productnaam met extra woorden: de langste titel die erin past
+    hits = all.filter(g => norm(g.title).split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(w => words.has(w)));
+    const longest = Math.max(0, ...hits.map(g => tight(g.title).length));
+    hits = hits.filter(g => tight(g.title).length === longest);
+  }
+  const same = hits.filter(g => tight(g.platform) === found.platform);
+  return (same.length ? same : hits).slice(0, 10);
+}
+async function lookupHint(code, pool, round) {
+  const found = await api("/api/barcode/lookup?code=" + code);
+  if (round !== scanRound || pendingCode !== code || !$("#scanresults input[type=search]")) return;
+  if (found.error) toast(found.error);
+  if (!found.name) return;
+  codeHint = found;
+  const hits = hintMatches(pool, found);
+  $("#scannote").textContent = hits.length
+    ? _t("Volgens {0} is dit: {1}. Tik de game aan om te koppelen.", found.source, found.name)
+    : _t("Volgens {0} is dit: {1}. Niet gevonden in je collectie.", found.source, found.name);
+  $("#scanresults").prepend(...hits.map(g => coverRow(g)));
 }
 // Foto van de voorkant: de server leest de tekst en zoekt de titels erbij.
 $("#scanfront").onchange = run(async e => {

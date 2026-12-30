@@ -655,5 +655,8 @@
  "Geen hardware gevonden in het bestand.": "No hardware found in the file.",
  "Dit is geen geldig .xlsx-bestand.": "This is not a valid .xlsx file.",
  "De lijst of het bestand is intussen gewijzigd. Bekijk de verschillen opnieuw.": "The list or the file has changed in the meantime. View the differences again.",
- "Ongeldige selectie.": "Invalid selection."
+ "Ongeldige selectie.": "Invalid selection.",
+ "ScanDex weigert de sleutel. Controleer SCANDEX_TOKEN.": "ScanDex rejects the token. Check SCANDEX_TOKEN.",
+ "Volgens {0} is dit: {1}. Tik de game aan om te koppelen.": "According to {0} this is: {1}. Tap the game to link it.",
+ "Volgens {0} is dit: {1}. Niet gevonden in je collectie.": "According to {0} this is: {1}. Not found in your collection."
 }

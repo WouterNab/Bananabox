@@ -7,8 +7,10 @@ import db
 import frontcover
 import igdb
 import infojob
+import scandex
 from games import game_access
 from web import login_required
+from i18n import t
 
 def register(app):
     # ---------- game-informatie ----------
@@ -35,6 +37,20 @@ def register(app):
     @login_required
     def barcode_read():
         return jsonify(code=barcode.read(request.get_data()))
+
+    # ---------- onbekende code opzoeken bij ScanDex en UPCitemdb ----------
+    @app.get("/api/barcode/lookup")
+    @login_required
+    def barcode_lookup():
+        code = request.args.get("code", "")
+        if not (code.isascii() and code.isdigit() and 8 <= len(code) <= 14):
+            abort(400, "Dit is geen volledige streepjescode.")
+        if not scandex.token():
+            return jsonify(name=None)
+        try:
+            return jsonify(scandex.lookup(code) or {"name": None})
+        except scandex.Refused:
+            return jsonify(name=None, error=t("ScanDex weigert de sleutel. Controleer SCANDEX_TOKEN."))
 
     # ---------- game herkennen aan een foto van de voorkant ----------
     @app.post("/api/frontcover")

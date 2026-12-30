@@ -112,6 +112,14 @@ Game-informatie** (bij een grote collectie ongeveer een uur).
 
 De terugknop van je telefoon sluit eerst het geopende venster.
 
+### Onbekende codes opzoeken (optioneel)
+
+Maak een account op [scandex.gamery.app](https://scandex.gamery.app) en voeg in
+Unraid bij de container de variabele `SCANDEX_TOKEN` toe met je *Access Token*.
+Scan je dan een onbekende code, dan zoekt Bananabox hem op bij ScanDex en anders
+bij UPCitemdb, en stelt de game voor. Alleen de streepjescode wordt verstuurd.
+Zonder deze variabele gebeurt er niets buiten je eigen server.
+
 ## Spelen, sterren en eigen foto's
 
 Open een game om 1 tot 5 **sterren** te geven (je kunt erop sorteren) of om hem op
