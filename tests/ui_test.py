@@ -90,6 +90,7 @@ def run(page):
     page.click("#hwadd")
     page.fill("#hwform [name=name]", "Testconsole")
     page.click("#hwsave")
+    expect(page.locator("#hwfile")).to_be_visible()  # na toevoegen blijft het venster open, voor de foto
     close("#hweditor")
     fits("hardware")
     scan(GEAR_CODE, "#hwscanbutton")
@@ -114,6 +115,7 @@ def run(page):
     expect(page.locator("#hwform [name=barcode]")).to_have_value(NEW_CODE)
     page.fill("#hwform [name=name]", "Testcontroller")
     page.click("#hwsave")
+    expect(page.locator("#hwfile")).to_be_visible()
     expect(page.locator("#hwitems .card")).to_have_count(2)
     close("#hweditor")
     page.click("#hwfilterbutton")
