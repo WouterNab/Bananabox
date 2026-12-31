@@ -31,21 +31,21 @@ with sync_playwright() as p:
     settings("excel"); pg.set_input_files("#importform [name=file]",XL); pg.check("[name=mode][value=wipe]"); pg.click("#importform button")
     expect(pg.locator("#count")).to_contain_text("200 exemplaren",timeout=60000)
     # hardware toevoegen, downloaden en weer inlezen
-    pg.click("#tab-hw"); pg.click("#hwadd"); pg.fill("#hwform [name=name]","PlayStation 2"); pg.click("#hwsave"); expect(pg.locator("#hwitems .card")).to_have_count(1); pg.click("#hweditor [data-close] >> nth=0")
+    pg.click("#tab-hw"); pg.click("#hwadd"); pg.fill("#hwform [name=name]","PlayStation 2"); pg.click("#hwsave"); expect(pg.locator("#hwfile")).to_be_visible(); expect(pg.locator("#hwitems .card")).to_have_count(1); pg.click("#hweditor [data-close] >> nth=0")
     settings("excel"); wide("excel")
     with pg.expect_download() as d: pg.click("#exportlink")
     d.value.save_as("export.xlsx")
     pg.uncheck("#exporthardware"); assert "hardware" not in pg.get_attribute("#exportlink","href")
     pg.set_input_files("#hwimportform [name=file]","export.xlsx"); pg.click("#hwimportform button"); expect(pg.locator("#toast")).to_contain_text("0 toegevoegd, 1 bijgewerkt"); pg.screenshot(path="r2.png",full_page=True)
     # google-adres bij gebruiker
-    settings("users"); pg.fill("#users input[type=email]","ik@gmail.com"); pg.click("#users button:has-text('Bewaar')"); expect(pg.locator("#toast")).to_contain_text("Adres opgeslagen"); expect(pg.locator("#users input[type=email]")).to_have_value("ik@gmail.com"); wide("users"); pg.screenshot(path="r3.png")
+    settings("users"); pg.wait_for_load_state("networkidle"); pg.fill("#users input[type=email]","ik@gmail.com"); pg.click("#users button:has-text('Bewaar')"); expect(pg.locator("#toast")).to_contain_text("Adres opgeslagen"); expect(pg.locator("#users input[type=email]")).to_have_value("ik@gmail.com"); wide("users"); pg.screenshot(path="r3.png")
     # scannen -> wishlist -> nogmaals scannen
     pg.click("#tab-collection"); pg.click("#scanbutton"); pg.fill("#scancode","5030935999999"); pg.click("#scanform button"); expect(pg.locator("#scannote")).to_contain_text("Bij welke game")
     pg.fill("#scanresults input[type=search]","Heel Nieuw Spel"); pg.get_by_role("button",name="Op wishlist").click(); expect(pg.locator("#wishform input").first).to_have_value("Heel Nieuw Spel"); pg.fill("#wishform input >> nth=1","PS5"); wide("wish"); pg.screenshot(path="r4.png"); pg.click("#wishform button"); expect(pg.locator("#toast")).to_contain_text("wishlist"); expect(pg.locator("#scan")).to_be_hidden()
     pg.click("#scanbutton"); pg.fill("#scancode","5030935999999"); pg.click("#scanform button"); expect(pg.locator("#scannote")).to_contain_text("Staat op je wishlist: Heel Nieuw Spel · PS5"); pg.click("#scan [data-close] >> nth=0")
     # uitloggen wist de bewaarde gegevens
     pg.reload(); pg.wait_for_function("navigator.serviceWorker.controller"); pg.wait_for_function("caches.match(location.origin+'/api/games?list=all').then(Boolean)",timeout=30000)
-    pg.evaluate("document.querySelector('form[action=\\'/logout\\']').requestSubmit()"); pg.wait_for_url(U+"/login"); pg.wait_for_timeout(1000)
+    pg.evaluate("document.querySelector('form[action=\\'/logout\\']').requestSubmit()"); expect(pg.locator("[name=username]")).to_be_visible(timeout=30000); pg.wait_for_timeout(1000)
     assert not pg.evaluate("caches.match(location.origin+'/api/games?list=all').then(Boolean)")
     pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_timeout(3000); 
     expect(pg.locator("#count")).to_contain_text("exemplaren",timeout=30000)

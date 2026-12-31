@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
     def scan(code, button="#scanbutton"):
         pg.click(button); pg.fill("#scancode",code); pg.click("#scanform button")
-    pg.click("#tab-hw"); pg.click("#hwadd"); pg.fill("#hwform [name=name]","Pro Controller"); pg.click("#hwsave"); pg.click("#hweditor [data-close] >> nth=0")
+    pg.click("#tab-hw"); pg.click("#hwadd"); pg.fill("#hwform [name=name]","Pro Controller"); pg.click("#hwsave"); expect(pg.locator("#hwfile")).to_be_visible(); pg.click("#hweditor [data-close] >> nth=0")
     # onbekende code koppelen aan bestaande hardware
     scan("4006381333931","#hwscanbutton"); pg.click("#scanresults >> text=Het is hardware"); expect(pg.locator("#scanfrontlabel")).to_be_hidden()
     pg.click("#scanresults .duprow >> text=Pro Controller"); expect(pg.locator("#hwview")).to_be_visible(); expect(pg.locator("#hwvcode")).to_contain_text("4006381333931"); pg.click("#hwview [data-close]")

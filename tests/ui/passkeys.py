@@ -26,6 +26,7 @@ with sync_playwright() as p:
     pg.screenshot(path="pk-login.png")
     pg.click("#passkeylogin")
     pg.wait_for_selector("#menu")
+    pg.wait_for_load_state("networkidle")  # eerst alle scripts laden
     pg.on("dialog", lambda d: d.accept())
     pg.click("#menu"); pg.click('button[data-page=account]')
     pg.click("#passkeys li button")
