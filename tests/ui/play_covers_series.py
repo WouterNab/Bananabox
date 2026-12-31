@@ -28,6 +28,7 @@ with sync_playwright() as p:
     depth=lambda:pg.evaluate("history.state?.depth||0")
     def back():
         pg.wait_for_timeout(150); pg.evaluate("history.back()"); pg.wait_for_timeout(300)
+    pg.wait_for_url(U+"/"); pg.wait_for_load_state("load")  # pas klikken als de scripts draaien
     pg.click("#menu"); pg.click(".settings-nav [data-page=excel]"); pg.set_input_files("#importform [name=file]",XL); pg.check("[name=mode][value=wipe]"); pg.click("#importform button")
     expect(pg.locator("#count")).to_contain_text("200 exemplaren",timeout=60000)
     expect(pg.locator("#nowplaying")).to_be_hidden()
