@@ -290,6 +290,11 @@ Staat er bij Bananabox **update ready** (of na **Check for Updates**), klik dan 
 van de database, dan maakt de app eerst een kopie van de tabellen in de database.
 Die kopie beschermt niet tegen een kapotte schijf: maak ook zelf back-ups.
 
+Elke maandag bouwt GitHub de image opnieuw, zodat beveiligingsupdates meekomen, ook als
+Bananabox zelf niet verandert. Je ziet dan **update ready**; bijwerken gaat hetzelfde.
+GitHub zet zo'n weekschema uit als er 60 dagen niets aan de code verandert; zet het dan weer
+aan op de pagina **Actions**.
+
 ## Back-up
 
 ```bash

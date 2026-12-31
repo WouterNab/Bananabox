@@ -687,5 +687,8 @@
  "+ Nieuwe hardware met deze code": "+ New hardware with this code",
  "Naam van de hardware…": "Name of the hardware…",
  "Naam van de hardware": "Name of the hardware",
- "Code {0}. Tik de hardware aan waar hij bij hoort.": "Code {0}. Tap the hardware it belongs to."
+ "Code {0}. Tik de hardware aan waar hij bij hoort.": "Code {0}. Tap the hardware it belongs to.",
+ "Elke streepjescode": "Any barcode",
+ "Met streepjescode": "With barcode",
+ "Zonder streepjescode": "Without barcode"
 }

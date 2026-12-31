@@ -52,6 +52,9 @@
     <select data-range="score" aria-label="{{ _("Score") }}">
       <option value="">{{ _("Elke score") }}</option><option value="90-">{{ _("Score 90+") }}</option><option value="80-">{{ _("Score 80+") }}</option><option value="70-">{{ _("Score 70+") }}</option>
     </select>
+    <select data-range="barcode" aria-label="{{ _("Barcode") }}">
+      <option value="">{{ _("Elke streepjescode") }}</option><option value="set">{{ _("Met streepjescode") }}</option><option value="none">{{ _("Zonder streepjescode") }}</option>
+    </select>
     <select data-range="value" aria-label="{{ _("Waarde") }}">
       <option value="">{{ _("Elke waarde") }}</option><option value="set">{{ _("Waarde ingevuld") }}</option><option value="none">{{ _("Geen waarde") }}</option>
       <option value="25-">{{ _("Boven € 25") }}</option><option value="50-">{{ _("Boven € 50") }}</option>
@@ -179,6 +182,8 @@
     <div id="hwmore" class="morefilters" hidden>
       <select id="hwkind" aria-label="{{ _("Soort") }}"><option value="">{{ _("Alle soorten") }}</option>{% for k in kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select>
       <select id="hwstatus" aria-label="{{ _("Status") }}"><option value="">{{ _("Elke status") }}</option>{% for s in statuses %}<option value="{{ s }}">{{ _(s) }}</option>{% endfor %}</select>
+      <select id="hwbarcode" aria-label="{{ _("Barcode") }}"><option value="">{{ _("Elke streepjescode") }}</option><option value="set">{{ _("Met streepjescode") }}</option><option value="none">{{ _("Zonder streepjescode") }}</option></select>
+      <select id="hwvalue" aria-label="{{ _("Waarde") }}"><option value="">{{ _("Elke waarde") }}</option><option value="set">{{ _("Waarde ingevuld") }}</option><option value="none">{{ _("Geen waarde") }}</option></select>
     </div>
   </div>
   <p class="note" id="hwcount"></p>

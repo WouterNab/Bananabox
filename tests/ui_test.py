@@ -1,0 +1,146 @@
+"""Schermtests: klikt in een echte browser door de app. Verwacht een lege database.
+
+Draait buiten de container, tegen http://127.0.0.1:8000, met Playwright en Chromium.
+"""
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = "http://127.0.0.1:8000"
+CODE, GEAR_CODE, NEW_CODE = "0711719440017", "4006381333931", "0045496453213"
+
+
+def run(page):
+    def close(dialog):
+        page.locator(f"{dialog} [data-close]").first.click()
+        expect(page.locator(dialog)).to_be_hidden()
+
+    def scan(code, button="#scanbutton"):
+        page.click(button)
+        page.fill("#scancode", code)
+        page.click("#scanform button")
+
+    def fits(where):
+        wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        assert wide <= 0, f"{where}: {wide}px te breed"
+
+    page.goto(BASE + "/login")
+    page.fill("[name=username]", os.environ["ADMIN_USER"])
+    page.fill("[name=password]", os.environ["ADMIN_PASSWORD"])
+    page.click(".panel button.primary")
+
+    # game toevoegen, met de velden die in groepen zitten
+    for title, code in (("Testgame", CODE), ("Tweede game", "")):
+        page.click("#add")
+        page.fill("#gameform [name=title]", title)
+        page.select_option("#gameform [name=platform]", index=1)
+        if code:
+            page.click("#g-worth summary")
+            page.fill("#gameform [name=value]", "24.50")
+            page.click("#barcodebox summary")
+            page.fill("#gameform [name=barcode]", code)
+        page.click("#save")
+        expect(page.locator("#editor")).to_be_hidden()
+    expect(page.locator("#games .card")).to_have_count(2)
+    fits("collectie")
+
+    # overzicht: prijs en streepjescode onder de cover
+    page.click("#games .card >> text=Testgame")
+    expect(page.locator("#viewprice")).to_contain_text("24,50")
+    expect(page.locator("#viewcode svg")).to_be_visible()
+    page.click("#viewedit")
+    expect(page.locator("#gameform [name=title]")).to_have_value("Testgame")
+    close("#editor")
+
+    # filters
+    page.click("#filterbutton")
+    page.select_option("[data-range=barcode]", "none")
+    expect(page.locator("#games .card")).to_have_count(1)
+    expect(page.locator("#games .card")).to_contain_text("Tweede game")
+    expect(page.locator("#filterbutton")).to_contain_text("(1)")
+    page.select_option("[data-range=barcode]", "")
+    page.select_option("[data-range=value]", "none")
+    expect(page.locator("#games .card")).to_contain_text("Tweede game")
+    page.click("#reset")
+    expect(page.locator("#games .card")).to_have_count(2)
+
+    # instellingen: prijs en streepjescode uit
+    page.click("#menu")
+    page.click(".settings-nav [data-page=covers]")
+    with page.expect_response("**/api/preferences"):
+        page.uncheck("#showbarcodes")
+    with page.expect_response("**/api/preferences"):
+        page.uncheck("#showprices")
+    page.reload()
+    page.click("#tab-collection")
+    page.click("#games .card >> text=Testgame")
+    expect(page.locator("#viewcode")).to_be_hidden()
+    expect(page.locator("#viewprice")).to_be_hidden()
+    close("#gameview")
+    page.click("#menu")
+    page.click(".settings-nav [data-page=covers]")
+    with page.expect_response("**/api/preferences"):
+        page.check("#showbarcodes")
+    with page.expect_response("**/api/preferences"):
+        page.check("#showprices")
+    page.reload()
+
+    # hardware toevoegen en een onbekende code eraan koppelen
+    page.click("#tab-hw")
+    page.click("#hwadd")
+    page.fill("#hwform [name=name]", "Testconsole")
+    page.click("#hwsave")
+    close("#hweditor")
+    fits("hardware")
+    scan(GEAR_CODE, "#hwscanbutton")
+    page.click("#scanresults >> text=Het is hardware")
+    page.click("#scanresults .duprow >> text=Testconsole")
+    expect(page.locator("#hwvcode")).to_contain_text(GEAR_CODE)
+    close("#hwview")
+
+    # daarna herkent de scanknop hem, ook vanaf de collectie
+    page.click("#tab-collection")
+    scan(GEAR_CODE)
+    page.click("#scanresults .duprow >> text=Testconsole")
+    expect(page.locator("#hwview")).to_be_visible()
+    page.click("#hwvedit")
+    expect(page.locator("#hwform [name=barcode]")).to_have_value(GEAR_CODE)
+    close("#hweditor")
+
+    # nieuwe hardware vanuit een onbekende code, en de filters
+    scan(NEW_CODE, "#hwscanbutton")
+    page.click("#scanresults >> text=Het is hardware")
+    page.click("#scanresults >> text=Nieuwe hardware met deze code")
+    expect(page.locator("#hwform [name=barcode]")).to_have_value(NEW_CODE)
+    page.fill("#hwform [name=name]", "Testcontroller")
+    page.click("#hwsave")
+    expect(page.locator("#hwitems .card")).to_have_count(2)
+    close("#hweditor")
+    page.click("#hwfilterbutton")
+    page.select_option("#hwbarcode", "none")
+    expect(page.locator("#hwitems .card")).to_have_count(0)
+    page.select_option("#hwbarcode", "set")
+    page.select_option("#hwvalue", "none")
+    expect(page.locator("#hwitems .card")).to_have_count(2)
+
+    # dashboard en lijsten openen zonder fouten
+    page.click("#tab-dash")
+    expect(page.locator("#dash .tile").first).to_be_visible()
+    fits("dashboard")
+    page.click("#tab-lists")
+    expect(page.locator("#ownlists .listtile").first).to_be_visible()
+    fits("lijsten")
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    context = browser.new_context(locale="nl-NL", service_workers="block",
+                                  viewport={"width": 360, "height": 780})  # smalle telefoon
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    run(page)
+    assert not errors, errors
+    browser.close()
+print("schermtests: geslaagd")

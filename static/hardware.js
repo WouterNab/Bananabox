@@ -17,10 +17,12 @@ const describe = h => [h.color, _t(h.status), `${h.quantity}x`].filter(Boolean).
 function renderHardware() {
   const words = norm($("#hwq").value).split(/\s+/).filter(Boolean);
   const kind = $("#hwkind").value, platform = $("#hwplatform").value, status = $("#hwstatus").value;
-  const matches = hardware.filter(h => (!kind || h.kind === kind) && (!platform || h.platform === platform)
+  const barcode = $("#hwbarcode").value, value = $("#hwvalue").value;
+  const has = (field, wanted) => !wanted || (field != null && field !== "") === (wanted === "set");
+  const matches = hardware.filter(h => has(h.barcode, barcode) && has(h.value, value) && (!kind || h.kind === kind) && (!platform || h.platform === platform)
     && (!status || h.status === status)
     && words.every(w => tight([h.name, h.platform, h.color, h.kind, h.notes, h.barcode].join(" ")).includes(w)));
-  const tucked = [kind, status].filter(Boolean).length;
+  const tucked = [kind, status, barcode, value].filter(Boolean).length;
   $("#hwfilterbutton").textContent = tucked ? _t("Filters ({0})", tucked) : _t("Filters");
   // Zelfde soort, platform, naam en kleur vormen samen één tegel.
   const groups = new Map();
@@ -238,7 +240,7 @@ $("#hwpick").onchange = run(changeHwList);
 $("#tab-hw").onclick = run(async () => { showTab("hw"); await loadHardware(); });
 $("#hwadd").onclick = () => openHardware(null);
 $("#hwq").oninput = renderHardware;
-$("#hwkind").onchange = $("#hwplatform").onchange = $("#hwstatus").onchange = renderHardware;
+$("#hwkind").onchange = $("#hwplatform").onchange = $("#hwstatus").onchange = $("#hwbarcode").onchange = $("#hwvalue").onchange = renderHardware;
 $("#hwfilterbutton").onclick = () => {
   const open = $("#hwmore").hidden;
   $("#hwmore").hidden = !open;

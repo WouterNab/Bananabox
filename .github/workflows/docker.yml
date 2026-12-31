@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Elke maandag opnieuw bouwen, zodat beveiligingsupdates van Python, Debian en de
+  # onderdelen in de image komen, ook als de code niet verandert.
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,7 +32,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Image bouwen
-        run: docker build -t bananabox:test .
+        run: docker build --pull -t bananabox:test .
 
       - name: Testen tegen PostgreSQL
         run: |
@@ -60,6 +65,20 @@ jobs:
           for i in $(seq 30); do curl -fs http://127.0.0.1:8000/login >/dev/null && break; sleep 2; done
           curl -fsS http://127.0.0.1:8000/login >/dev/null
 
+      - name: Schermtests in een echte browser
+        run: |
+          pip install "playwright==1.63.0"
+          python -m playwright install --with-deps chromium
+          # Een lege database, zodat de vorige tests niet meetellen.
+          PGPASSWORD=alleen-voor-de-test psql -h 127.0.0.1 -U bananabox -d bananabox -c "CREATE DATABASE ui"
+          docker rm -f app
+          docker run -d --name app --network host \
+            -e DB_HOST=127.0.0.1 -e DB_NAME=ui -e DB_PASSWORD=alleen-voor-de-test \
+            -e ADMIN_USER=tester -e ADMIN_PASSWORD=alleen-voor-de-test \
+            bananabox:test
+          for i in $(seq 30); do curl -fs http://127.0.0.1:8000/login >/dev/null && break; sleep 2; done
+          ADMIN_USER=tester ADMIN_PASSWORD=alleen-voor-de-test python tests/ui_test.py
+
       - name: Logboek bij een fout
         if: failure()
         run: docker logs app
@@ -85,6 +104,7 @@ jobs:
         with:
           context: .
           push: true
+          pull: true
           tags: |
             ${{ steps.naam.outputs.image }}:latest
             ${{ steps.naam.outputs.image }}:${{ github.sha }}
