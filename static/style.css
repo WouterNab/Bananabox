@@ -261,3 +261,4 @@ details.panel-card[open]>summary{display:list-item;margin-bottom:8px}
 #hwq{flex:1}
 @media(max-width:600px){#hwhead{margin:0 -10px 8px;padding:2px 10px 10px}}
 #viewprice small,#hwvprice small{display:block;font-size:.7rem;font-weight:400}
+#scan.gear #scanfrontlabel{display:none}

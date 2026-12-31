@@ -72,7 +72,7 @@ function tuneCamera(track) {
 async function openScan() {
   const round = ++scanRound;
   stopCamera();
-  scanner.classList.remove("linking");
+  scanner.classList.remove("linking", "gear");
   scanner.classList.toggle("fortarget", Boolean(target));
   pendingCode = codeHint = null;
   $("#scanresults").replaceChildren();
@@ -202,6 +202,7 @@ function hardwareButton() {
         $("#hw-barcode").open = true;
       });
     };
+    scanner.classList.add("gear");  // de foto van de voorkant zoekt alleen games
     $("#scannote").textContent = _t("Code {0}. Tik de hardware aan waar hij bij hoort.", code);
     $("#scanresults").replaceChildren(search, found, add, againButton());
     fill();
