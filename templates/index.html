@@ -333,7 +333,11 @@
 <dialog id="scan">
   <div class="head"><h2>{{ _("Scannen") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <label class="check"><input type="checkbox" id="scanseries"> {{ _("Reeks scannen (meerdere achter elkaar)") }}</label>
-  <video id="scanvideo" playsinline muted hidden></video>
+  <div id="scanview">
+    <video id="scanvideo" playsinline muted hidden></video>
+    <span id="scanframe" aria-hidden="true"></span>
+    <button type="button" id="scantorch" hidden>{{ _("🔦 Zaklamp") }}</button>
+  </div>
   <p class="note" id="scannote" aria-live="polite"></p>
   <label class="button" id="scanphotolabel">{{ _("Maak een foto van de streepjescode") }}<input id="scanfile" type="file" accept="image/*" capture="environment" hidden></label>
   <label class="button" id="scanfrontlabel">{{ _("Maak een foto van de voorkant") }}<input id="scanfront" type="file" accept="image/*" capture="environment" hidden></label>

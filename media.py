@@ -3,6 +3,7 @@ from flask import abort, g, jsonify, request
 
 import barcode
 import coverjob
+import covermatch
 import db
 import frontcover
 import igdb
@@ -70,11 +71,16 @@ def register(app):
     @app.post("/api/frontcover")
     @login_required
     def frontcover_read():
-        words = frontcover.read_words(request.get_data())
+        photo = request.get_data()
+        words = frontcover.read_words(photo)  # controleert ook of het een bruikbare foto is
         with db.connect() as con:
             games = con.execute("SELECT id, title, platform FROM games WHERE owner_id=%s",
                                 (g.user["id"],)).fetchall()
-        return jsonify(ids=[game["id"] for game in frontcover.rank(words, games)])
+            seen = covermatch.rank(con, g.user["id"], photo)
+        by_text = [game["id"] for game in frontcover.rank(words, games)]
+        # Eerst wat op beeld én tekst klopt, dan alleen beeld, dan alleen tekst.
+        both = [i for i in seen if i in by_text]
+        return jsonify(ids=list(dict.fromkeys(both + seen + by_text))[:8])
 
     # ---------- cover art via IGDB ----------
     def require_igdb():

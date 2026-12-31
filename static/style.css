@@ -237,3 +237,7 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
   #bulkbar{bottom:calc(66px + env(safe-area-inset-bottom))}
 }
 #barcodebox input{width:100%}.barcodebuttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#scanview{position:relative}
+#scanframe{position:absolute;inset:30% 10%;border:2px solid var(--accent,#ffb733);border-radius:10px;pointer-events:none}
+#scanvideo[hidden]~#scanframe{display:none}
+#scantorch{position:absolute;right:8px;bottom:12px}#scantorch.on{outline:2px solid #ffb733}

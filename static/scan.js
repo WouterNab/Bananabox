@@ -28,6 +28,8 @@ function stopCamera() {
   stream = null;
   video.srcObject = null;
   video.hidden = true;
+  $("#scantorch").hidden = true;
+  $("#scantorch").classList.remove("on");
 }
 async function startCamera(round) {
   // Rechtstreeks meekijken kan alleen als de browser zelf codes leest (o.a. Chrome op Android).
@@ -35,13 +37,15 @@ async function startCamera(round) {
   let detector, camera;
   try {
     detector = new BarcodeDetector({formats: ["ean_13", "ean_8", "upc_a", "upc_e"]});
-    camera = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}});
+    camera = await navigator.mediaDevices.getUserMedia(
+      {video: {facingMode: "environment", width: {ideal: 1920}, height: {ideal: 1080}}});
   } catch { return false; }
   if (round !== scanRound) { camera.getTracks().forEach(t => t.stop()); return true; }
   stream = camera;
   video.srcObject = camera;
   video.hidden = false;
   await video.play().catch(() => {});
+  tuneCamera(camera.getVideoTracks()[0]);
   const look = async () => {
     if (round !== scanRound || !stream) return;
     const [found] = await detector.detect(video).catch(() => []);
@@ -51,6 +55,19 @@ async function startCamera(round) {
   };
   look();
   return true;
+}
+// Doorlopend scherpstellen en een zaklampknop, als de telefoon dat kan.
+function tuneCamera(track) {
+  const can = track.getCapabilities?.() || {}, torch = $("#scantorch");
+  if (can.focusMode?.includes("continuous"))
+    track.applyConstraints({advanced: [{focusMode: "continuous"}]}).catch(() => {});
+  torch.hidden = !can.torch;
+  let on = false;
+  torch.onclick = () => {
+    on = !on;
+    torch.classList.toggle("on", on);
+    track.applyConstraints({advanced: [{torch: on}]}).catch(() => { torch.hidden = true; });
+  };
 }
 async function openScan() {
   const round = ++scanRound;
@@ -307,7 +324,7 @@ $("#scanfile").onchange = run(async e => {
   $("#scanresults").replaceChildren();
   $("#scannote").textContent = _t("Foto lezen…");
   let code = null;
-  try { code = (await api("/api/barcode", "POST", await shrink(file, 1600))).code; }
+  try { code = (await api("/api/barcode", "POST", await shrink(file, 2400))).code; }
   finally { if (round === scanRound) $("#scannote").textContent = ""; }
   if (round !== scanRound) return;
   if (code) await lookUp(code);

@@ -251,6 +251,14 @@ bedragen die je zelf hebt ingevuld.
 Op het **Dashboard** zie je per jaar wat je hebt toegevoegd en uitgespeeld. Op de
 wishlist kun je een prioriteit en maximumprijs invullen.
 
+## Scannen lukt niet?
+
+- **Streepjescode:** houd de code binnen het kader, op zo'n 10–20 cm, en gebruik de
+  zaklamp bij weinig licht. Bij glans helpt het om het doosje iets te kantelen.
+- **Voorkant:** Bananabox vergelijkt de foto met je opgehaalde covers en leest de
+  tekst. Haal dus eerst covers op (**☰ → Cover art**). De eerste foto na een update
+  of herstart duurt langer.
+
 ## Taal (Nederlands / English)
 
 Iedere gebruiker kiest zijn eigen taal onder **☰ → Account**. Het inlogscherm volgt
