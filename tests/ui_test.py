@@ -85,6 +85,13 @@ def run(page):
         page.check("#showprices")
     page.reload()
 
+    # over de app: versie en link naar GitHub
+    page.click("#menu")
+    page.click(".settings-nav [data-page=about]")
+    expect(page.locator("#aboutlinks a").first).to_have_attribute("href", "https://github.com/WouterNab/Bananabox")
+    expect(page.locator("#aboutfacts")).to_contain_text("Geïnstalleerde versie")
+    fits("over")
+
     # hardware toevoegen en een onbekende code eraan koppelen
     page.click("#tab-hw")
     page.click("#hwadd")

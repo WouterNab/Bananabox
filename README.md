@@ -57,6 +57,9 @@ bij **☰ → Cover art**.
 Alleen exacte titels op een bekend platform worden automatisch gekoppeld. De rest
 kies je per game met **Zoek cover**. Eigen foto's worden niet overschreven.
 
+Onder ☰ → **Over Bananabox** zie je welke versie draait, of er een nieuwere is
+(daarvoor vraagt de app het aan GitHub) en de link naar dit project.
+
 ## Lijsten
 
 Alles staat in een lijst van het soort **games** of **hardware**. Je begint met

@@ -701,5 +701,15 @@
  "Vul eerst een naam in.": "Enter a name first.",
  "Ingevuld. Tik op Opslaan om te bewaren.": "Filled in. Tap Save to keep it.",
  "Geen code gevonden.": "No code found.",
- "Hardware-wishlist": "Hardware wishlist"
+ "Hardware-wishlist": "Hardware wishlist",
+ "Over Bananabox": "About Bananabox",
+ "Je eigen overzicht van games en hardware, op je eigen server.": "Your own overview of games and hardware, on your own server.",
+ "Geïnstalleerde versie": "Installed version",
+ "Onbekend (zelf gebouwd)": "Unknown (built yourself)",
+ "Gebouwd op": "Built on",
+ "Er is een nieuwere versie. Werk bij in Unraid via Check for Updates → apply update.": "A newer version is available. Update in Unraid via Check for Updates → apply update.",
+ "Je hebt de nieuwste versie.": "You have the latest version.",
+ "Project op GitHub": "Project on GitHub",
+ "Wat is er veranderd": "What has changed",
+ "Probleem of idee melden": "Report a problem or idea"
 }

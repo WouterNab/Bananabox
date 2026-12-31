@@ -8,6 +8,7 @@ from datetime import timedelta
 from flask import Flask, abort, g, jsonify, render_template, request, session
 from werkzeug.security import generate_password_hash
 
+import about
 import auth
 import compress
 import db
@@ -188,6 +189,7 @@ def create_app():
     hardware.register(app, login_required)
     lists.register(app, login_required, games.insert_game)
     wish.register(app, login_required)
+    about.register(app, login_required)
     series.register(app, login_required)
     loans.register(app, login_required, games.game_access)
     info.register(app, login_required, games.game_access)

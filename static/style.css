@@ -269,3 +269,5 @@ body[data-home=wish] header .filters>:not(#homepick){flex:1 1 0;min-width:0}
 body[data-hwhome=wish] :is(#hwfilterbutton,#hwmore),body:not([data-hwhome=wish]) #hwpriority{display:none}
 body[data-hwhome=wish] #hwhead .filters>:not(#hwhomepick){flex:1 1 0;min-width:0}
 @media(max-width:600px){body[data-home=wish] #homepick,body[data-hwhome=wish] #hwhomepick{max-width:118px}#wishpriority,#hwpriority{padding-left:4px;padding-right:0}}
+#aboutfacts dt{opacity:.65;font-size:12px}#aboutfacts dd{margin:0 0 8px}#aboutupdate:empty{display:none}
+.aboutlinks{display:flex;flex-direction:column;gap:10px;margin-bottom:0}.aboutlinks a{color:var(--accent)}

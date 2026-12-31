@@ -7,6 +7,11 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
+# Versie voor Instellingen > Over; ingevuld door GitHub bij het bouwen.
+ARG APP_SHA=""
+ARG APP_DATE=""
+ARG APP_BUILT=""
+ENV APP_SHA=$APP_SHA APP_DATE=$APP_DATE APP_BUILT=$APP_BUILT
 RUN useradd -r -u 10001 gamedb
 USER gamedb
 EXPOSE 8000

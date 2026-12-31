@@ -112,6 +112,23 @@ async function loadStats() {
   }));
 }
 $("#menu").onclick = run(async () => { closeSection(); showTab("settings"); await loadLists(); await coverStatus(); await loadUsers(); });
+async function loadAbout() {
+  const a = await api("/api/about");
+  const day = text => text ? new Date(text.replaceAll(".", "-")).toLocaleDateString(document.documentElement.lang) : "";
+  const facts = [[_t("Geïnstalleerde versie"), a.version ? `${a.version} (${a.commit})` : _t("Onbekend (zelf gebouwd)")],
+    [_t("Gebouwd op"), day(a.built)]].filter(([, value]) => value);
+  $("#aboutfacts").replaceChildren(...facts.flatMap(([label, value]) => [el("dt", null, label), el("dd", null, value)]));
+  $("#aboutupdate").textContent = a.newer === true ? _t("Er is een nieuwere versie. Werk bij in Unraid via Check for Updates → apply update.")
+    : a.newer === false ? _t("Je hebt de nieuwste versie.") : "";
+  $("#aboutlinks").replaceChildren(...[[_t("Project op GitHub"), ""], [_t("Wat is er veranderd"), "/commits/main"],
+    [_t("Probleem of idee melden"), "/issues"]].map(([text, path]) => {
+    const link = el("a", null, text);
+    link.href = a.repo + path;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+  }));
+}
 function openSection(page) {
   const button = $(`.settings-nav [data-page=${page}]`);
   $$(".settings-nav button").forEach(b => b.toggleAttribute("aria-current", b === button));
@@ -119,6 +136,7 @@ function openSection(page) {
   $("#settings").classList.add("open");
   $("#settingsback").hidden = false;
   if (page === "stats") run(loadStats)();
+  if (page === "about") run(loadAbout)();
   scrollTo(0, 0);
 }
 function closeSection() {

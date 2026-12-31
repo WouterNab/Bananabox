@@ -31,6 +31,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Versie bepalen
+        run: |
+          echo "APP_DATE=$(git log -1 --format=%cs)" >> "$GITHUB_ENV"
+          echo "APP_BUILT=$(date -u +%F)" >> "$GITHUB_ENV"
+
       - name: Image bouwen
         run: docker build --pull -t bananabox:test .
 
@@ -61,6 +66,7 @@ jobs:
           docker exec -i app python - < tests/test_i18n.py
           docker exec -i app python - < tests/test_scandex.py
           docker exec -i app python - < tests/test_covermatch.py
+          docker exec -i app python - < tests/test_about.py
           docker restart app
           for i in $(seq 30); do curl -fs http://127.0.0.1:8000/login >/dev/null && break; sleep 2; done
           curl -fsS http://127.0.0.1:8000/login >/dev/null
@@ -105,6 +111,10 @@ jobs:
           context: .
           push: true
           pull: true
+          build-args: |
+            APP_SHA=${{ github.sha }}
+            APP_DATE=${{ env.APP_DATE }}
+            APP_BUILT=${{ env.APP_BUILT }}
           tags: |
             ${{ steps.naam.outputs.image }}:latest
             ${{ steps.naam.outputs.image }}:${{ github.sha }}

@@ -462,6 +462,7 @@
       <button type="button" data-page="covers">{{ _("Cover art") }}</button>
       <button type="button" data-page="excel">{{ _("Excel") }}</button>
       <button type="button" data-page="insurance">{{ _("Verzekering") }}</button>
+      <button type="button" data-page="about">{{ _("Over Bananabox") }}</button>
       {% if user.is_admin %}<button type="button" data-page="users">{{ _("Gebruikers") }}{% if waiting %} ({{ waiting }}){% endif %}</button>
       <button type="button" data-page="stats">{{ _("Statistieken") }}</button>{% endif %}
     </nav>
@@ -582,6 +583,16 @@
           <label>{{ _("Welke lijst") }}<select id="exportlist"></select></label>
           <label class="check"><input type="checkbox" id="exporthardware" checked> {{ _("Al mijn hardware meenemen") }}</label>
           <a class="button" id="exportlink" href="/api/export?hardware=1">{{ _("Download als Excel") }}</a>
+        </section>
+      </div>
+
+      <div data-section="about" hidden>
+        <section class="box">
+          <h3>{{ _("Over Bananabox") }}</h3>
+          <p class="note">{{ _("Je eigen overzicht van games en hardware, op je eigen server.") }}</p>
+          <dl id="aboutfacts"></dl>
+          <p id="aboutupdate" role="status"></p>
+          <p class="aboutlinks" id="aboutlinks"></p>
         </section>
       </div>
 
