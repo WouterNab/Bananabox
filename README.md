@@ -268,11 +268,12 @@ wishlist kun je een prioriteit en maximumprijs invullen. Van een game die nog mo
 verschijnen zie je de releasedatum en hoeveel dagen het nog duurt (met IGDB, bij
 precies dezelfde titel).
 
-## Wishlist delen met een link
+## Delen met een link (zonder account)
 
-Tik op het tabblad **Lijsten** bij je wishlist op **Delen** en maak een link voor iemand zonder account,
-bijvoorbeeld als verlanglijstje. Wie de link heeft kan alleen kijken en ziet geen
-prijzen, notities of streepjescodes. **Link uitzetten** maakt de link meteen ongeldig.
+Tik op het tabblad **Lijsten** bij je wishlist of een gameslijst op **Delen** en maak een
+link. Wie de link heeft kan alleen kijken. Bij een gameslijst zijn dat titel, platform en
+cover; bij de wishlist ook de releasedatum. Prijzen, notities, streepjescodes, locatie en
+uitleen zijn niet zichtbaar. **Link uitzetten** maakt de link meteen ongeldig.
 De link werkt alleen buitenshuis als je app ook van buiten bereikbaar is.
 
 ## Scannen lukt niet?

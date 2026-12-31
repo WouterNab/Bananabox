@@ -72,6 +72,20 @@ with sync_playwright() as p:
     assert guest.goto(link).status == 404
     pg.click("#sharedialog [data-close]")
 
+    # een gameslijst delen en op de gedeelde pagina zoeken
+    pg.click("#tab-lists")
+    pg.click("#ownlists .tileshare >> nth=0")
+    pg.click("#sharebody >> text=Link aanmaken")
+    games_link = pg.locator("#sharebody .sharelink input").input_value()
+    guest.goto(games_link)
+    total = guest.locator(".card").count()
+    assert total > 100, total
+    guest.fill("#sharedq", guest.locator(".card .title").first.inner_text())
+    assert 0 < guest.locator(".card:visible").count() < total
+    assert guest.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+    guest.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "g1.png"))
+    pg.click("#sharedialog [data-close]")
+
     # back-up downloaden, iets wissen en terugzetten
     settings("backup")
     narrow("backup")

@@ -16,6 +16,7 @@ H = {"X-CSRF-Token": "c"}
 own = [l for l in me.get("/api/lists").get_json()["lists"] if l["role"] == "own"]
 wish = next(l["id"] for l in own if l["kind"] == "wishlist")
 games = next(l["id"] for l in own if l["kind"] == "games")
+gear = next(l["id"] for l in own if l["kind"] == "hardware")
 with db.connect() as con:
     con.execute("DELETE FROM list_items WHERE list_id=%s", (wish,))
     con.execute("DELETE FROM share_links")
@@ -31,7 +32,7 @@ assert me.put(f"{items}/{item}/cover", data=out.getvalue(), headers=H).status_co
 url = f"/api/lists/{wish}/link"
 assert me.get(url).get_json() == {"url": None}
 assert guest.get(url).status_code == 401
-assert me.put(f"/api/lists/{games}/link", headers=H).status_code == 400  # alleen de wishlist
+assert me.put(f"/api/lists/{gear}/link", headers=H).status_code == 400  # geen hardwarelijst
 assert me.put(url).status_code == 400  # zonder CSRF
 link = me.put(url, headers=H).get_json()["url"]
 assert me.put(url, headers=H).get_json()["url"] == link and len(link.rsplit("/", 1)[1]) >= 32
@@ -52,6 +53,35 @@ assert guest.get(f"{items}").status_code == 401  # de link geeft geen toegang to
 assert me.delete(url, headers=H).get_json() == {"url": None}
 assert guest.get(path).status_code == 404 and guest.get(f"{path}/cover/{item}").status_code == 404
 assert me.put(url, headers=H).get_json()["url"] != link
+# Een gameslijst delen: alleen titel, platform en cover.
+other = me.post("/api/lists", json={"name": "Retro delen", "kind": "games"}, headers=H).get_json()["id"]
+
+
+def add(title, **more):
+    return me.post("/api/games", json={"title": title, "platform": "PS2", **more}, headers=H).get_json()["id"]
+
+
+private = {"location": "Zolderkast", "remarks": "geheim", "loaned_to": "Piet", "barcode": "0711719440017"}
+one = add("Deelgame", list_id=other, **private)
+add("Deelgame", list_id=other)
+linked, hidden = add("Gekoppeld"), add("Niet gedeeld")
+assert me.post(f"/api/lists/{other}/games/{linked}", headers=H).status_code == 201
+for game in (one, hidden):
+    assert me.put(f"/api/games/{game}/cover", data=out.getvalue(), headers=H).status_code == 200
+link = me.put(f"/api/lists/{other}/link", headers=H).get_json()["url"]
+path = "/delen/" + link.rsplit("/", 1)[1]
+text = guest.get(path).get_data(as_text=True)
+assert "Retro delen" in text and "Deelgame" in text and "Gekoppeld" in text and "2×" in text, text
+for secret in ("Niet gedeeld", "Zolderkast", "geheim", "Piet", "0711719440017"):
+    assert secret not in text, secret
+assert guest.get(f"{path}/cover/{one}").status_code == 200
+assert guest.get(f"{path}/cover/{hidden}").status_code == 404  # staat niet in deze lijst
+assert me.delete(f"/api/lists/{other}/link", headers=H).status_code == 200
+assert guest.get(path).status_code == 404
+with db.connect() as con:
+    con.execute("DELETE FROM games WHERE id=ANY(%s) OR list_id=%s", ([linked, hidden], other))
+    con.execute("DELETE FROM lists WHERE id=%s", (other,))
+
 # Eigen gebruikersnaam kiezen: uniek (ook met hoofdletters) en nooit een e-mailadres.
 name = "/api/account/username"
 with db.connect() as con:

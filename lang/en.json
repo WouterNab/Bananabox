@@ -747,5 +747,9 @@
  "{0} delen": "Share {0}",
  "Versturen…": "Send…",
  "Met deze naam kunnen anderen lijsten met je delen.": "Others can use this name to share lists with you.",
- "Je logt er ook mee in.": "You also sign in with it."
+ "Je logt er ook mee in.": "You also sign in with it.",
+ "Van {0}": "From {0}",
+ "{0} games": "{0} games",
+ "Iedereen met deze link kan deze lijst bekijken: titel, platform en cover, verder niets.": "Anyone with this link can view this list: title, platform and cover, nothing else.",
+ "Laat iemand zonder account je games zien, alleen lezen.": "Show your games to someone without an account, read-only."
 }

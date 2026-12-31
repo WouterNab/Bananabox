@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="{{ lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>{{ _("Verlanglijstje") }}</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
+<title>{{ title }}</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
 <link rel="icon" href="/static/icon.svg?v={{ v }}"></head>
 <body>
 <main class="sharedpage">
-  <h1>{% if owner %}{{ _("Verlanglijstje van {0}", owner) }}{% else %}{{ _("Verlanglijstje") }}{% endif %}</h1>
+  <h1>{{ title }}</h1>
+  {% if total %}<p class="sub">{% if owner %}{{ _("Van {0}", owner) }} · {% endif %}{{ _("{0} games", total) }}</p>
+  <input id="sharedq" type="search" placeholder="{{ _("Zoek een game…") }}" aria-label="{{ _("Zoek een game") }}">{% endif %}
   {% for heading, items in groups %}
-  <h2>{{ heading }}</h2>
+  {% if heading %}<h2>{{ heading }}</h2>{% endif %}
   <div class="grid">
     {% for item in items %}
     <div class="card">
@@ -18,6 +20,7 @@
       </span>
       <span class="info">
         <span class="title">{{ item.title }}</span>
+        {% if item.count and item.count > 1 %}<span class="sub">{{ item.count }}×</span>{% endif %}
         {% if item.kind != "Game" %}<span class="sub">{{ _(item.kind) }}</span>{% endif %}
         {% if item.coming %}<span class="soon">{{ _("Verschijnt {0}", item.coming) }}</span>{% endif %}
       </span>
@@ -28,4 +31,5 @@
   <p class="empty">{{ _("Deze lijst is nog leeg.") }}</p>
   {% endfor %}
 </main>
+<script src="/static/sharepage.js?v={{ v }}"></script>
 </body></html>

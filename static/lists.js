@@ -236,12 +236,16 @@ async function removeList(l) {
   await api("/api/lists/" + l.id, "DELETE");
   await afterManage();
 }
-// Wishlist delen met iemand zonder account.
+// Een wishlist of gameslijst delen met iemand zonder account.
 function linkSharing(list) {
   const box = el("div", "sharelink"), url = `/api/lists/${list.id}/link`;
   const show = link => {
-    const note = el("p", "note", link ? _t("Iedereen met deze link kan je wishlist bekijken, zonder prijzen en notities.")
-      : _t("Deel je wishlist met iemand zonder account, bijvoorbeeld als verlanglijstje."));
+    const wish = list.kind === "wishlist";
+    const note = el("p", "note", link
+      ? wish ? _t("Iedereen met deze link kan je wishlist bekijken, zonder prijzen en notities.")
+        : _t("Iedereen met deze link kan deze lijst bekijken: titel, platform en cover, verder niets.")
+      : wish ? _t("Deel je wishlist met iemand zonder account, bijvoorbeeld als verlanglijstje.")
+        : _t("Laat iemand zonder account je games zien, alleen lezen."));
     if (!link) {
       const on = el("button", null, _t("Link aanmaken"));
       on.type = "button";
@@ -265,7 +269,7 @@ function linkSharing(list) {
     if (navigator.share) {
       const send = el("button", "primary", _t("Versturen…"));
       send.type = "button";
-      send.onclick = () => navigator.share({title: _t("Verlanglijstje"), url: link}).catch(() => {});  // geannuleerd
+      send.onclick = () => navigator.share({title: wish ? _t("Verlanglijstje") : list.name, url: link}).catch(() => {});  // geannuleerd
       row.append(send);
     }
     row.append(copy, off);
@@ -277,7 +281,7 @@ function linkSharing(list) {
 // Alles om één lijst te delen; refresh tekent het venster opnieuw na een wijziging.
 function shareControls(l, refresh) {
   const nodes = [];
-  if (l.kind === "wishlist") nodes.push(el("h4", null, _t("Met iemand zonder account")), linkSharing(l),
+  if (l.kind !== "hardware") nodes.push(el("h4", null, _t("Met iemand zonder account")), linkSharing(l),
     el("h4", null, _t("Met iemand met een account")));
   else nodes.push(el("p", "note", _t("Delen met")));
   for (const person of people.filter(person => l.shares[person.id])) {
