@@ -80,7 +80,16 @@ function showOverview() {
       el("span", "note", l.role === "own" ? (shared ? _t("Gedeeld met {0}", shared) : _t("Privé"))
         : _t("Van {0} · {1}", l.owner, ROLE[l.role])));
     b.onclick = run(() => openTile(l, gear));
-    return b;
+    const wrap = el("div", "tilebox");
+    wrap.append(b);
+    if (l.role === "own") {
+      const share = el("button", "tileshare", _t("Delen"));
+      share.type = "button";
+      share.setAttribute("aria-label", _t("{0} delen", l.name));
+      share.onclick = run(async () => { await loadLists(); openShare(l.id); });
+      wrap.append(share);
+    }
+    return wrap;
   };
   $("#ownlists").replaceChildren(...myLists.filter(l => l.role === "own").flatMap(tiles));
   const others = myLists.filter(l => l.role !== "own");
@@ -253,11 +262,65 @@ function linkSharing(list) {
       if (!confirm(_t("Link uitzetten? De oude link werkt daarna niet meer."))) return;
       show((await api(url, "DELETE")).url);
     });
+    if (navigator.share) {
+      const send = el("button", "primary", _t("Versturen…"));
+      send.type = "button";
+      send.onclick = () => navigator.share({title: _t("Verlanglijstje"), url: link}).catch(() => {});  // geannuleerd
+      row.append(send);
+    }
     row.append(copy, off);
     box.replaceChildren(note, field, row);
   };
   run(async () => show((await api(url)).url))();
   return box;
+}
+// Alles om één lijst te delen; refresh tekent het venster opnieuw na een wijziging.
+function shareControls(l, refresh) {
+  const nodes = [];
+  if (l.kind === "wishlist") nodes.push(el("h4", null, _t("Met iemand zonder account")), linkSharing(l),
+    el("h4", null, _t("Met iemand met een account")));
+  else nodes.push(el("p", "note", _t("Delen met")));
+  for (const person of people.filter(person => l.shares[person.id])) {
+    const label = el("label", "share"), select = el("select");
+    select.append(new Option(_t("Niet delen"), ""), new Option(_t("Alleen lezen"), "read"), new Option(_t("Lezen en bewerken"), "edit"));
+    select.value = l.shares[person.id] || "";
+    select.onchange = run(async () => {
+      try {
+        await api(`/api/lists/${l.id}/shares/${person.id}`, "PUT", {role: select.value});
+        toast(_t("Delen aangepast"));
+      } finally { await loadLists(); refresh(); }
+    });
+    label.append(el("span", null, person.username), select);
+    nodes.push(label);
+  }
+  const add = el("form", "shareadd"), who = el("input"), role = el("select"), go = el("button", null, _t("Delen"));
+  who.required = true;
+  who.placeholder = _t("Gebruikersnaam of Google-adres");
+  who.setAttribute("aria-label", _t("Delen met wie"));
+  who.autocapitalize = "none";
+  role.setAttribute("aria-label", _t("Rechten"));
+  role.append(new Option(_t("Alleen lezen"), "read"), new Option(_t("Lezen en bewerken"), "edit"));
+  add.append(who, role, go);
+  add.onsubmit = run(async e => {
+    e.preventDefault();
+    const r = await api(`/api/lists/${l.id}/shares`, "POST", {who: who.value, role: role.value});
+    toast(_t("Gedeeld met ") + r.username);
+    await loadLists();
+    refresh();
+  });
+  nodes.push(add);
+  return nodes;
+}
+// Het venster achter de knop Delen op het tabblad Lijsten.
+function openShare(id) {
+  const draw = () => {
+    const list = myLists.find(l => l.id === id);
+    if (!list) return $("#sharedialog").close();
+    $("#sharetitle").textContent = _t("{0} delen", list.name);
+    $("#sharebody").replaceChildren(...shareControls(list, () => { draw(); showOverview(); }));
+  };
+  draw();
+  $("#sharedialog").showModal();
 }
 function renderManage() {
   $("#managelists").replaceChildren(...myLists.filter(l => l.role === "own").map(l => {
@@ -281,37 +344,7 @@ function renderManage() {
       }
       box.append(form);
     }
-    if (l.kind === "wishlist") box.append(linkSharing(l));
-    box.append(el("p", "note", _t("Delen met")));
-    for (const person of people.filter(person => l.shares[person.id])) {
-      const label = el("label", "share"), select = el("select");
-      select.append(new Option(_t("Niet delen"), ""), new Option(_t("Alleen lezen"), "read"), new Option(_t("Lezen en bewerken"), "edit"));
-      select.value = l.shares[person.id] || "";
-      select.onchange = run(async () => {
-        try {
-          await api(`/api/lists/${l.id}/shares/${person.id}`, "PUT", {role: select.value});
-          toast(_t("Delen aangepast"));
-        } finally { await loadLists(); renderManage(); }
-      });
-      label.append(el("span", null, person.username), select);
-      box.append(label);
-    }
-    const add = el("form", "shareadd"), who = el("input"), role = el("select"), go = el("button", null, _t("Delen"));
-    who.required = true;
-    who.placeholder = _t("Gebruikersnaam of Google-adres");
-    who.setAttribute("aria-label", _t("Delen met wie"));
-    who.autocapitalize = "none";
-    role.setAttribute("aria-label", _t("Rechten"));
-    role.append(new Option(_t("Alleen lezen"), "read"), new Option(_t("Lezen en bewerken"), "edit"));
-    add.append(who, role, go);
-    add.onsubmit = run(async e => {
-      e.preventDefault();
-      const r = await api(`/api/lists/${l.id}/shares`, "POST", {who: who.value, role: role.value});
-      toast(_t("Gedeeld met ") + r.username);
-      await loadLists();
-      renderManage();
-    });
-    box.append(add);
+    box.append(...shareControls(l, renderManage));
     return box;
   }));
 }

@@ -741,5 +741,9 @@
  "Link uitzetten": "Turn link off",
  "Link gekopieerd": "Link copied",
  "Link uitzetten? De oude link werkt daarna niet meer.": "Turn the link off? The old link will stop working.",
- "Teruggezet — games: {0}, hardware: {1}, wensen: {2}.": "Restored — games: {0}, hardware: {1}, wishes: {2}."
+ "Teruggezet — games: {0}, hardware: {1}, wensen: {2}.": "Restored — games: {0}, hardware: {1}, wishes: {2}.",
+ "Met iemand zonder account": "With someone without an account",
+ "Met iemand met een account": "With someone with an account",
+ "{0} delen": "Share {0}",
+ "Versturen…": "Send…"
 }

@@ -47,15 +47,18 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "r2.png"))
     pg.click("#wishview [data-close]") if pg.locator("#wishview [data-close]").count() else pg.keyboard.press("Escape")
 
-    # deellink
-    settings("lists")
+    # deellink, via de knop Delen op het tabblad Lijsten
+    pg.click("#tab-lists")
+    narrow("lijsten")
+    pg.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "s1.png"))
+    pg.click("#ownlists .tileshare >> nth=-2")
+    expect(pg.locator("#sharetitle")).to_contain_text("Wishlist delen")
     pg.click("text=Link aanmaken")
     link = pg.locator(".sharelink input").input_value()
     assert "/delen/" in link, link
     pg.click("text=Kopiëren")
     expect(pg.locator("#toast")).to_contain_text("Link gekopieerd")
     narrow("delen")
-    pg.locator(".sharelink").scroll_into_view_if_needed()
     pg.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "r3.png"))
     guest = b.new_context(**p.devices["iPhone 13"]).new_page()
     guest.on("console", lambda m: m.type == "error" and errs.append(m.text))
@@ -67,6 +70,7 @@ with sync_playwright() as p:
     pg.click("text=Link uitzetten")
     expect(pg.locator("text=Link aanmaken")).to_be_visible()
     assert guest.goto(link).status == 404
+    pg.click("#sharedialog [data-close]")
 
     # back-up downloaden, iets wissen en terugzetten
     settings("backup")

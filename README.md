@@ -270,7 +270,7 @@ precies dezelfde titel).
 
 ## Wishlist delen met een link
 
-Via **☰ → Lijsten** maak je bij je wishlist een link voor iemand zonder account,
+Tik op het tabblad **Lijsten** bij je wishlist op **Delen** en maak een link voor iemand zonder account,
 bijvoorbeeld als verlanglijstje. Wie de link heeft kan alleen kijken en ziet geen
 prijzen, notities of streepjescodes. **Link uitzetten** maakt de link meteen ongeldig.
 De link werkt alleen buitenshuis als je app ook van buiten bereikbaar is.

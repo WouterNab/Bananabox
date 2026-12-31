@@ -149,6 +149,8 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .listhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
 .listgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:20px}
 .listtile{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;background:var(--panel)}
+.tilebox{display:flex;flex-direction:column;gap:6px}.tilebox .listtile{flex:1}
+#sharebody{margin:0;border:0;padding:0;background:none}#sharebody h4{margin:14px 0 8px}#sharebody form{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
 .listtile strong{font-size:17px;overflow-wrap:anywhere}.listtile .note{margin:0}
 .item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px;margin-bottom:6px;background:var(--panel)}
 .thumb{width:48px;height:64px;flex:none;border-radius:6px;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}
