@@ -298,6 +298,7 @@ function wishButton() {
         if (await createOrQueue(`/api/lists/${wishlistId()}/items`,
           {title: title.value, platform: platform.value, kind: "Game", barcode: code}, title.value)) {
           await loadLists();
+          if (!$("#wishpage").hidden) await showList();
           toast(_t("Op je wishlist gezet"));
         }
       } finally { save.disabled = false; }

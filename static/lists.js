@@ -36,11 +36,19 @@ async function loadLists() {
   exportLink();
   listButtons();
 }
+// De zichtbare keuzelijst: je gamelijsten plus de wishlists. #listpick onthoudt de gekozen gamelijst.
+function fillHomePick() {
+  const select = $("#homepick");
+  select.replaceChildren(...[...$("#listpick").options].map(o => new Option(o.text, o.value)),
+    ...myLists.filter(l => l.kind === "wishlist").map(l => new Option("★ " + listName(l), "w:" + l.id)));
+  select.value = home === "wish" && openList ? "w:" + openList.id : $("#listpick").value;
+}
 function listButtons() {
+  fillHomePick();
   const chosen = myLists.find(l => l.id === +$("#listpick").value);
-  const hidden = $("#collection").hidden;
-  $("#add").hidden = hidden || chosen?.role === "read";
-  $("#addlinked").hidden = hidden || chosen?.role !== "own" || ownLists("games").length < 2;
+  const main = tabNow === "collection", wish = home === "wish";
+  $("#add").hidden = !main || (wish ? openList?.role : chosen?.role) === "read";
+  $("#addlinked").hidden = !main || chosen?.role !== "own" || ownLists("games").length < 2;
 }
 function exportLink() {
   $("#exportlink").href = "/api/export?list=" + ($("#exportlist").value || "all")
@@ -60,9 +68,6 @@ $("#importlist").onchange = run(async e => {
 
 /* ---------- tabblad ---------- */
 function showOverview() {
-  openList = null;
-  $("#listdetail").hidden = true;
-  $("#listoverview").hidden = false;
   const tile = l => {
     const b = el("button", "listtile");
     b.type = "button";
@@ -84,27 +89,48 @@ async function openTile(list) {
   if (list.kind === "games") {
     $("#listpick").value = list.id;
     $("#reset").onclick();
+    rememberHome("games");
     showTab("collection");
     await changeList();
   } else if (list.kind === "hardware") {
     $("#hwpick").value = list.id;
     showTab("hw");
     await changeHwList();
-  } else await showList(list.id);
+  } else await setHome("wish", list.id);
+}
+async function setHome(name, listId) {
+  rememberHome(name);
+  $("#q").value = "";
+  showTab("collection");
+  if (name === "wish") await showList(listId);
+  else apply();
 }
 async function showList(id) {
-  const data = await api(`/api/lists/${id}/items`);
+  const lists = myLists.filter(l => l.kind === "wishlist");
+  let wanted = id || openList?.id;
+  if (!wanted) try { wanted = +localStorage.getItem("wishlist"); } catch {}
+  const list = lists.find(l => l.id === wanted) || lists.find(l => l.role === "own") || lists[0];
+  if (!list) return;
+  const round = ++wishRound;
+  const data = await api(`/api/lists/${list.id}/items`);
+  if (round !== wishRound) return;  // intussen een andere gekozen
   openList = data.list;
   listItems = data.items;
-  $("#listoverview").hidden = true;
-  $("#listdetail").hidden = false;
-  $("#listtitle").textContent = openList.name;
+  try { localStorage.setItem("wishlist", list.id); } catch {}
   $("#listsub").textContent = openList.role === "own" ? "" : _t("Van {0} · {1}", openList.owner, ROLE[openList.role]);
-  $("#additem").hidden = $("#wishscanbutton").hidden = openList.role === "read";
-  $("#listq").value = "";
+  listButtons();
   renderItems();
   run(fetchWishCovers)();
 }
+let wishRound = 0;
+$("#homepick").onchange = run(async e => {
+  const value = e.target.value;
+  if (value.startsWith("w:")) return setHome("wish", +value.slice(2));
+  const other = $("#listpick").value !== value;
+  $("#listpick").value = value;
+  await setHome("games");
+  if (other) await changeList();
+});
 /* ---------- game uit een andere lijst erbij zetten ---------- */
 let pickable = [];
 function renderPicker() {
@@ -239,7 +265,6 @@ function renderManage() {
 }
 
 $("#tab-lists").onclick = run(async () => { showTab("lists"); await loadLists(); showOverview(); });
-$("#listback").onclick = run(async () => { await loadLists(); showOverview(); });
 $("#managebutton").onclick = run(async () => {
   showTab("settings");
   $(".settings-nav [data-page=lists]").click();

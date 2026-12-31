@@ -158,6 +158,7 @@ async function doImport(data) {
   $("#importform").reset(); $("#diff").close();
   await loadLists();
   $("#listpick").value = list;
+  rememberHome("games");
   showTab("collection");
   await changeList();
   toast(_t("{0} toegevoegd, {1} bijgewerkt, {2} verwijderd", r.imported, r.updated, r.deleted)

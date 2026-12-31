@@ -1,12 +1,27 @@
 "use strict";
 // Tabbladen en de grafieken op het dashboard.
+// De hoofdpagina toont je games of een wishlist; de keuze blijft bewaard.
+let tabNow = "collection", home = "games";
+try { if (localStorage.getItem("home") === "wish") home = "wish"; } catch {}
+function rememberHome(name) {
+  home = name;
+  try { localStorage.setItem("home", name); } catch {}
+}
 function showTab(tab) {
+  tabNow = tab;
+  const main = tab === "collection", wish = main && home === "wish";
   $("#dash").hidden = tab !== "dash";
   $("#hw").hidden = tab !== "hw";
   $("#listpage").hidden = tab !== "lists";
   $("#settings").hidden = tab !== "settings";
   $("#menu").toggleAttribute("aria-current", tab === "settings");
-  $$("#q, #scanbutton, #add, header .filterwrap, #collection").forEach(n => n.hidden = tab !== "collection");
+  $$("#q, #scanbutton, header .filterwrap").forEach(n => n.hidden = !main);
+  $("#collection").hidden = !main || wish;
+  $("#wishpage").hidden = !wish;
+  document.body.dataset.home = home;
+  $("#q").placeholder = home === "wish" ? _t("Zoek in deze lijst…") : _t("Zoek titel, serie, editie…");
+  $("#add").setAttribute("aria-label", home === "wish" ? _t("+ Nieuw item") : _t("Game toevoegen"));
+  $("#add span").textContent = " " + (home === "wish" ? _t("Wens") : _t("Game"));
   listButtons();
   updateBulk();
   for (const name of ["collection", "hw", "lists", "dash"])
@@ -19,6 +34,7 @@ function drill(filter, value, ids) {
   $("#reset").onclick();
   pick = ids ? new Set(ids) : null;
   if (filter) $(`[data-filter=${filter}]`).value = value;
+  rememberHome("games");
   showTab("collection");
   apply();
 }
@@ -114,6 +130,9 @@ function renderDash() {
   $("#dash").replaceChildren(pickRow, tiles, grid);
 }
 $("#tab-dash").onclick = () => showTab("dash");
-$("#tab-collection").onclick = () => showTab("collection");
+$("#tab-collection").onclick = () => {
+  showTab("collection");
+  if (home === "wish") run(showList)();
+};
 
 /* ---------- cover art via IGDB ---------- */

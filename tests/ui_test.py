@@ -135,7 +135,7 @@ def run(page):
 
     # wishlist: toevoegen, tegel, overzicht, eigen foto en gekocht
     page.click("#listoverview >> text=★ Wishlist")
-    page.click("#additem")
+    page.click("#add")
     page.fill("#itemform [name=title]", "Gewenste game")
     page.select_option("#itemform [name=platform]", index=1)
     page.fill("#itemform [name=max_price]", "40")
@@ -165,8 +165,17 @@ def run(page):
     page.click("#listitems .card")
     page.click("#itembought")
     expect(page.locator("#listitems .card")).to_have_count(0)
+    # de keuzelijst op de hoofdpagina: keuze blijft na herladen
     page.click("#tab-collection")
+    expect(page.locator("#wishpage")).to_be_visible()
+    page.reload()
+    expect(page.locator("#wishcount")).to_contain_text("0")
+    expect(page.locator("#games")).to_be_hidden()
+    page.select_option("#homepick", index=0)
     expect(page.locator("#games .card >> text=Gewenste game")).to_be_visible()
+    page.select_option("#homepick", label="★ Wishlist")
+    expect(page.locator("#wishpage")).to_be_visible()
+    fits("wishlist op de hoofdpagina")
 
 
 with sync_playwright() as p:

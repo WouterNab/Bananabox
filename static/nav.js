@@ -8,9 +8,8 @@ function layers() {
   for (let i = opened.length - 1; i >= 0; i--) if (!opened[i].open) opened.splice(i, 1);
   for (const d of $$("dialog[open]")) if (!opened.includes(d)) opened.push(d);
   const found = [];
-  if ($("#collection").hidden) found.push(() => $("#tab-collection").click());
-  if (!$("#listpage").hidden && !$("#listdetail").hidden)
-    found.push(() => { showOverview(); run(loadLists)(); });
+  if (home === "wish") found.push(() => run(setHome)("games"));
+  if (tabNow !== "collection") found.push(() => $("#tab-collection").click());
   // Op een telefoon gaat 'terug' eerst van een onderdeel naar de lijst met instellingen.
   if (!$("#settings").hidden && !$("#settingsback").hidden && matchMedia("(max-width:700px)").matches)
     found.push(closeSection);

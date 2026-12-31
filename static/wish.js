@@ -33,10 +33,10 @@ function wishCard(item) {
   return card;
 }
 function renderItems() {
-  const words = norm($("#listq").value).split(/\s+/).filter(Boolean);
+  const words = norm($("#q").value).split(/\s+/).filter(Boolean);
   const select = $("#wishplatform"), old = select.value;
   const platforms = [...new Set(listItems.map(i => i.platform).filter(Boolean))].sort(cmp);
-  select.replaceChildren(new Option(_t("Alle platforms"), ""), ...platforms.map(p => new Option(p, p)));
+  select.replaceChildren(new Option(_t("Platform"), ""), ...platforms.map(p => new Option(p, p)));
   select.value = platforms.includes(old) ? old : "";
   const priority = $("#wishpriority").value;
   const found = listItems.filter(i => (!select.value || i.platform === select.value)
@@ -53,7 +53,7 @@ async function fetchWishCovers() {
   const list = openList;
   if (list.role === "read") return;
   for (const item of [...listItems]) {
-    if (openList !== list || $("#listdetail").hidden) return;
+    if (openList !== list || $("#wishpage").hidden) return;
     if (item.photo || item.kind !== "Game" || !item.platform || coverTried.has(item.id)) continue;
     coverTried.add(item.id);
     let found;
@@ -200,7 +200,6 @@ $("#wishfindcode").onclick = run(async e => {
       pick: code => { barcode.value = code; toast(_t("Ingevuld. Tik op Opslaan om te bewaren.")); return true; },
       none: _t("Geen code gevonden.")});
 });
-$("#wishscanbutton").onclick = () => $("#scanbutton").click();
 $("#wishedit").onclick = () => { $("#wishview").close(); openItem(listItem); };
 itemForm.platform.onchange = newPlatform;
 itemForm.onsubmit = run(async e => {
@@ -228,6 +227,9 @@ $("#itembought").onclick = run(async () => {
     toast(_t("Toegevoegd aan ") + r.list);
   } finally { button.disabled = false; }
 });
-$("#listq").oninput = renderItems;
 $("#wishplatform").onchange = $("#wishpriority").onchange = renderItems;
-$("#additem").onclick = () => openItem(null);
+// Zoeken en + bovenaan horen bij wat de hoofdpagina toont.
+$("#q").oninput = () => home === "wish" ? renderItems() : apply();
+$("#add").onclick = () => home === "wish" ? openItem(null) : openEditor(null);
+showTab("collection");
+if (home === "wish") run(async () => { await loadLists(); await showList(); })();

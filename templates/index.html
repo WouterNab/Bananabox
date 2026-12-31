@@ -34,11 +34,14 @@
   </div>
   <div class="filterwrap">
   <div class="filters">
-    <select id="listpick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
+    <select id="homepick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
+    <select id="listpick" hidden></select>
     <button id="addlinked" hidden>{{ _("+ Uit andere lijst") }}</button>
     <select data-filter="platform" aria-label="{{ _("Platform") }}"></select>
     <button type="button" id="filterbutton" aria-expanded="false" aria-controls="morefilters">{{ _("Filters") }}</button>
     <button id="reset" hidden>{{ _("Wis filters") }}</button>
+    <select id="wishplatform" aria-label="{{ _("Platform") }}"></select>
+    <select id="wishpriority" aria-label="{{ _("Prioriteit") }}"><option value="">{{ _("Prioriteit") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select>
   </div>
   <div id="morefilters" hidden>
     <select data-filter="completion" aria-label="{{ _("Status") }}"></select>
@@ -119,27 +122,17 @@
 
 <main id="dash" hidden></main>
 
+<main id="wishpage" hidden>
+  <p class="note" id="listsub"></p>
+  <p class="note" id="wishcount" aria-live="polite"></p>
+  <div id="listitems" class="grid"></div>
+</main>
 <main id="listpage" hidden>
   <div id="listoverview">
     <div class="listhead"><h2>{{ _("Mijn lijsten") }}</h2><button type="button" id="managebutton">{{ _("Nieuw, hernoemen en delen") }}</button></div>
     <div class="listgrid" id="ownlists"></div>
     <h2 id="sharedhead" hidden>{{ _("Gedeeld met mij") }}</h2>
     <div class="listgrid" id="sharedlists"></div>
-  </div>
-  <div id="listdetail" hidden>
-    <button type="button" id="listback">{{ _("← Alle lijsten") }}</button>
-    <div class="listhead"><div><h2 id="listtitle"></h2><span class="note" id="listsub"></span></div></div>
-    <div class="bar">
-      <input id="listq" type="search" placeholder="{{ _("Zoek in deze lijst…") }}" aria-label="{{ _("Zoek in deze lijst") }}">
-      <button type="button" id="wishscanbutton" aria-label="{{ _("Scan") }}">📷<span class="wide"> {{ _("Scan") }}</span></button>
-      <button type="button" id="additem" class="primary" aria-label="{{ _("+ Nieuw item") }}">+<span class="wide"> {{ _("Wens") }}</span></button>
-    </div>
-    <div class="filters">
-      <select id="wishplatform" aria-label="{{ _("Platform") }}"></select>
-      <select id="wishpriority" aria-label="{{ _("Prioriteit") }}"><option value="">{{ _("Elke prioriteit") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select>
-    </div>
-    <p class="note" id="wishcount"></p>
-    <div id="listitems" class="grid"></div>
   </div>
 </main>
 
