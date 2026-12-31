@@ -2,7 +2,17 @@
 // Tabbladen en de grafieken op het dashboard.
 // De hoofdpagina toont je games of een wishlist; de keuze blijft bewaard.
 let tabNow = "collection", home = "games";
-try { if (localStorage.getItem("home") === "wish") home = "wish"; } catch {}
+let hwHome = "items";  // hetzelfde voor het tabblad Hardware
+try {
+  if (localStorage.getItem("home") === "wish") home = "wish";
+  if (localStorage.getItem("hwhome") === "wish") hwHome = "wish";
+} catch {}
+function rememberHwHome(name) {
+  hwHome = name;
+  try { localStorage.setItem("hwhome", name); } catch {}
+}
+// Staat er nu een wishlist in beeld?
+const wishShown = () => tabNow === "hw" ? hwHome === "wish" : tabNow === "collection" && home === "wish";
 function rememberHome(name) {
   home = name;
   try { localStorage.setItem("home", name); } catch {}
@@ -19,6 +29,7 @@ function showTab(tab) {
   $("#collection").hidden = !main || wish;
   $("#wishpage").hidden = !wish;
   document.body.dataset.home = home;
+  showHwMode();
   $("#q").placeholder = home === "wish" ? _t("Zoek in deze lijst…") : _t("Zoek titel, serie, editie…");
   $("#add").setAttribute("aria-label", home === "wish" ? _t("+ Nieuw item") : _t("Game toevoegen"));
   $("#add span").textContent = " " + (home === "wish" ? _t("Wens") : _t("Game"));
@@ -28,6 +39,13 @@ function showTab(tab) {
     $("#tab-" + name).toggleAttribute("aria-current", name === tab);
   if (tab === "dash") renderDash();
   scrollTo(0, 0);
+}
+function showHwMode() {
+  const wish = hwHome === "wish";
+  document.body.dataset.hwhome = hwHome;
+  $("#hwq").placeholder = wish ? _t("Zoek in deze lijst…") : _t("Zoek hardware…");
+  $("#hwadd").setAttribute("aria-label", wish ? _t("+ Nieuw item") : _t("+ Hardware"));
+  $("#hwadd span").textContent = " " + (wish ? _t("Wens") : _t("Hardware"));
 }
 // Ga naar de collectie met precies deze selectie.
 function drill(filter, value, ids) {

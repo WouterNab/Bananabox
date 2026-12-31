@@ -10,6 +10,7 @@ function layers() {
   const found = [];
   if (home === "wish") found.push(() => run(setHome)("games"));
   if (tabNow !== "collection") found.push(() => $("#tab-collection").click());
+  if (tabNow === "hw" && hwHome === "wish") found.push(() => run(setHwHome)("items"));
   // Op een telefoon gaat 'terug' eerst van een onderdeel naar de lijst met instellingen.
   if (!$("#settings").hidden && !$("#settingsback").hidden && matchMedia("(max-width:700px)").matches)
     found.push(closeSection);

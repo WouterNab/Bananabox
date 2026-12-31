@@ -105,7 +105,7 @@ async function sendQueue() {
     toast(done === 1 ? _t("1 wijziging verstuurd") : _t("{0} wijzigingen verstuurd", done));
     await load();
     await loadLists();
-    if (!$("#wishpage").hidden) await showList();
+    if (wishShown()) await showList();
   }
 }
 

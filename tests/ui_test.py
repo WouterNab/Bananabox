@@ -177,6 +177,24 @@ def run(page):
     expect(page.locator("#wishpage")).to_be_visible()
     fits("wishlist op de hoofdpagina")
 
+    # hardware-wishlist: los van de games, en gekocht gaat naar de hardware
+    page.click("#tab-hw")
+    page.select_option("#hwhomepick", label="★ Wishlist")
+    page.click("#hwadd")
+    page.fill("#itemform [name=title]", "Gewenste controller")
+    page.select_option("#itemform [name=kind]", "Controller")
+    page.click("#itemsave")
+    expect(page.locator("#hwitems .card")).to_have_count(1)
+    fits("hardware-wishlist")
+    page.click("#tab-collection")
+    expect(page.locator("#listitems .card")).to_have_count(0)
+    page.click("#tab-hw")
+    page.click("#hwitems .card >> text=Gewenste controller")
+    page.click("#itembought")
+    expect(page.locator("#hwitems .card")).to_have_count(0)
+    page.select_option("#hwhomepick", index=0)
+    expect(page.locator("#hwitems .card", has_text="Gewenste controller")).to_be_visible()
+
 
 with sync_playwright() as p:
     browser = p.chromium.launch()

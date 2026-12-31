@@ -32,20 +32,23 @@ function wishCard(item) {
   card.onclick = () => viewWish(item);
   return card;
 }
+const isGear = i => i.kind !== "Game";
 function renderItems() {
-  const words = norm($("#q").value).split(/\s+/).filter(Boolean);
-  const select = $("#wishplatform"), old = select.value;
-  const platforms = [...new Set(listItems.map(i => i.platform).filter(Boolean))].sort(cmp);
-  select.replaceChildren(new Option(_t("Platform"), ""), ...platforms.map(p => new Option(p, p)));
-  select.value = platforms.includes(old) ? old : "";
-  const priority = $("#wishpriority").value;
-  const found = listItems.filter(i => (!select.value || i.platform === select.value)
-    && (!priority || String(i.priority) === priority)
+  if (!wishShown()) return;
+  const gear = tabNow === "hw";
+  const [search, platform, priority, count, box] = (gear ? ["#hwq", "#hwplatform", "#hwpriority", "#hwcount", "#hwitems"]
+    : ["#q", "#wishplatform", "#wishpriority", "#wishcount", "#listitems"]).map(s => $(s));
+  const mine = listItems.filter(i => isGear(i) === gear);
+  const words = norm(search.value).split(/\s+/).filter(Boolean), old = platform.value;
+  const platforms = [...new Set(mine.map(i => i.platform).filter(Boolean))].sort(cmp);
+  platform.replaceChildren(new Option(_t("Platform"), ""), ...platforms.map(p => new Option(p, p)));
+  platform.value = platforms.includes(old) ? old : "";
+  const found = mine.filter(i => (!platform.value || i.platform === platform.value)
+    && (!priority.value || String(i.priority) === priority.value)
     && words.every(w => tight([i.title, i.platform, i.notes, i.barcode].join(" ")).includes(w)));
-  $("#wishcount").textContent = found.length === 1 ? _t("1 wens") : _t("{0} wensen", found.length);
-  $("#listitems").replaceChildren(...found.map(wishCard));
-  if (!found.length) $("#listitems").append(el("p", "empty", listItems.length ? _t("Niets gevonden.")
-    : _t("Deze lijst is nog leeg.")));
+  count.textContent = found.length === 1 ? _t("1 wens") : _t("{0} wensen", found.length);
+  box.replaceChildren(...found.map(wishCard));
+  if (!found.length) box.append(el("p", "empty", mine.length ? _t("Niets gevonden.") : _t("Deze lijst is nog leeg.")));
 }
 // Games zonder cover krijgen er vanzelf een, een voor een en één keer per bezoek.
 const coverTried = new Set();
@@ -53,7 +56,7 @@ async function fetchWishCovers() {
   const list = openList;
   if (list.role === "read") return;
   for (const item of [...listItems]) {
-    if (openList !== list || $("#wishpage").hidden) return;
+    if (openList !== list || !wishShown()) return;
     if (item.photo || item.kind !== "Game" || !item.platform || coverTried.has(item.id)) continue;
     coverTried.add(item.id);
     let found;
@@ -118,8 +121,12 @@ function openItem(item) {
   listItem = item;
   itemForm.reset();
   fillPlatforms(item?.platform || "", itemForm.platform);
+  const gear = item ? isGear(item) : tabNow === "hw";
+  for (const option of itemForm.kind.options) option.hidden = option.disabled = (option.value !== "Game") !== gear;
+  const first = [...itemForm.kind.options].find(o => !o.disabled).value;
   for (const input of itemForm.elements)
-    if (input.name) input.value = item?.[input.name] ?? (input.name === "kind" ? "Game" : "");
+    if (input.name) input.value = item?.[input.name] ?? (input.name === "kind" ? first : "");
+  $("#kindrow").hidden = !gear;
   itemForm.platform.required = false;
   $("#itemtitle").textContent = !item ? _t("Toevoegen") : _t("Wens bewerken");
   $("#itemdelete").hidden = !item;
@@ -224,6 +231,7 @@ $("#itembought").onclick = run(async () => {
     const r = await api(itemUrl() + "/bought", "POST", {list_id: $("#buyto").value});
     await refreshList();
     await load();
+    if (tabNow === "hw") hardware = await api("/api/hardware?list=" + ($("#hwpick").value || "all"));
     toast(_t("Toegevoegd aan ") + r.list);
   } finally { button.disabled = false; }
 });
@@ -232,4 +240,5 @@ $("#wishplatform").onchange = $("#wishpriority").onchange = renderItems;
 $("#q").oninput = () => home === "wish" ? renderItems() : apply();
 $("#add").onclick = () => home === "wish" ? openItem(null) : openEditor(null);
 showTab("collection");
+$("#hwpriority").onchange = renderItems;
 if (home === "wish") run(async () => { await loadLists(); await showList(); })();

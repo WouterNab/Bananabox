@@ -73,7 +73,8 @@ lijst je ziet, of al je lijsten samen.
 - De **wishlist** is voor wat je nog niet hebt. Met **Gekocht** verhuist het naar
   een lijst naar keuze. Een wens heeft net als een game een cover of foto,
   barcode, maximumprijs en game-informatie; die verhuizen bij **Gekocht** mee.
-  Je opent de wishlist via dezelfde keuzelijst als je collecties.
+  Je opent de wishlist via dezelfde keuzelijst als je collecties. Hardwarewensen
+  staan los, in de keuzelijst op het tabblad Hardware.
 
 ## Uitlenen, waarde, spelen en series
 

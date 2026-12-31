@@ -43,8 +43,15 @@ function fillHomePick() {
     ...myLists.filter(l => l.kind === "wishlist").map(l => new Option("★ " + listName(l), "w:" + l.id)));
   select.value = home === "wish" && openList ? "w:" + openList.id : $("#listpick").value;
 }
+function fillHwPick() {
+  const select = $("#hwhomepick");
+  select.replaceChildren(...[...$("#hwpick").options].map(o => new Option(o.text, o.value)),
+    ...myLists.filter(l => l.kind === "wishlist").map(l => new Option("★ " + listName(l), "w:" + l.id)));
+  select.value = hwHome === "wish" && openList ? "w:" + openList.id : $("#hwpick").value;
+}
 function listButtons() {
   fillHomePick();
+  fillHwPick();
   const chosen = myLists.find(l => l.id === +$("#listpick").value);
   const main = tabNow === "collection", wish = home === "wish";
   $("#add").hidden = !main || (wish ? openList?.role : chosen?.role) === "read";
@@ -68,24 +75,27 @@ $("#importlist").onchange = run(async e => {
 
 /* ---------- tabblad ---------- */
 function showOverview() {
-  const tile = l => {
+  // Een wishlist heeft twee tegels: games en hardware staan los van elkaar.
+  const tiles = l => l.kind === "wishlist" ? [tile(l, false), tile(l, true)] : [tile(l)];
+  const tile = (l, gear) => {
     const b = el("button", "listtile");
     b.type = "button";
     const shared = Object.keys(l.shares).length;
-    b.append(el("span", "note", TYPE[l.kind]),
+    const count = gear === undefined ? l.items : gear ? l.gear : l.items - l.gear;
+    b.append(el("span", "note", gear ? _t("Hardware-wishlist") : TYPE[l.kind]),
       el("strong", null, (l.kind === "wishlist" ? "★ " : "") + l.name),
-      el("span", "sub", `${l.items} ${l.items === 1 ? "item" : "items"}`),
+      el("span", "sub", `${count} ${count === 1 ? "item" : "items"}`),
       el("span", "note", l.role === "own" ? (shared ? _t("Gedeeld met {0}", shared) : _t("Privé"))
         : _t("Van {0} · {1}", l.owner, ROLE[l.role])));
-    b.onclick = run(() => openTile(l));
+    b.onclick = run(() => openTile(l, gear));
     return b;
   };
-  $("#ownlists").replaceChildren(...myLists.filter(l => l.role === "own").map(tile));
+  $("#ownlists").replaceChildren(...myLists.filter(l => l.role === "own").flatMap(tiles));
   const others = myLists.filter(l => l.role !== "own");
   $("#sharedhead").hidden = !others.length;
-  $("#sharedlists").replaceChildren(...others.map(tile));
+  $("#sharedlists").replaceChildren(...others.flatMap(tiles));
 }
-async function openTile(list) {
+async function openTile(list, gear) {
   if (list.kind === "games") {
     $("#listpick").value = list.id;
     $("#reset").onclick();
@@ -94,9 +104,11 @@ async function openTile(list) {
     await changeList();
   } else if (list.kind === "hardware") {
     $("#hwpick").value = list.id;
+    rememberHwHome("items");
     showTab("hw");
     await changeHwList();
-  } else await setHome("wish", list.id);
+  } else if (gear) await setHwHome("wish", list.id);
+  else await setHome("wish", list.id);
 }
 async function setHome(name, listId) {
   rememberHome(name);
@@ -105,24 +117,40 @@ async function setHome(name, listId) {
   if (name === "wish") await showList(listId);
   else apply();
 }
+async function setHwHome(name, listId) {
+  rememberHwHome(name);
+  $("#hwq").value = "";
+  showTab("hw");
+  if (name === "wish") await showList(listId);
+  else await loadHardware();
+}
+// Haalt de wishlist op voor wat nu in beeld is: games of hardware.
 async function showList(id) {
+  const gear = tabNow === "hw", key = gear ? "hwwishlist" : "wishlist";
   const lists = myLists.filter(l => l.kind === "wishlist");
-  let wanted = id || openList?.id;
-  if (!wanted) try { wanted = +localStorage.getItem("wishlist"); } catch {}
+  let wanted = id;
+  if (!wanted) try { wanted = +localStorage.getItem(key); } catch {}
   const list = lists.find(l => l.id === wanted) || lists.find(l => l.role === "own") || lists[0];
   if (!list) return;
   const round = ++wishRound;
   const data = await api(`/api/lists/${list.id}/items`);
-  if (round !== wishRound) return;  // intussen een andere gekozen
+  if (round !== wishRound || gear !== (tabNow === "hw")) return;  // intussen iets anders gekozen
   openList = data.list;
   listItems = data.items;
-  try { localStorage.setItem("wishlist", list.id); } catch {}
+  try { localStorage.setItem(key, list.id); } catch {}
   $("#listsub").textContent = openList.role === "own" ? "" : _t("Van {0} · {1}", openList.owner, ROLE[openList.role]);
   listButtons();
   renderItems();
   run(fetchWishCovers)();
 }
 let wishRound = 0;
+$("#hwhomepick").onchange = run(async e => {
+  const value = e.target.value;
+  if (value.startsWith("w:")) return setHwHome("wish", +value.slice(2));
+  $("#hwpick").value = value;
+  try { localStorage.setItem("hwlist", value); } catch {}
+  await setHwHome("items");
+});
 $("#homepick").onchange = run(async e => {
   const value = e.target.value;
   if (value.startsWith("w:")) return setHome("wish", +value.slice(2));

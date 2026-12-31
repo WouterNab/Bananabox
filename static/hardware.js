@@ -5,6 +5,10 @@ const hwform = $("#hwform");
 
 async function loadHardware() {
   hardware = await api("/api/hardware?list=" + ($("#hwpick").value || "all"));
+  if (hwHome === "wish") {
+    if (tabNow === "hw") await showList();
+    return;
+  }
   const chosen = myLists.find(l => l.id === +$("#hwpick").value);
   $("#hwadd").hidden = chosen?.role === "read";
   const select = $("#hwplatform"), old = select.value;
@@ -15,6 +19,7 @@ async function loadHardware() {
 }
 const describe = h => [h.color, _t(h.status), `${h.quantity}x`].filter(Boolean).join(" · ");
 function renderHardware() {
+  if (hwHome === "wish") return renderItems();
   const words = norm($("#hwq").value).split(/\s+/).filter(Boolean);
   const kind = $("#hwkind").value, platform = $("#hwplatform").value, status = $("#hwstatus").value;
   const barcode = $("#hwbarcode").value, value = $("#hwvalue").value;
@@ -238,7 +243,7 @@ async function changeHwList() {
 }
 $("#hwpick").onchange = run(changeHwList);
 $("#tab-hw").onclick = run(async () => { showTab("hw"); await loadHardware(); });
-$("#hwadd").onclick = () => openHardware(null);
+$("#hwadd").onclick = () => hwHome === "wish" ? openItem(null) : openHardware(null);
 $("#hwq").oninput = renderHardware;
 $("#hwkind").onchange = $("#hwplatform").onchange = $("#hwstatus").onchange = $("#hwbarcode").onchange = $("#hwvalue").onchange = renderHardware;
 $("#hwfilterbutton").onclick = () => {

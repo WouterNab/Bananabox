@@ -161,6 +161,7 @@ function hardwareResult(h, onclick) {
 async function showScanned(h) {
   scanner.close();
   if ([...$("#hwpick").options].some(o => +o.value === h.list_id)) $("#hwpick").value = h.list_id;
+  rememberHwHome("items");
   showTab("hw");
   await loadHardware();
   viewHardware(hardware.find(x => x.id === h.id) || h);
@@ -196,6 +197,7 @@ function hardwareButton() {
     add.onclick = () => {
       const name = codeHint?.name || "";
       scanner.close();
+      rememberHwHome("items");
       showTab("hw");
       run(loadHardware)().then(() => {
         openHardware(null, {barcode: code, name});
@@ -298,7 +300,7 @@ function wishButton() {
         if (await createOrQueue(`/api/lists/${wishlistId()}/items`,
           {title: title.value, platform: platform.value, kind: "Game", barcode: code}, title.value)) {
           await loadLists();
-          if (!$("#wishpage").hidden) await showList();
+          if (wishShown()) await showList();
           toast(_t("Op je wishlist gezet"));
         }
       } finally { save.disabled = false; }

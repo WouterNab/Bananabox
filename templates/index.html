@@ -158,7 +158,7 @@
     <div class="head"><h2 id="itemtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
     <div class="fields">
       <label class="full">{{ _("Naam") }}<input name="title" required></label>
-      <label>{{ _("Soort") }}<select name="kind">{% for k in item_kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select></label>
+      <label id="kindrow">{{ _("Soort") }}<select name="kind">{% for k in item_kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select></label>
       <label>{{ _("Platform") }}<select name="platform"></select></label>
       <label>{{ _("Prioriteit") }}<select name="priority"><option value="">{{ _("Geen") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select></label>
       <label>{{ _("Maximumprijs (€)") }}<input name="max_price" inputmode="decimal"></label>
@@ -204,9 +204,11 @@
       <button type="button" id="hwadd" class="primary" aria-label="{{ _("+ Hardware") }}">+<span class="wide"> {{ _("Hardware") }}</span></button>
     </div>
     <div class="filters">
-      <select id="hwpick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
+      <select id="hwhomepick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
+      <select id="hwpick" hidden></select>
       <select id="hwplatform" aria-label="{{ _("Platform") }}"></select>
       <button type="button" id="hwfilterbutton" aria-expanded="false" aria-controls="hwmore">{{ _("Filters") }}</button>
+      <select id="hwpriority" aria-label="{{ _("Prioriteit") }}"><option value="">{{ _("Prioriteit") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select>
     </div>
     <div id="hwmore" class="morefilters" hidden>
       <select id="hwkind" aria-label="{{ _("Soort") }}"><option value="">{{ _("Alle soorten") }}</option>{% for k in kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select>

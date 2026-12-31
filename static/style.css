@@ -266,3 +266,6 @@ details.panel-card[open]>summary{display:list-item;margin-bottom:8px}
 body[data-home=wish] :is(#addlinked,[data-filter=platform],#filterbutton,#reset,#morefilters),body:not([data-home=wish]) :is(#wishplatform,#wishpriority){display:none}
 #listsub:empty{display:none}
 body[data-home=wish] header .filters>:not(#homepick){flex:1 1 0;min-width:0}
+body[data-hwhome=wish] :is(#hwfilterbutton,#hwmore),body:not([data-hwhome=wish]) #hwpriority{display:none}
+body[data-hwhome=wish] #hwhead .filters>:not(#hwhomepick){flex:1 1 0;min-width:0}
+@media(max-width:600px){body[data-home=wish] #homepick,body[data-hwhome=wish] #hwhomepick{max-width:118px}#wishpriority,#hwpriority{padding-left:4px;padding-right:0}}
