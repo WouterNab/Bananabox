@@ -78,9 +78,11 @@ def register(app):
                                 (g.user["id"],)).fetchall()
             seen = covermatch.rank(con, g.user["id"], photo)
         by_text = [game["id"] for game in frontcover.rank(words, games)]
-        # Eerst wat op beeld én tekst klopt, dan alleen beeld, dan alleen tekst.
-        both = [i for i in seen if i in by_text]
-        return jsonify(ids=list(dict.fromkeys(both + seen + by_text))[:8])
+        # Eerst wat op beeld én tekst klopt, dan een zeker beeld, dan tekst, dan twijfelgevallen.
+        both = [i for i, _ in seen if i in by_text]
+        sure = [i for i, certain in seen if certain]
+        doubt = [i for i, _ in seen]
+        return jsonify(ids=list(dict.fromkeys(both + sure + by_text + doubt))[:8])
 
     # ---------- cover art via IGDB ----------
     def require_igdb():

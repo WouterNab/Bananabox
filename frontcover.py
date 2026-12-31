@@ -28,22 +28,48 @@ def read_words(data):
     except (OSError, ValueError, Image.DecompressionBombError):
         abort(400, "Dit is geen bruikbare foto.")
     words = set()
+    for variant in _smoothed(image):
+        words |= _ocr(variant)
     # Titels hebben alle formaten en kleuren; een paar varianten lezen samen veel meer.
     for size in (1000, 1600, 2400):
         small = image.copy()
         small.thumbnail((size, size))
         for variant in (small, small.point(lambda p: 255 if p > 170 else 0)):
-            png = io.BytesIO()
-            variant.save(png, "PNG")
-            try:
-                out = subprocess.run(
-                    ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "11"],
-                    input=png.getvalue(), capture_output=True, timeout=20, check=True,
-                    env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout
-            except (OSError, subprocess.SubprocessError):
-                abort(400, "De tekst op de foto kon niet worden gelezen.")
-            words |= words_in(out.decode("utf-8", "replace"))
+            words |= _ocr(variant)
     return words
+
+
+def _smoothed(image):
+    """Blokkerige of gebarsten logo's (zoals Minecraft) leest OCR pas als ze gladgestreken zijn."""
+    from PIL import ImageFilter
+
+    wide = image.resize((1000, max(1, round(image.height * 1000 / image.width))))
+    yield wide.filter(ImageFilter.MedianFilter(5))
+    half = wide.resize((500, max(1, wide.height // 2)))
+    closed = half.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    yield closed.point(lambda p: 0 if p > 150 else 255)
+
+
+def _ocr(image):
+    png = io.BytesIO()
+    image.save(png, "PNG")
+    try:
+        out = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "11"],
+            input=png.getvalue(), capture_output=True, timeout=20, check=True,
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout
+    except (OSError, subprocess.SubprocessError):
+        abort(400, "De tekst op de foto kon niet worden gelezen.")
+    return words_in(out.decode("utf-8", "replace"))
+
+
+def platform_on(words):
+    """Het platform dat bovenaan het doosje staat, als dat leesbaar was."""
+    for word in words:
+        found = re.fullmatch(r"(?:ps|playstat[a-z]*?)([2345])[a-z]?", word)
+        if found:
+            return "ps" + found[1]
+    return None
 
 
 def rank(words, games, limit=6):
@@ -67,6 +93,8 @@ def rank(words, games, limit=6):
         hit = sum(len(w) * likeness(w) for w in title)
         if hit >= 3 and hit / total >= 0.5:
             scored.append((hit * (hit / total) ** 2, game))
-    scored.sort(key=lambda s: (-s[0], s[1]["title"].lower(), s[1]["platform"]))
+    platform = platform_on(words)
+    scored.sort(key=lambda s: (-s[0], s[1]["platform"].lower() != platform,
+                               s[1]["title"].lower(), s[1]["platform"]))
     # Alleen wat in de buurt komt van de beste; de rest is toeval.
     return [game for score, game in scored if score >= scored[0][0] * 0.4][:limit]

@@ -6,7 +6,8 @@ in dezelfde onderlinge ligging voorkomen. Scheef, gedraaid of kleiner maakt dan 
 import threading
 
 MIN_MATCHES = 12  # punten die onder één perspectief kloppen; minder is toeval
-CANDIDATES = 20
+CANDIDATES = 60
+SURE = 30  # zoveel kloppende punten is geen toeval meer
 _cache = {}  # game_id -> (versie, punten, beschrijvingen)
 _lock = threading.Lock()
 
@@ -43,8 +44,27 @@ def _load(con, owner_id):
         return {r["game_id"]: _cache[r["game_id"]][1:] for r in rows if r["game_id"] in _cache}
 
 
+def _plausible(homography, cover_points):
+    """Een echt hoesje blijft een vierhoek van redelijke vorm; toeval geeft een vouw of streep."""
+    import cv2
+    import numpy as np
+
+    width, height = cover_points.max(axis=0)
+    corners = np.float32([[0, 0], [width, 0], [width, height], [0, height]]).reshape(-1, 1, 2)
+    seen = cv2.perspectiveTransform(corners, homography).reshape(-1, 2)
+    if not cv2.isContourConvex(seen):
+        return False
+    sides = [float(np.linalg.norm(seen[i] - seen[(i + 1) % 4])) for i in range(4)]
+    across, down = (sides[0] + sides[2]) / 2, (sides[1] + sides[3]) / 2
+    if min(across, down) < 150:  # op de foto van 900 punten is een hoesje niet piepklein
+        return False
+    stretch = (across / down) / (width / height)
+    opposite = max(sides[0], sides[2]) / min(sides[0], sides[2]), max(sides[1], sides[3]) / min(sides[1], sides[3])
+    return 0.6 < stretch < 1.7 and max(opposite) < 1.6
+
+
 def rank(con, owner_id, photo, limit=6):
-    """Game-id's waarvan de cover op de foto staat, de beste eerst."""
+    """(game-id, zeker) van de covers die op de foto staan, de beste eerst."""
     import cv2
     import numpy as np
 
@@ -58,7 +78,7 @@ def rank(con, owner_id, photo, limit=6):
         if cover_described is None:
             continue
         pairs = matcher.knnMatch(cover_described, described, k=2)
-        good = [p[0] for p in pairs if len(p) == 2 and p[0].distance < 0.8 * p[1].distance]
+        good = [p[0] for p in pairs if len(p) == 2 and p[0].distance < 0.75 * p[1].distance]
         if len(good) >= MIN_MATCHES:
             rough.append((len(good), game_id, good))
     rough.sort(key=lambda r: (-r[0], r[1]))
@@ -67,10 +87,13 @@ def rank(con, owner_id, photo, limit=6):
         cover_points = covers[game_id][0]
         source = cover_points[[m.queryIdx for m in good]]
         target = points[[m.trainIdx for m in good]]
-        _, mask = cv2.findHomography(source, target, cv2.RANSAC, 5.0)
+        homography, mask = cv2.findHomography(source, target, cv2.RANSAC, 4.0)
+        if homography is None or not _plausible(homography, cover_points):
+            continue
         # Eén punt in de foto telt maar één keer, anders wint een wazige vlek.
-        inliers = 0 if mask is None else len(np.unique(target[mask.ravel() == 1], axis=0))
+        inliers = len(np.unique(target[mask.ravel() == 1], axis=0))
         if inliers >= MIN_MATCHES:
             scored.append((inliers, game_id))
     scored.sort(key=lambda s: (-s[0], s[1]))
-    return [game_id for inliers, game_id in scored if inliers >= scored[0][0] * 0.5][:limit]
+    return [(game_id, inliers >= SURE) for inliers, game_id in scored
+            if inliers >= scored[0][0] * 0.5][:limit]

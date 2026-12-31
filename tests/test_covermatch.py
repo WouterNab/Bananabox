@@ -53,11 +53,11 @@ with db.connect() as con:
         games.append(game_id)
     for n in (0, 7, 19):
         found = covermatch.rank(con, user, photo(art(n)))
-        assert found[:1] == [games[n]], (n, found)
+        assert [i for i, _ in found[:1]] == [games[n]], (n, found)
     assert covermatch.rank(con, user, photo(art(999))) == [], "onbekende cover levert niets op"
     # Een vervangen cover wordt opnieuw bekeken.
     con.execute("UPDATE covers SET image=%s, version=2 WHERE game_id=%s", (jpeg(art(999)), games[3]))
-    assert covermatch.rank(con, user, photo(art(999)))[:1] == [games[3]]
+    assert covermatch.rank(con, user, photo(art(999)))[0][0] == games[3]
     con.execute("DELETE FROM games WHERE owner_id=%s", (user,))
     con.execute("DELETE FROM users WHERE id=%s", (user,))
 
