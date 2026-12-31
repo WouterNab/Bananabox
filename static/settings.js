@@ -112,6 +112,23 @@ async function loadStats() {
   }));
 }
 $("#menu").onclick = run(async () => { closeSection(); showTab("settings"); await loadLists(); await coverStatus(); await loadUsers(); });
+$("#restoreform").onsubmit = run(async e => {
+  e.preventDefault();
+  const form = e.target, button = $("button", form), status = $("#restorestatus");
+  if (!confirm(_t("Back-up terugzetten? Lijsten met dezelfde naam worden vervangen."))) return;
+  button.disabled = true;
+  status.textContent = _t("Bezig met terugzetten, laat dit scherm open…");
+  try {
+    const done = await api("/api/backup/restore", "POST", new FormData(form));
+    status.textContent = _t("Teruggezet — games: {0}, hardware: {1}, wensen: {2}.", done.games, done.hardware, done.wishes);
+    form.reset();
+    await loadLists();
+    await load();
+  } catch (error) {
+    status.textContent = "";
+    throw error;
+  } finally { button.disabled = false; }
+});
 async function loadAbout() {
   const a = await api("/api/about");
   const day = text => text ? new Date(text.replaceAll(".", "-")).toLocaleDateString(document.documentElement.lang) : "";

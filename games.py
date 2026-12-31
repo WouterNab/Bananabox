@@ -39,10 +39,8 @@ def game_json(row, role):
         row.update(dict.fromkeys(PRIVATE))
     return row
 
-def read_payload():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        abort(400, "Ongeldige gegevens.")
+def clean_game(data):
+    """Alle velden van een game, opgeschoond. Controleert niet of titel en platform er zijn."""
     game = {f: excel.clean_text(f, data.get(f)) for f in excel.TEXT_FIELDS}
     game["players"] = excel.clean_players(data.get("players"))
     game["date_added"] = excel.clean_date(data.get("date_added"))
@@ -50,12 +48,19 @@ def read_payload():
     for field in excel.MONEY_FIELDS:
         game[field] = excel.clean_money(data.get(field))
     game["date_loaned"] = excel.loan_date(game["loaned_to"], data.get("date_loaned"))
-    if not game["title"] or not game["platform"]:
-        abort(400, "Titel en platform zijn verplicht.")
     game["rating"] = excel.clean_rating(data.get("rating"))
     game["playing"] = excel.clean_flag(data.get("playing"))
     chosen = data.get("features") or []
     game["features"] = ",".join(f for f in excel.FEATURES if f in chosen)
+    return game
+
+def read_payload():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        abort(400, "Ongeldige gegevens.")
+    game = clean_game(data)
+    if not game["title"] or not game["platform"]:
+        abort(400, "Titel en platform zijn verplicht.")
     return game, data.get("list_id")
 
 def insert_game(con, game, to):

@@ -37,8 +37,12 @@ def fake_igdb(url, data=None, headers=None):
                                              "rating_category": {"rating": "Eighteen"}}]}]).encode()
     if query.startswith("search"):
         title = query.split('"')[1]
+        if title.startswith("Toekomst"):  # een game die nog moet verschijnen
+            return json.dumps([{"id": 3, "name": title}]).encode()
         return json.dumps([{"id": 1, "name": title, "first_release_date": 1383000000},
                            {"id": 2, "name": GAME["name"] + " - een hele lange andere titel"}]).encode()
+    if "where id = 3;" in query:
+        return json.dumps([dict(GAME, name="Toekomstspel", first_release_date=int(time.time()) + 90 * 86400)]).encode()
     return json.dumps([GAME]).encode()
 
 

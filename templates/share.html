@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ _("Verlanglijstje") }}</title><link rel="stylesheet" href="/static/style.css?v={{ v }}">
+<link rel="icon" href="/static/icon.svg?v={{ v }}"></head>
+<body>
+<main class="sharedpage">
+  <h1>{% if owner %}{{ _("Verlanglijstje van {0}", owner) }}{% else %}{{ _("Verlanglijstje") }}{% endif %}</h1>
+  {% for heading, items in groups %}
+  <h2>{{ heading }}</h2>
+  <div class="grid">
+    {% for item in items %}
+    <div class="card">
+      <span class="art {{ loop.cycle('h222', 'h120', 'h355', 'h195', 'h280', 'h32') }}">
+        {% if item.photo %}<img src="/delen/{{ token }}/cover/{{ item.id }}" alt="" loading="lazy">
+        {% else %}<span class="arttitle">{{ item.title }}</span>{% endif %}
+        {% if item.platform %}<span class="badge">{{ item.platform }}</span>{% endif %}
+      </span>
+      <span class="info">
+        <span class="title">{{ item.title }}</span>
+        {% if item.kind != "Game" %}<span class="sub">{{ _(item.kind) }}</span>{% endif %}
+        {% if item.coming %}<span class="soon">{{ _("Verschijnt {0}", item.coming) }}</span>{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">{{ _("Deze lijst is nog leeg.") }}</p>
+  {% endfor %}
+</main>
+</body></html>

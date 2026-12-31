@@ -264,7 +264,16 @@ bedragen die je zelf hebt ingevuld.
 ## Jaaroverzicht en wishlist
 
 Op het **Dashboard** zie je per jaar wat je hebt toegevoegd en uitgespeeld. Op de
-wishlist kun je een prioriteit en maximumprijs invullen.
+wishlist kun je een prioriteit en maximumprijs invullen. Van een game die nog moet
+verschijnen zie je de releasedatum en hoeveel dagen het nog duurt (met IGDB, bij
+precies dezelfde titel).
+
+## Wishlist delen met een link
+
+Via **☰ → Lijsten** maak je bij je wishlist een link voor iemand zonder account,
+bijvoorbeeld als verlanglijstje. Wie de link heeft kan alleen kijken en ziet geen
+prijzen, notities of streepjescodes. **Link uitzetten** maakt de link meteen ongeldig.
+De link werkt alleen buitenshuis als je app ook van buiten bereikbaar is.
 
 ## Scannen lukt niet?
 
@@ -302,6 +311,14 @@ GitHub zet zo'n weekschema uit als er 60 dagen niets aan de code verandert; zet 
 aan op de pagina **Actions**.
 
 ## Back-up
+
+**In de app** (per gebruiker): **☰ → Back-up → Download back-up** geeft één zip met je
+lijsten, games, hardware, wensen en foto's. Terugzetten vervangt de lijsten met dezelfde
+naam; accounts en delen zitten er niet in. Lukt het terugzetten van een groot bestand
+niet via je domeinnaam, doe het dan thuis via `http://IP-VAN-JE-SERVER:8095`
+(een proxy zoals Cloudflare beperkt de uploadgrootte).
+
+**Alles tegelijk** (alle gebruikers en accounts), in de Unraid-terminal:
 
 ```bash
 docker exec NAAM-VAN-JE-DATABASECONTAINER pg_dump -U bananabox bananabox > /mnt/user/appdata/bananabox-backup.sql

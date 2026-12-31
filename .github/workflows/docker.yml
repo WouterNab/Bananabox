@@ -67,6 +67,8 @@ jobs:
           docker exec -i app python - < tests/test_scandex.py
           docker exec -i app python - < tests/test_covermatch.py
           docker exec -i app python - < tests/test_about.py
+          docker exec -i app python - < tests/test_backup.py
+          docker exec -i app python - < tests/test_share.py
           docker restart app
           for i in $(seq 30); do curl -fs http://127.0.0.1:8000/login >/dev/null && break; sleep 2; done
           curl -fsS http://127.0.0.1:8000/login >/dev/null

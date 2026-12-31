@@ -139,7 +139,7 @@
   <div class="head"><h2 id="wishtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div class="viewtop">
     <div><div id="wishart"></div><div id="wishprice" hidden></div><div id="wishcode" class="eancode" hidden></div></div>
-    <div><p class="sub" id="wishsub"></p><dl id="wishfacts"></dl></div>
+    <div><p class="sub" id="wishsub"></p><p class="soon" id="wishsoon"></p><dl id="wishfacts"></dl></div>
   </div>
   <div id="wishmore"></div>
   <p class="note" id="wishnote" aria-live="polite"></p>
@@ -459,6 +459,7 @@
       <button type="button" data-page="info">{{ _("Game-informatie") }}</button>
       <button type="button" data-page="covers">{{ _("Cover art") }}</button>
       <button type="button" data-page="excel">{{ _("Excel") }}</button>
+      <button type="button" data-page="backup">{{ _("Back-up") }}</button>
       <button type="button" data-page="insurance">{{ _("Verzekering") }}</button>
       <button type="button" data-page="about">{{ _("Over Bananabox") }}</button>
       {% if user.is_admin %}<button type="button" data-page="users">{{ _("Gebruikers") }}{% if waiting %} ({{ waiting }}){% endif %}</button>
@@ -581,6 +582,23 @@
           <label>{{ _("Welke lijst") }}<select id="exportlist"></select></label>
           <label class="check"><input type="checkbox" id="exporthardware" checked> {{ _("Al mijn hardware meenemen") }}</label>
           <a class="button" id="exportlink" href="/api/export?hardware=1">{{ _("Download als Excel") }}</a>
+        </section>
+      </div>
+
+      <div data-section="backup" hidden>
+        <section class="box">
+          <h3>{{ _("Back-up downloaden") }}</h3>
+          <p class="note">{{ _("Al je lijsten, games, hardware en wensen met de foto's in één bestand. Bewaar het ergens anders dan op je server.") }}</p>
+          <a class="button primary" href="/api/backup" download>{{ _("Download back-up") }}</a>
+        </section>
+        <section class="box">
+          <h3>{{ _("Back-up terugzetten") }}</h3>
+          <p class="note">{{ _("Lijsten met dezelfde naam worden vervangen door de inhoud van de back-up. Andere lijsten blijven staan. Accounts en delen zitten niet in de back-up.") }}</p>
+          <form id="restoreform">
+            <label>{{ _("Back-upbestand (.zip)") }}<input type="file" name="file" accept=".zip" required></label>
+            <button class="danger">{{ _("Terugzetten") }}</button>
+          </form>
+          <p class="note" id="restorestatus" role="status"></p>
         </section>
       </div>
 

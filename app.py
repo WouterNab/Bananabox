@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 
 import about
 import auth
+import backup
 import compress
 import db
 import excel
@@ -24,6 +25,7 @@ import media
 import overview
 import passkeys
 import series
+import share
 import transfer
 import wish
 from web import csrf_token, just_signed_in, login_required, signup_mode
@@ -92,6 +94,10 @@ def create_app():
         response.headers["Referrer-Policy"] = "same-origin"
         if request.path.startswith("/api/") and "/cover" not in request.path:
             response.headers["Cache-Control"] = "no-store"
+        if request.path.startswith("/delen/"):  # gedeelde link: niets bewaren of doorgeven
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 
     @app.errorhandler(400)
@@ -190,6 +196,8 @@ def create_app():
     lists.register(app, login_required, games.insert_game)
     wish.register(app, login_required)
     about.register(app, login_required)
+    backup.register(app)
+    share.register(app)
     series.register(app, login_required)
     loans.register(app, login_required, games.game_access)
     info.register(app, login_required, games.game_access)

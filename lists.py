@@ -1,17 +1,44 @@
 """Lijsten: games, hardware en de wishlist. Delen met andere gebruikers (lezen of bewerken)."""
 import datetime as dt
+import json
 
 from flask import abort, g, jsonify, request
 
 import db
 import excel
 import hardware
+import info as gameinfo
 from i18n import t
 from web import already_done
 
 ITEM_KINDS = ["Game"] + hardware.KINDS
 ROLES = ["read", "edit", "own"]
 DEFAULTS = (("games", "Mijn collectie"), ("hardware", "Mijn hardware"))
+
+
+def release(row):
+    """Releasedatum uit de opgehaalde informatie, en of die (opnieuw) opgehaald moet worden."""
+    data, fetched = row.pop("info"), row.pop("info_fetched")
+    data = json.loads(data) if data else {}
+    if data.get("for") != gameinfo.key_for({"title": row["title"], "platform": row["platform"] or ""}):
+        return None, True
+    return data.get("released"), not gameinfo.fresh(data, int(fetched))
+
+
+def free_item(data, strict=True):
+    """Een wens, opgeschoond. Ongeldig: foutmelding, of None als strict uit staat."""
+    item = {f: excel.clean_text(f, data.get(f)) for f in ("title", "platform")}
+    item["notes"] = excel.clean_text("remarks", data.get("notes"))
+    item["kind"] = data.get("kind") or "Game"
+    item["barcode"] = excel.clean_barcode(data.get("barcode") or "")
+    priority = str(data.get("priority") or "")
+    item["priority"] = int(priority) if priority in ("1", "2", "3") else None  # 1 = hoog
+    item["max_price"] = excel.clean_money(data.get("max_price"))
+    if not item["title"] or item["kind"] not in ITEM_KINDS:
+        if not strict:
+            return None
+        abort(400, "Vul een naam in.")
+    return item
 
 
 def require(role, need):
@@ -109,18 +136,6 @@ def register(app, login_required, insert_game):
         if not row:
             abort(404, "Niet gevonden.")
         return row
-
-    def free_item(data):
-        item = {f: excel.clean_text(f, data.get(f)) for f in ("title", "platform")}
-        item["notes"] = excel.clean_text("remarks", data.get("notes"))
-        item["kind"] = data.get("kind") or "Game"
-        item["barcode"] = excel.clean_barcode(data.get("barcode") or "")
-        priority = str(data.get("priority") or "")
-        item["priority"] = int(priority) if priority in ("1", "2", "3") else None  # 1 = hoog
-        item["max_price"] = excel.clean_money(data.get("max_price"))
-        if not item["title"] or item["kind"] not in ITEM_KINDS:
-            abort(400, "Vul een naam in.")
-        return item
 
     # ---------- lijsten ----------
     @app.get("/api/lists")
@@ -283,11 +298,13 @@ def register(app, login_required, insert_game):
             info = wishlist(con, list_id)
             rows = con.execute(
                 "SELECT i.id, i.kind, i.title, i.platform, i.notes, i.barcode, i.priority, "
-                "i.max_price, p.version AS photo, p.credit FROM list_items i "
-                "LEFT JOIN item_images p ON p.item_id = i.id WHERE i.list_id=%s "
+                "i.max_price, p.version AS photo, p.credit, n.data AS info, n.fetched AS info_fetched "
+                "FROM list_items i LEFT JOIN item_images p ON p.item_id = i.id "
+                "LEFT JOIN item_info n ON n.item_id = i.id WHERE i.list_id=%s "
                 "ORDER BY i.priority NULLS LAST, lower(i.title), i.id", (list_id,)).fetchall()
         for row in rows:
             row["max_price"] = None if row["max_price"] is None else float(row["max_price"])
+            row["released"], row["stale"] = release(row)
         return jsonify(list={k: info[k] for k in ("id", "name", "kind", "owner", "role")}, items=rows)
 
     @app.post("/api/lists/<int:list_id>/items")

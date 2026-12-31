@@ -133,7 +133,7 @@ async function showList(id) {
   $("#listsub").textContent = openList.role === "own" ? "" : _t("Van {0} · {1}", openList.owner, ROLE[openList.role]);
   listButtons();
   renderItems();
-  run(fetchWishCovers)();
+  run(fetchWishExtras)();
 }
 let wishRound = 0;
 $("#hwhomepick").onchange = run(async e => {
@@ -227,6 +227,38 @@ async function removeList(l) {
   await api("/api/lists/" + l.id, "DELETE");
   await afterManage();
 }
+// Wishlist delen met iemand zonder account.
+function linkSharing(list) {
+  const box = el("div", "sharelink"), url = `/api/lists/${list.id}/link`;
+  const show = link => {
+    const note = el("p", "note", link ? _t("Iedereen met deze link kan je wishlist bekijken, zonder prijzen en notities.")
+      : _t("Deel je wishlist met iemand zonder account, bijvoorbeeld als verlanglijstje."));
+    if (!link) {
+      const on = el("button", null, _t("Link aanmaken"));
+      on.type = "button";
+      on.onclick = run(async () => show((await api(url, "PUT")).url));
+      return box.replaceChildren(note, on);
+    }
+    const field = el("input"), row = el("div", "bar");
+    field.value = link; field.readOnly = true;
+    field.setAttribute("aria-label", _t("Link om te delen"));
+    field.onfocus = () => field.select();
+    const copy = el("button", null, _t("Kopiëren")), off = el("button", "danger", _t("Link uitzetten"));
+    copy.type = off.type = "button";
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(link); toast(_t("Link gekopieerd")); }
+      catch { field.focus(); }  // zonder https: zelf kopiëren
+    };
+    off.onclick = run(async () => {
+      if (!confirm(_t("Link uitzetten? De oude link werkt daarna niet meer."))) return;
+      show((await api(url, "DELETE")).url);
+    });
+    row.append(copy, off);
+    box.replaceChildren(note, field, row);
+  };
+  run(async () => show((await api(url)).url))();
+  return box;
+}
 function renderManage() {
   $("#managelists").replaceChildren(...myLists.filter(l => l.role === "own").map(l => {
     const box = el("section", "box");
@@ -249,6 +281,7 @@ function renderManage() {
       }
       box.append(form);
     }
+    if (l.kind === "wishlist") box.append(linkSharing(l));
     box.append(el("p", "note", _t("Delen met")));
     for (const person of people.filter(person => l.shares[person.id])) {
       const label = el("label", "share"), select = el("select");

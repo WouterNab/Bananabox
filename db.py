@@ -150,6 +150,10 @@ MIGRATIONS = [
         "CREATE TABLE item_info (item_id INTEGER PRIMARY KEY REFERENCES list_items(id) "
         "ON DELETE CASCADE, data TEXT NOT NULL, fetched BIGINT NOT NULL)",
     ],
+    [  # 17: wishlist delen met een link
+        "CREATE TABLE share_links (list_id INTEGER PRIMARY KEY REFERENCES lists(id) ON DELETE CASCADE, "
+        "token TEXT NOT NULL UNIQUE, created BIGINT NOT NULL)",
+    ],
 ]
 
 

@@ -1,6 +1,7 @@
 """Test game-informatie met nagebootste IGDB en RAWG."""
 import json
 import os
+import time
 
 os.environ.update(IGDB_CLIENT_ID="test", IGDB_CLIENT_SECRET="test", RAWG_API_KEY="test")
 
@@ -76,4 +77,29 @@ assert get(other)["name"] == "Black Flag"
 assert client.put("/api/preferences/info", json={"parts": ["time", "onzin"]}, headers=H).status_code == 200
 assert 'data-info="time"' in client.get("/").get_data(as_text=True)
 assert client.get("/api/games/999999/info").status_code == 404
+# Releasedatum op de wishlist; een game die nog moet verschijnen wordt wekelijks ververst.
+client.get("/api/lists")
+wish = next(l["id"] for l in client.get("/api/lists").get_json()["lists"]
+            if l["kind"] == "wishlist" and l["role"] == "own")
+url = f"/api/lists/{wish}/items"
+assert client.post(url, json={"title": "Black Flag", "platform": "PS3"}, headers=H).status_code == 201
+
+
+def wished():
+    return client.get(url).get_json()["items"][0]
+
+
+item = wished()
+assert item["released"] is None and item["stale"], item
+assert client.get(f"{url}/{item['id']}/info").status_code == 200
+later = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 90 * 86400))
+for age, stale in ((0, False), (8 * 86400, True)):
+    with db.connect() as con:
+        data = json.loads(con.execute("SELECT data FROM item_info").fetchone()["data"])
+        data["released"] = later
+        con.execute("UPDATE item_info SET data=%s, fetched=%s", (json.dumps(data), int(time.time()) - age))
+    item = wished()
+    assert item["released"] == later and item["stale"] is stale, item
+with db.connect() as con:
+    con.execute("DELETE FROM list_items WHERE list_id=%s", (wish,))
 print("Informatietest geslaagd")

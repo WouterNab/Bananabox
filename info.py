@@ -147,7 +147,10 @@ def brief(raw, game):
 
 
 def fresh(data, fetched):
-    return time.time() - fetched <= (FRESH if data["found"] else RETRY)
+    # Een game die nog moet verschijnen vaker verversen: de datum kan verschuiven.
+    released = data.get("released")
+    coming = not released or released > time.strftime("%Y-%m-%d")
+    return time.time() - fetched <= (FRESH if data["found"] and not coming else RETRY)
 
 
 def store(game_id, data, fetched=None):

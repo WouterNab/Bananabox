@@ -26,11 +26,21 @@ function wishCard(item) {
   if (item.platform) art.append(el("span", "badge", item.platform));
   info.append(el("span", "title", item.title));
   if (item.kind !== "Game") info.append(el("span", "sub", _t(item.kind)));
+  const coming = upcoming(item);
+  if (coming) info.append(el("span", "soon", coming));
   const wish = wishText(item);
   if (wish) info.append(el("span", "status", wish));
   card.append(art, info);
   card.onclick = () => viewWish(item);
   return card;
+}
+// Alleen voor games die nog moeten verschijnen: de datum en hoeveel dagen het nog duurt.
+function upcoming(item) {
+  if (item.kind !== "Game" || !item.released) return "";
+  const days = Math.round((Date.parse(item.released) - Date.parse(new Date().toLocaleDateString("sv"))) / 86400000);
+  if (days < 0) return "";
+  if (days === 0) return _t("Verschijnt vandaag");
+  return days === 1 ? _t("Verschijnt morgen") : _t("Verschijnt {0} · over {1} dagen", day(item.released), days);
 }
 const isGear = i => i.kind !== "Game";
 function renderItems() {
@@ -50,21 +60,32 @@ function renderItems() {
   box.replaceChildren(...found.map(wishCard));
   if (!found.length) box.append(el("p", "empty", mine.length ? _t("Niets gevonden.") : _t("Deze lijst is nog leeg.")));
 }
-// Games zonder cover krijgen er vanzelf een, een voor een en één keer per bezoek.
-const coverTried = new Set();
-async function fetchWishCovers() {
-  const list = openList;
-  if (list.role === "read") return;
+// Games zonder cover of releasedatum krijgen die vanzelf, een voor een en één keer per bezoek.
+const coverTried = new Set(), dateTried = new Set();
+async function fetchWishExtras() {
+  const list = openList, mine = () => openList === list && wishShown();
+  const now = id => listItems.find(i => i.id === id);
   for (const item of [...listItems]) {
-    if (openList !== list || !wishShown()) return;
-    if (item.photo || item.kind !== "Game" || !item.platform || coverTried.has(item.id)) continue;
+    if (!mine()) return;
+    if (list.role === "read" || item.photo || item.kind !== "Game" || !item.platform || coverTried.has(item.id)) continue;
     coverTried.add(item.id);
     let found;
     try { ({found} = await api(`/api/lists/${list.id}/items/${item.id}/cover/auto`, "POST")); }
     catch { return; }  // zonder verbinding of sleutel: stil laten
-    if (found && openList === list) {
-      const now = listItems.find(i => i.id === item.id);
-      if (now) { now.photo = Date.now(); renderItems(); }
+    if (found && mine() && now(item.id)) { now(item.id).photo = Date.now(); renderItems(); }
+  }
+  for (const item of [...listItems]) {
+    if (!mine()) return;
+    if (!item.stale || item.kind !== "Game" || dateTried.has(item.id)) continue;
+    dateTried.add(item.id);
+    let data;
+    try { data = await api(`/api/lists/${list.id}/items/${item.id}/info`); }
+    catch { return; }
+    if (!data.configured) return;
+    const current = mine() && now(item.id);
+    if (current && current.released !== (data.info.released || null)) {
+      current.released = data.info.released || null;
+      renderItems();
     }
   }
 }
@@ -74,6 +95,7 @@ async function viewWish(item) {
   listItem = item;
   $("#wishtitle").textContent = item.title;
   $("#wishsub").textContent = [item.platform, openList.name].filter(Boolean).join(" · ");
+  $("#wishsoon").textContent = upcoming(item);
   $("#wishart").replaceChildren(wishArt(item));
   const box = $("#wishprice");
   box.hidden = !showPrices || item.max_price == null;
@@ -214,6 +236,7 @@ itemForm.onsubmit = run(async e => {
   const data = Object.fromEntries(new FormData(itemForm));
   if (listItem) {
     coverTried.delete(listItem.id);  // andere titel of platform: opnieuw proberen
+    dateTried.delete(listItem.id);
     await api(itemUrl(), "PUT", data);
   } else if (!await createOrQueue(itemUrl(), data, data.title)) return $("#itemeditor").close();
   await refreshList();

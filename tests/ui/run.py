@@ -26,7 +26,7 @@ TESTS = {
     "bulk_insurance_wishlist": BY_IP, "signup_sharing": BY_IP, "offline_queue": BY_IP,
     "narrow_screens": BY_IP, "passkeys": LOCAL, "passkey_offer": LOCAL, "barcode_on_game": LOCAL,
     "barcode_under_cover": LOCAL, "price_under_cover": LOCAL, "hardware_details": LOCAL,
-    "hardware_barcode": LOCAL,
+    "hardware_barcode": LOCAL, "backup_release_share": BY_IP,
 }
 
 
