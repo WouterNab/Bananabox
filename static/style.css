@@ -29,7 +29,7 @@ main{padding:8px 16px 40px}
 .sub{color:var(--muted);font-size:13px}
 .status{font-size:12px;color:var(--muted)}
 .sharelink{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:8px}.sharelink input{width:100%}.sharelink .note{margin:0}
-.sharedpage{max-width:1000px;margin:0 auto;padding-top:8px}.sharedpage .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}.sharedpage h2{font-size:17px}.sharedpage input{width:100%;margin-bottom:12px}.sharedpage .card[hidden]{display:none}
+.sharedpage{max-width:1000px;margin:0 auto;padding-top:8px}.sharedpage .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}.sharedpage h2{font-size:17px}.sharedpage input{width:100%;margin-bottom:12px}.sharedpage .card[hidden]{display:none}.sharedpage .listhead h1{min-width:0;overflow-wrap:anywhere}.sharedpage .listhead button{flex:none}.sharedpage .rowplatform{display:none}.sharedpage .list .rowplatform{display:block}
 .soon{font-size:12px;font-weight:600;color:var(--accent)}
 p.soon{margin:0 0 8px;font-size:14px}
 p.soon:empty{display:none}

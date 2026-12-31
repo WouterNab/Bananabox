@@ -5,7 +5,10 @@
 <link rel="icon" href="/static/icon.svg?v={{ v }}"></head>
 <body>
 <main class="sharedpage">
-  <h1>{{ title }}</h1>
+  <div class="listhead">
+    <h1>{{ title }}</h1>
+    {% if groups %}<button type="button" id="sharedview" data-list="{{ _("☰ Lijst") }}" data-grid="{{ _("▦ Tegels") }}">{{ _("☰ Lijst") }}</button>{% endif %}
+  </div>
   {% if total %}<p class="sub">{% if owner %}{{ _("Van {0}", owner) }} · {% endif %}{{ _("{0} games", total) }}</p>
   <input id="sharedq" type="search" placeholder="{{ _("Zoek een game…") }}" aria-label="{{ _("Zoek een game") }}">{% endif %}
   {% for heading, items in groups %}
@@ -20,6 +23,7 @@
       </span>
       <span class="info">
         <span class="title">{{ item.title }}</span>
+        {% if item.platform %}<span class="sub rowplatform">{{ item.platform }}</span>{% endif %}
         {% if item.count and item.count > 1 %}<span class="sub">{{ item.count }}×</span>{% endif %}
         {% if item.kind != "Game" %}<span class="sub">{{ _(item.kind) }}</span>{% endif %}
         {% if item.coming %}<span class="soon">{{ _("Verschijnt {0}", item.coming) }}</span>{% endif %}

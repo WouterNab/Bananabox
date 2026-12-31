@@ -84,6 +84,17 @@ with sync_playwright() as p:
     assert 0 < guest.locator(".card:visible").count() < total
     assert guest.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
     guest.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "g1.png"))
+    # tegels of lijstvorm, en de keuze blijft bewaard
+    guest.fill("#sharedq", "")
+    guest.click("#sharedview")
+    expect(guest.locator(".sharedpage .list")).to_have_count(1)
+    expect(guest.locator(".rowplatform").first).to_be_visible()
+    guest.reload()
+    expect(guest.locator(".sharedpage .list")).to_have_count(1)
+    assert guest.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+    guest.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "g2.png"))
+    guest.click("#sharedview")
+    expect(guest.locator(".sharedpage .grid")).to_have_count(1)
     pg.click("#sharedialog [data-close]")
 
     # back-up downloaden, iets wissen en terugzetten
