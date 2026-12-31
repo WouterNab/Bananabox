@@ -54,6 +54,35 @@ function ownFacts(g) {
   fact(_t("Locatie"), g.location);
   fact(_t("Uitgeleend aan"), g.loaned_to && [g.loaned_to, day(g.date_loaned)].filter(Boolean).join(" · "));
 }
+/* ---------- screenshot groot ---------- */
+const shotUrl = (size, id) => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
+let shotList = [], shotAt = 0;
+function showShot(i) {
+  shotAt = (i + shotList.length) % shotList.length;
+  $("#shotimg").src = shotUrl("t_1080p", shotList[shotAt]);
+  $("#shotcount").textContent = `${shotAt + 1} / ${shotList.length}`;
+}
+function openShot(ids, i) {
+  shotList = ids;
+  $("#shotprev").hidden = $("#shotnext").hidden = ids.length < 2;
+  showShot(i);
+  $("#shotview").showModal();
+}
+$("#shotprev").onclick = () => showShot(shotAt - 1);
+$("#shotnext").onclick = () => showShot(shotAt + 1);
+// Naast de foto tikken sluit; vegen en de pijltjestoetsen bladeren.
+$("#shotview").onclick = e => { if (e.target === e.currentTarget || e.target.id === "shotstage") e.currentTarget.close(); };
+$("#shotview").onkeydown = e => {
+  if (e.key === "ArrowLeft") showShot(shotAt - 1);
+  if (e.key === "ArrowRight") showShot(shotAt + 1);
+};
+let shotTouch = null;
+$("#shotstage").ontouchstart = e => { shotTouch = e.touches.length === 1 ? e.touches[0].clientX : null; };
+$("#shotstage").ontouchend = e => {
+  const moved = shotTouch === null ? 0 : e.changedTouches[0].clientX - shotTouch;
+  if (Math.abs(moved) > 50 && shotList.length > 1) showShot(shotAt + (moved < 0 ? 1 : -1));
+};
+
 // at: "view" voor een game, "wish" voor een wens; die heeft zijn eigen velden al ingevuld.
 function showInfo(game, data, at = "view") {
   const part = name => $(`#${at}${name}`);
@@ -82,12 +111,16 @@ function showInfo(game, data, at = "view") {
     if (on("summary") && info.summary) more.append(el("p", "summary", info.summary));
     if (on("screenshots") && info.screenshots?.length) {
       const shots = el("div", "shots");
-      for (const id of info.screenshots) {
-        const img = el("img");
-        img.src = `https://images.igdb.com/igdb/image/upload/t_screenshot_med/${id}.jpg`;
+      info.screenshots.forEach((id, i) => {
+        const open = el("button"), img = el("img");
+        img.src = shotUrl("t_screenshot_med", id);
         img.alt = _t("Screenshot"); img.loading = "lazy";
-        shots.append(img);
-      }
+        open.type = "button";
+        open.setAttribute("aria-label", _t("Screenshot vergroten"));
+        open.onclick = () => openShot(info.screenshots, i);
+        open.append(img);
+        shots.append(open);
+      });
       more.append(shots);
     }
     if (on("similar") && info.similar?.length) more.append(el("p", "note", _t("Vergelijkbaar: ") + info.similar.join(", ")));

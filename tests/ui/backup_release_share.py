@@ -1,4 +1,5 @@
 """Releasedatum en deellink op de wishlist, en een back-up downloaden en terugzetten."""
+import base64
 import os
 from playwright.sync_api import sync_playwright, expect
 
@@ -10,6 +11,8 @@ with sync_playwright() as p:
     ctx = b.new_context(**p.devices["iPhone 13"], accept_downloads=True)
     ctx.grant_permissions(["clipboard-read", "clipboard-write"])
     pg = ctx.new_page()
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPj/HwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+    pg.route("https://images.igdb.com/**", lambda r: r.fulfill(body=png, content_type="image/png"))
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
     pg.on("dialog", lambda d: d.accept())
@@ -33,6 +36,11 @@ with sync_playwright() as p:
     pg.click("#importform button")
     expect(pg.locator("#count")).to_contain_text("200", timeout=60000)
 
+    # screenshots staan standaard uit: aanzetten
+    pg.evaluate("api('/api/preferences/info', 'PUT', {parts: ['released', 'screenshots']})")
+    pg.reload()
+    pg.wait_for_load_state("load")
+
     # releasedatum: verschijnt vanzelf op de tegel en in het overzicht
     pg.click("#tab-lists")
     pg.click("#listoverview >> text=★ Wishlist")
@@ -45,6 +53,18 @@ with sync_playwright() as p:
     expect(pg.locator("#wishsoon")).to_contain_text("Verschijnt")
     narrow("wens")
     pg.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "r2.png"))
+    # screenshot groot bekijken, bladeren en met 'terug' weer dicht
+    pg.click("#wishview .shots button >> nth=0")
+    expect(pg.locator("#shotcount")).to_have_text("1 / 2")
+    pg.click("#shotnext")
+    expect(pg.locator("#shotcount")).to_have_text("2 / 2")
+    assert "t_1080p/sc2abc" in pg.get_attribute("#shotimg", "src")
+    narrow("screenshot")
+    pg.screenshot(path=os.path.join(os.environ.get("SHOTS", "."), "sc.png"))
+    pg.wait_for_timeout(150)
+    pg.evaluate("history.back()")
+    expect(pg.locator("#shotview")).to_be_hidden()
+    expect(pg.locator("#wishview")).to_be_visible()
     pg.click("#wishview [data-close]") if pg.locator("#wishview [data-close]").count() else pg.keyboard.press("Escape")
 
     # deellink, via de knop Delen op het tabblad Lijsten

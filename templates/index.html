@@ -192,6 +192,11 @@
   <div class="head"><h2 id="sharetitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div id="sharebody" class="box"></div>
 </dialog>
+<dialog id="shotview" aria-label="{{ _("Screenshot") }}">
+  <div class="shotbar"><span id="shotcount"></span><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <div id="shotstage"><img id="shotimg" alt="{{ _("Screenshot") }}"></div>
+  <div class="shotbar"><button type="button" id="shotprev" aria-label="{{ _("Vorige") }}">‹</button><button type="button" id="shotnext" aria-label="{{ _("Volgende") }}">›</button></div>
+</dialog>
 <dialog id="picker">
   <div class="head"><h2>{{ _("Uit andere lijst") }}</h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <p class="note">{{ _("De game blijft ook in zijn eigen lijst staan.") }}</p>

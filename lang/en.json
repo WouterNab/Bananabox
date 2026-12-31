@@ -751,5 +751,8 @@
  "Van {0}": "From {0}",
  "{0} games": "{0} games",
  "Iedereen met deze link kan deze lijst bekijken: titel, platform en cover, verder niets.": "Anyone with this link can view this list: title, platform and cover, nothing else.",
- "Laat iemand zonder account je games zien, alleen lezen.": "Show your games to someone without an account, read-only."
+ "Laat iemand zonder account je games zien, alleen lezen.": "Show your games to someone without an account, read-only.",
+ "Screenshot vergroten": "Enlarge screenshot",
+ "Vorige": "Previous",
+ "Volgende": "Next"
 }

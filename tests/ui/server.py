@@ -21,7 +21,7 @@ GAME = {"name": "Assassin's Creed IV: Black Flag", "summary": "Een piratenavontu
         "game_modes": [{"name": "Single player"}, {"name": "Multiplayer"}],
         "involved_companies": [{"company": {"name": "Ubisoft"}, "publisher": True},
                                {"company": {"name": "Ubisoft Montreal"}, "developer": True}],
-        "videos": [{"video_id": "abcdefg1234"}], "similar_games": [{"name": "Sea of Thieves"}]}
+        "videos": [{"video_id": "abcdefg1234"}], "screenshots": [{"image_id": "sc1abc"}, {"image_id": "sc2abc"}], "similar_games": [{"name": "Sea of Thieves"}]}
 
 
 def fake_igdb(url, data=None, headers=None):
