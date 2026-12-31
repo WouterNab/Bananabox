@@ -489,7 +489,6 @@
  "Nodig om op score en speeltijd te sorteren en filteren. Bij een grote collectie duurt dit ongeveer een uur.": "Needed to sort and filter on score and play time. For a large collection this takes about an hour.",
  "Tonen bij een game": "Show for a game",
  "De gegevens komen van IGDB (sleutel van de cover art). Voor de Metacritic-score is ook een RAWG-sleutel nodig (RAWG_API_KEY bij de container).": "The data comes from IGDB (the cover art key). The Metacritic score also needs a RAWG key (RAWG_API_KEY at the container).",
- "Bewerkbeveiliging": "Edit protection",
  "Aan: hardware opent alleen-lezen tot je \"Bewerken\" aanvinkt. Een game opent altijd eerst het overzicht.": "On: hardware opens read-only until you tick \"Edit\". A game always opens the overview first.",
  "Cover art tonen": "Show cover art",
  "Automatisch ophalen": "Fetch automatically",
@@ -678,5 +677,6 @@
  "Waarde en staat": "Value and condition",
  "Uitlenen": "Lending",
  "Vul bij je games bijvoorbeeld waarde, status, locatie of staat in, dan verschijnen hier meer overzichten.": "Fill in value, status, location or condition for your games and more overviews will appear here.",
- "Prijs onder de cover tonen": "Show price below the cover"
+ "Prijs onder de cover tonen": "Show price below the cover",
+ "Waarde nu": "Current value"
 }

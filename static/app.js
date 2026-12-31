@@ -11,7 +11,6 @@ const PAGE = 120;
 let games = [], shown = [], limit = PAGE, current = null, listView = false, pick = null;
 let selection = null;  // gekozen game-id's tijdens "Selecteren" (zie bulk.js)
 let showCovers = document.body.dataset.covers === "1";
-let editLock = document.body.dataset.editlock === "1";
 let showBarcodes = document.body.dataset.barcodes === "1";
 let showPrices = document.body.dataset.prices === "1";
 try { listView = localStorage.getItem("view") === "list"; } catch {}

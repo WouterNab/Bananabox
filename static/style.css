@@ -104,14 +104,13 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea,butt
 .diffrow{flex-direction:row;align-items:flex-start;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);color:var(--text);font-size:14px}
 .diffrow span{min-width:0;overflow-wrap:anywhere}
 .diffrow .change{display:block;color:var(--muted);font-size:13px}
-#hwfilters{margin-bottom:8px}#hwfilters input{width:220px}
 .preview{display:block;max-width:100%;max-height:220px;border-radius:8px;margin-bottom:8px}
 .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:8px}
 .results .note{grid-column:1/-1}
 .results .choice img{width:100%;height:90px;object-fit:contain}
-#hwitems .art{aspect-ratio:4/3}#hwitems .art img{object-fit:contain;background:#fff}
+#hwitems .art img{object-fit:contain;background:#fff}
 #hwfile{width:100%;margin-bottom:8px}
-#hwadd{order:-1}.filters .listpick,.listpick{font-weight:600;border-color:var(--accent)}
+.filters .listpick,.listpick{font-weight:600;border-color:var(--accent)}
 #dash .filters{margin-bottom:8px}#buybox{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:8px}
 #buybox label{flex:1 1 180px}
 #hweditor a{color:var(--accent)}
@@ -165,8 +164,8 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .seriesrow>span,.loanrow>span{min-width:0;overflow-wrap:anywhere}.seriesrow .sub,.loanrow .sub{display:block}
 .seriesrow button,.loanrow button{flex:none;font-size:13px}.seriesrow.have{opacity:.6}
 .viewtop{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:14px;align-items:start;margin-bottom:12px}
-#viewart .art{border-radius:10px}#viewsub{margin:0 0 8px;color:var(--text)}
-#viewfacts{margin:0;font-size:14px}#viewfacts dt{opacity:.65;font-size:12px}#viewfacts dd{margin:0 0 8px;overflow-wrap:anywhere}
+#viewart .art,#hwvart .art{border-radius:10px}#viewsub,#hwvsub{margin:0 0 8px;color:var(--text)}
+#viewfacts,#hwvfacts{margin:0;font-size:14px}#viewfacts dt,#hwvfacts dt{opacity:.65;font-size:12px}#viewfacts dd,#hwvfacts dd{margin:0 0 8px;overflow-wrap:anywhere}
 .summary{line-height:1.5;white-space:pre-line}.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.shots img{width:100%;border-radius:8px}
 #viewmore a,#viewsource a{color:var(--accent)}
 #gameview .actions button{padding-left:12px;padding-right:12px;white-space:nowrap}
@@ -244,9 +243,9 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 #viewcode{margin-top:8px;padding:8px 8px 4px;background:#fff;color:#000;border-radius:10px;text-align:center}
 #viewcode svg{display:block;width:100%;height:44px;fill:#000;shape-rendering:crispEdges}
 #viewcode span{display:block;font-size:.8rem;letter-spacing:.12em}
-#morefilters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding-top:8px}
-#morefilters select{font-size:14px;padding:6px 10px;width:100%}
-#filterbutton[aria-expanded=true]{border-color:var(--accent)}
+.morefilters,#morefilters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding-top:8px}
+.morefilters select,#morefilters select{font-size:14px;padding:6px 10px;width:100%}
+#filterbutton[aria-expanded=true],#hwfilterbutton[aria-expanded=true]{border-color:var(--accent)}
 details.group{border:1px solid var(--line);border-radius:10px;padding:0 12px;min-width:0}
 details.group>summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:600}
 details.group[open]{padding-bottom:12px}
@@ -256,7 +255,8 @@ details.group .fields{margin:0}
 details.panel-card>summary{cursor:pointer}details.panel-card>summary h3{display:inline;margin:0}
 details.panel-card[open]>summary{display:list-item;margin-bottom:8px}
 .panels .full{grid-column:1/-1}
-/* Hardware: zoeken met de knop ernaast, de keuzelijsten eronder; niets schuift, dus ook geen schuifbalk. */
-#hwfilters{flex-wrap:wrap;overflow:visible}
-#hwfilters #hwq{order:-2;flex:1 1 60%;width:auto;max-width:none}
-#viewprice{margin-top:8px;padding:8px;background:#fff;color:#000;border-radius:10px;text-align:center;font-size:1.15rem;font-weight:700}
+#viewprice,#hwvprice{margin-top:8px;padding:8px;background:#fff;color:#000;border-radius:10px;text-align:center;font-size:1.15rem;font-weight:700}
+#hwvart .art img{object-fit:contain;background:#fff}
+#hwhead{border-bottom:1px solid var(--line);margin:0 -16px 8px;padding:2px 16px 10px}
+#hwq{flex:1}
+@media(max-width:600px){#hwhead{margin:0 -10px 8px;padding:2px 10px 10px}}

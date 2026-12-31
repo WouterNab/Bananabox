@@ -22,7 +22,7 @@
 <script src="/static/nav.js?v={{ v }}" defer></script>
 <script src="/static/offline.js?v={{ v }}" defer></script>
 {% if passkeys %}<script src="/static/passkey.js?v={{ v }}" defer></script>{% endif %}</head>
-<body data-user="{{ user.id }}" data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-barcodes="{{ 1 if barcodes else 0 }}" data-prices="{{ 1 if prices else 0 }}" data-info="{{ shown_parts|join(',') }}">
+<body data-user="{{ user.id }}" data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-barcodes="{{ 1 if barcodes else 0 }}" data-prices="{{ 1 if prices else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">{{ _("Collectie") }}</button><button id="tab-hw">{{ _("Hardware") }}</button><button id="tab-lists">{{ _("Lijsten") }}</button><button id="tab-dash">{{ _("Dashboard") }}</button><button id="menu" aria-label="{{ _("Instellingen") }}"{% if waiting %} class="waiting"{% endif %}>☰</button></nav>
   <div class="bar">
@@ -165,23 +165,41 @@
 </dialog>
 
 <main id="hw" hidden>
-  <div class="filters" id="hwfilters">
-    <select id="hwpick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
-    <input id="hwq" type="search" placeholder="{{ _("Zoek hardware…") }}" aria-label="{{ _("Zoek hardware") }}">
-    <select id="hwkind" aria-label="{{ _("Soort") }}"><option value="">{{ _("Alle soorten") }}</option>{% for k in kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select>
-    <select id="hwplatform" aria-label="{{ _("Platform") }}"></select>
-    <select id="hwstatus" aria-label="{{ _("Status") }}"><option value="">{{ _("Elke status") }}</option>{% for s in statuses %}<option value="{{ s }}">{{ _(s) }}</option>{% endfor %}</select>
-    <button id="hwadd" class="primary">{{ _("+ Hardware") }}</button>
+  <div id="hwhead">
+    <div class="bar">
+      <input id="hwq" type="search" placeholder="{{ _("Zoek hardware…") }}" aria-label="{{ _("Zoek hardware") }}">
+      <button type="button" id="hwadd" class="primary" aria-label="{{ _("+ Hardware") }}">+<span class="wide"> {{ _("Hardware") }}</span></button>
+    </div>
+    <div class="filters">
+      <select id="hwpick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
+      <select id="hwplatform" aria-label="{{ _("Platform") }}"></select>
+      <button type="button" id="hwfilterbutton" aria-expanded="false" aria-controls="hwmore">{{ _("Filters") }}</button>
+    </div>
+    <div id="hwmore" class="morefilters" hidden>
+      <select id="hwkind" aria-label="{{ _("Soort") }}"><option value="">{{ _("Alle soorten") }}</option>{% for k in kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select>
+      <select id="hwstatus" aria-label="{{ _("Status") }}"><option value="">{{ _("Elke status") }}</option>{% for s in statuses %}<option value="{{ s }}">{{ _(s) }}</option>{% endfor %}</select>
+    </div>
   </div>
   <p class="note" id="hwcount"></p>
   <div id="hwitems" class="grid"></div>
 </main>
 
+<dialog id="hwview">
+  <div class="head"><h2 id="hwvtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <div class="viewtop">
+    <div><div id="hwvart"></div><div id="hwvprice" hidden></div></div>
+    <div><p class="sub" id="hwvsub"></p><dl id="hwvfacts"></dl></div>
+  </div>
+  <p class="note" id="hwvcredit"></p>
+  <section id="linked"><h3>{{ _("Gekoppeld aan deze console") }}</h3><div id="linkedlist"></div>
+      <button type="button" id="linkadd">{{ _("+ Controller of accessoire") }}</button></section>
+  <div class="actions"><span></span><button type="button" class="primary" id="hwvedit">{{ _("Bewerken") }}</button></div>
+</dialog>
+
 <dialog id="hweditor">
   <form id="hwform">
     <div class="head"><h2 id="hwtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
     <p class="note" id="hwreadonly" hidden>{{ _("Deze lijst is alleen-lezen voor jou.") }}</p>
-    <label class="check unlock" id="hwunlockrow"><input type="checkbox" id="hwunlock"> {{ _("Bewerken") }}</label>
     <fieldset id="hwlock" class="plain">
       <div class="fields">
         <label class="full">{{ _("Lijst") }}<select name="list_id"></select></label>
@@ -192,12 +210,21 @@
         <label>{{ _("Aantal") }}<input name="quantity" type="number" min="1" max="999" required></label>
         <label>{{ _("Status") }}<select name="status">{% for s in statuses %}<option value="{{ s }}">{{ _(s) }}</option>{% endfor %}</select></label>
         <label id="parentrow">{{ _("Gekoppeld aan") }}<select name="parent_id"></select></label>
+        <details class="full group" id="hw-worth"><summary>{{ _("Waarde") }}</summary>
+        <div class="fields">
         <label>{{ _("Aankoopprijs (€)") }}<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label>{{ _("Waarde nu (€)") }}<input name="value" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        </div></details>
+        <details class="full group" id="hw-loan"><summary>{{ _("Uitlenen") }}</summary>
+        <div class="fields">
         <label>{{ _("Uitgeleend aan") }}<input name="loaned_to" maxlength="80" placeholder="{{ _("Niet uitgeleend") }}"></label>
         <label>{{ _("Sinds") }}<input name="date_loaned" type="date"></label>
+        </div></details>
+        <details class="full group" id="hw-remarks"><summary>{{ _("Opmerkingen") }}</summary>
+        <div class="fields">
         <label class="full">{{ _("Opmerkingen") }}<textarea name="notes" rows="2"></textarea></label>
-        <fieldset class="full" id="hwphoto"><legend>{{ _("Foto") }}</legend>
+        </div></details>
+        <details class="full group" id="hwphoto"><summary>{{ _("Foto") }}</summary>
           <img id="hwimg" class="preview" alt="{{ _("Foto") }}" hidden>
           <p class="note" id="hwcredit"></p>
           <div class="searchrow"><input id="hwphotoq" type="search" aria-label="{{ _("Zoekterm voor foto") }}"><button type="button" id="hwfind">{{ _("Zoek foto") }}</button></div>
@@ -205,11 +232,9 @@
           <p class="note"><a id="hwweb" href="#" target="_blank" rel="noopener noreferrer">{{ _("Niets geschikts? Zoek op Google Afbeeldingen") }}</a>{{ _(", sla de foto op en upload hem hieronder.") }}</p>
           <input id="hwfile" type="file" accept="image/*">
           <button type="button" id="hwphotodel" class="danger" hidden>{{ _("Foto verwijderen") }}</button>
-        </fieldset>
+        </details>
       </div>
     </fieldset>
-    <section id="linked"><h3>{{ _("Gekoppeld aan deze console") }}</h3><div id="linkedlist"></div>
-      <button type="button" id="linkadd">{{ _("+ Controller of accessoire") }}</button></section>
     <div class="actions">
       <button type="button" id="hwdelete" class="danger">{{ _("Verwijderen") }}</button><span></span>
       <button type="button" data-close>{{ _("Annuleren") }}</button><button class="primary" id="hwsave">{{ _("Opslaan") }}</button>
@@ -393,7 +418,6 @@
     <nav class="settings-nav" aria-label="{{ _("Onderdelen") }}">
       <button type="button" data-page="account" aria-current="true">{{ _("Account") }}</button>
       <button type="button" data-page="lists">{{ _("Lijsten") }}</button>
-      <button type="button" data-page="display">{{ _("Weergave") }}</button>
       <button type="button" data-page="info">{{ _("Game-informatie") }}</button>
       <button type="button" data-page="covers">{{ _("Cover art") }}</button>
       <button type="button" data-page="excel">{{ _("Excel") }}</button>
@@ -462,14 +486,6 @@
           <h3>{{ _("Tonen bij een game") }}</h3>
           <div id="infoparts">{% for key, label in parts %}<label class="check"><input type="checkbox" value="{{ key }}" {% if key in shown_parts %}checked{% endif %}> {{ _(label) }}</label>{% endfor %}</div>
           <p class="note">{{ _("De gegevens komen van IGDB (sleutel van de cover art). Voor de Metacritic-score is ook een RAWG-sleutel nodig (RAWG_API_KEY bij de container).") }}</p>
-        </section>
-      </div>
-
-      <div data-section="display" hidden>
-        <section class="box">
-          <h3>{{ _("Bewerken") }}</h3>
-          <label class="check"><input type="checkbox" id="editlock" {% if edit_lock %}checked{% endif %}> {{ _("Bewerkbeveiliging") }}</label>
-          <p class="note">{{ _("Aan: hardware opent alleen-lezen tot je \"Bewerken\" aanvinkt. Een game opent altijd eerst het overzicht.") }}</p>
         </section>
       </div>
 

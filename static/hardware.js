@@ -20,6 +20,8 @@ function renderHardware() {
   const matches = hardware.filter(h => (!kind || h.kind === kind) && (!platform || h.platform === platform)
     && (!status || h.status === status)
     && words.every(w => tight([h.name, h.platform, h.color, h.kind, h.notes].join(" ")).includes(w)));
+  const tucked = [kind, status].filter(Boolean).length;
+  $("#hwfilterbutton").textContent = tucked ? _t("Filters ({0})", tucked) : _t("Filters");
   // Zelfde soort, platform, naam en kleur vormen samen één tegel.
   const groups = new Map();
   for (const h of matches) {
@@ -53,14 +55,14 @@ function hwCard(group) {
     el("span", "status", [...new Set(group.map(h => _t(h.status)))].join(", ")));
   if (group.some(h => h.loaned_to)) info.append(el("span", "loaned", _t("Uitgeleend")));
   b.append(art, info);
-  b.onclick = () => group.length > 1 ? hwChoose(group) : openHardware(first);
+  b.onclick = () => group.length > 1 ? hwChoose(group) : viewHardware(first);
   return b;
 }
 function hwRow(h, label) {
   const row = el("button", "duprow");
   row.type = "button";
   row.append(el("span", "name", label), el("span", "sub", describe(h)));
-  row.onclick = () => { $("#group").close(); openHardware(h); };
+  row.onclick = () => { $("#group").close(); viewHardware(h); };
   return row;
 }
 function hwChoose(group) {
@@ -72,8 +74,37 @@ function hwChoose(group) {
   $("#group").showModal();
 }
 
-function hwLocked(locked) {
-  $("#hwlock").disabled = $("#hwsave").disabled = $("#hwdelete").disabled = $("#linkadd").disabled = locked;
+// Overzicht van één item, net als bij een game; aanpassen gaat via Bewerken.
+let viewedHardware = null;
+function viewHardware(h) {
+  viewedHardware = h;
+  $("#hwvtitle").textContent = h.name;
+  const list = myLists.find(l => l.id === h.list_id);
+  $("#hwvsub").textContent = [h.platform, list && listName(list)].filter(Boolean).join(" · ");
+  const art = el("span", "art h" + hue(h.platform || ""));
+  if (h.photo) {
+    const img = el("img");
+    img.src = `/api/hardware/${h.id}/cover?v=${h.photo}`;
+    img.alt = _t("Foto");
+    art.append(img);
+  } else art.append(el("span", "arttitle", h.name));
+  $("#hwvart").replaceChildren(art);
+  $("#hwvprice").hidden = !showPrices || h.value == null;
+  $("#hwvprice").textContent = h.value == null ? "" : euro.format(h.value);
+  $("#hwvcredit").textContent = h.photo && h.credit ? _t("Foto: ") + h.credit : "";
+  const parent = hardware.find(p => p.id === h.parent_id);
+  $("#hwvfacts").replaceChildren(...[[_t("Soort"), _t(h.kind)], [_t("Kleur"), h.color], [_t("Aantal"), h.quantity],
+    [_t("Status"), _t(h.status)], [_t("Waarde nu"), !showPrices && h.value != null && euro.format(h.value)],
+    [_t("Gekoppeld aan"), parent && [parent.name, parent.color].filter(Boolean).join(" · ")],
+    [_t("Uitgeleend aan"), h.loaned_to && [h.loaned_to, day(h.date_loaned)].filter(Boolean).join(" · ")],
+    [_t("Opmerkingen"), h.notes]].filter(([, v]) => v).flatMap(([label, v]) => [el("dt", null, label), el("dd", null, v)]));
+  const linked = hardware.filter(c => c.parent_id === h.id);
+  $("#linked").hidden = h.kind !== "Console" || (!h.can_edit && !linked.length);
+  $("#linkadd").hidden = !h.can_edit;
+  $("#linkedlist").replaceChildren(...linked.map(c => hwRow(c, `${_t(c.kind)}: ${c.name}`)));
+  $("#hwvedit").hidden = !h.can_edit;
+  if (!$("#hwview").open) $("#hwview").showModal();
+  $("#hwview").scrollTop = 0;
 }
 function showPhoto() {
   const img = $("#hwimg");
@@ -107,22 +138,13 @@ function openHardware(h, preset = {}) {
   $("#hwsave").hidden = $("#linkadd").hidden = !mayEdit;
   $("#hwreadonly").hidden = mayEdit;
   for (const n of $$("#hwphoto .searchrow, #hwphoto p:not(#hwcredit), #hwfile")) n.hidden = !mayEdit;
-  $("#hwunlockrow").hidden = !h || !editLock || !mayEdit;
-  $("#hwunlock").checked = false;
-  hwLocked(Boolean(h) && (editLock || !mayEdit));
+  $("#hwlock").disabled = $("#hwsave").disabled = $("#hwdelete").disabled = !mayEdit;
   $("#hwresults").replaceChildren();
   $("#hwphotoq").value = "";
   showPhoto();
   $("#hwphotodel").hidden ||= !mayEdit;
   webLink();
-  $("#linked").hidden = !h || h.kind !== "Console";
-  if (!$("#linked").hidden)
-    $("#linkedlist").replaceChildren(...hardware.filter(c => c.parent_id === h.id)
-      .map(c => {
-        const row = hwRow(c, `${_t(c.kind)}: ${c.name}`);
-        row.onclick = () => { $("#hweditor").close(); openHardware(c); };
-        return row;
-      }));
+  $$("details", hwform).forEach(d => d.open = false);
   if (!$("#hweditor").open) $("#hweditor").showModal();
   $("#hweditor").scrollTop = 0;
 }
@@ -133,7 +155,7 @@ async function hwSaved(id) {
 hwform.kind.onchange = () => $("#parentrow").hidden = hwform.kind.value === "Console";
 hwform.platform.onchange = newPlatform;
 hwform.list_id.onchange = () => fillConsoles(+hwform.parent_id.value);
-$("#hwunlock").onchange = e => hwLocked(!e.target.checked);
+hwform.addEventListener("invalid", e => e.target.closest("details")?.setAttribute("open", ""), true);
 hwform.onsubmit = run(async e => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(hwform));
@@ -149,8 +171,7 @@ hwform.onsubmit = run(async e => {
   // Na toevoegen direct openblijven, zodat je een foto en controllers kunt toevoegen.
   if (isNew) {
     openHardware(item);
-    $("#hwunlock").checked = true;
-    hwLocked(false);
+    $("#hwphoto").open = true;
   }
   toast(_t("Opgeslagen"));
 });
@@ -160,9 +181,10 @@ $("#hwdelete").onclick = run(async () => {
   $("#hweditor").close();
   await loadHardware();
 });
+$("#hwvedit").onclick = () => { $("#hwview").close(); openHardware(viewedHardware); };
 $("#linkadd").onclick = () => {
-  const parent = item;
-  $("#hweditor").close();
+  const parent = viewedHardware;
+  $("#hwview").close();
   openHardware(null, {kind: "Controller", platform: parent.platform, parent_id: parent.id,
     list_id: parent.list_id});
 };
@@ -216,3 +238,8 @@ $("#tab-hw").onclick = run(async () => { showTab("hw"); await loadHardware(); })
 $("#hwadd").onclick = () => openHardware(null);
 $("#hwq").oninput = renderHardware;
 $("#hwkind").onchange = $("#hwplatform").onchange = $("#hwstatus").onchange = renderHardware;
+$("#hwfilterbutton").onclick = () => {
+  const open = $("#hwmore").hidden;
+  $("#hwmore").hidden = !open;
+  $("#hwfilterbutton").setAttribute("aria-expanded", open);
+};

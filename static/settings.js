@@ -150,12 +150,6 @@ $("#showprices").onchange = run(async e => {
   catch (error) { box.checked = showPrices; throw error; }
   showPrices = box.checked;
 });
-$("#editlock").onchange = run(async e => {
-  const box = e.target;
-  try { await api("/api/preferences", "PUT", {edit_lock: box.checked}); }
-  catch (error) { box.checked = editLock; throw error; }
-  editLock = box.checked;
-});
 /* ---------- import ---------- */
 let pending = null;  // bestand en controlegetal van de getoonde verschillen
 async function doImport(data) {
