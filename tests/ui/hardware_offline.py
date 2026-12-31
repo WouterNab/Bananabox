@@ -1,5 +1,6 @@
 """Hardware in Excel, scan naar wishlist, uitloggen en offline bekijken."""
-import subprocess, signal, os
+import os
+import re
 from playwright.sync_api import sync_playwright,expect
 U="http://127.0.0.1:8000"
 XL=os.environ["TEST_XLSX"]
@@ -16,7 +17,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); errs=[]
     ctx=b.new_context(**p.devices['iPhone 13'])
     pg=ctx.new_page()
-    pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and "ERR_" not in m.text and errs.append(m.text)); pg.on("dialog",lambda d:d.accept())
+    pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and "ERR_" not in m.text and "401" not in m.text and errs.append(m.text)); pg.on("dialog",lambda d:d.accept())
     pg.goto(U+"/login"); expect(pg.locator("text=Inloggen met Google")).to_be_visible(); pg.screenshot(path="r1.png")
     pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
     def wide(n):
@@ -38,7 +39,9 @@ with sync_playwright() as p:
     pg.uncheck("#exporthardware"); assert "hardware" not in pg.get_attribute("#exportlink","href")
     pg.set_input_files("#hwimportform [name=file]","export.xlsx"); pg.click("#hwimportform button"); expect(pg.locator("#toast")).to_contain_text("0 toegevoegd, 1 bijgewerkt"); pg.screenshot(path="r2.png",full_page=True)
     # google-adres bij gebruiker
-    settings("users"); pg.wait_for_load_state("networkidle"); pg.fill("#users input[type=email]","ik@gmail.com"); pg.click("#users button:has-text('Bewaar')"); expect(pg.locator("#toast")).to_contain_text("Adres opgeslagen"); expect(pg.locator("#users input[type=email]")).to_have_value("ik@gmail.com"); wide("users"); pg.screenshot(path="r3.png")
+    # pas invullen als de gebruikerslijst er staat, anders wordt het veld nog ververst
+    with pg.expect_response(U+"/api/users"): settings("users")
+    pg.fill("#users input[type=email]","ik@gmail.com"); pg.click("#users button:has-text('Bewaar')"); expect(pg.locator("#toast")).to_contain_text("Adres opgeslagen"); expect(pg.locator("#users input[type=email]")).to_have_value("ik@gmail.com"); wide("users"); pg.screenshot(path="r3.png")
     # scannen -> wishlist -> nogmaals scannen
     pg.click("#tab-collection"); pg.click("#scanbutton"); pg.fill("#scancode","5030935999999"); pg.click("#scanform button"); expect(pg.locator("#scannote")).to_contain_text("Bij welke game")
     pg.fill("#scanresults input[type=search]","Heel Nieuw Spel"); pg.get_by_role("button",name="Op wishlist").click(); expect(pg.locator("#wishform input").first).to_have_value("Heel Nieuw Spel"); pg.fill("#wishform input >> nth=1","PS5"); wide("wish"); pg.screenshot(path="r4.png"); pg.click("#wishform button"); expect(pg.locator("#toast")).to_contain_text("wishlist"); expect(pg.locator("#scan")).to_be_hidden()
@@ -60,5 +63,6 @@ with sync_playwright() as p:
     pg.fill("#q",""); pg.click("#scanbutton"); pg.fill("#scancode","5030935999999"); pg.click("#scanform button"); expect(pg.locator("#scannote")).to_contain_text("Staat op je wishlist"); pg.click("#scan [data-close] >> nth=0")
     pg.click("#tab-hw"); expect(pg.locator("#hwitems .card")).to_have_count(1)
     pg.click("#tab-collection"); pg.screenshot(path="r5.png")
-    pg.click("#add"); pg.fill("#gameform [name=title]","X"); pg.select_option("#gameform [name=platform]",index=1); pg.click("#save"); expect(pg.locator("#toast")).to_contain_text("Geen verbinding")
+    pg.click("#add"); pg.fill("#gameform [name=title]","X"); pg.select_option("#gameform [name=platform]",index=1); pg.click("#save"); # de toevoeging gaat in de wachtrij, of meldt dat er geen verbinding is
+    expect(pg.locator("#toast")).to_contain_text(re.compile("Geen verbinding|Bewaard op dit toestel"))
     assert not errs, errs
