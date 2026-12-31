@@ -37,6 +37,9 @@ psql -U postgres -c "CREATE DATABASE bananabox OWNER bananabox;"
 
 Zet in het Docker-scherm **autostart** aan, met de database boven Bananabox.
 
+Is van een game de streepjescode bekend, dan staat die als scanbare streepjes onder de
+cover. Uitzetten kan bij **☰ → Cover art**.
+
 ## Automatische cover art (optioneel)
 
 1. Maak een Twitch-account en zet tweestapsverificatie aan.

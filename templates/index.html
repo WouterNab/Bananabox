@@ -22,7 +22,7 @@
 <script src="/static/nav.js?v={{ v }}" defer></script>
 <script src="/static/offline.js?v={{ v }}" defer></script>
 {% if passkeys %}<script src="/static/passkey.js?v={{ v }}" defer></script>{% endif %}</head>
-<body data-user="{{ user.id }}" data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-info="{{ shown_parts|join(',') }}">
+<body data-user="{{ user.id }}" data-features="{{ features|join(',') }}" data-admin="{{ 1 if user.is_admin else 0 }}" data-covers="{{ 1 if covers else 0 }}" data-editlock="{{ 1 if edit_lock else 0 }}" data-barcodes="{{ 1 if barcodes else 0 }}" data-info="{{ shown_parts|join(',') }}">
 <header>
   <nav><button id="tab-collection" aria-current="page">{{ _("Collectie") }}</button><button id="tab-hw">{{ _("Hardware") }}</button><button id="tab-lists">{{ _("Lijsten") }}</button><button id="tab-dash">{{ _("Dashboard") }}</button><button id="menu" aria-label="{{ _("Instellingen") }}"{% if waiting %} class="waiting"{% endif %}>☰</button></nav>
   <div class="bar">
@@ -216,7 +216,7 @@
 <dialog id="gameview">
   <div class="head"><h2 id="viewtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div class="viewtop">
-    <div id="viewart"></div>
+    <div><div id="viewart"></div><div id="viewcode" hidden></div></div>
     <div><p class="sub" id="viewsub"></p><dl id="viewfacts"></dl></div>
   </div>
   <div id="viewown">
@@ -457,6 +457,7 @@
         <section class="box">
           <h3>{{ _("Weergave") }}</h3>
           <label class="check"><input type="checkbox" id="showcovers" {% if covers %}checked{% endif %}> {{ _("Cover art tonen") }}</label>
+          <label class="check"><input type="checkbox" id="showbarcodes" {% if barcodes %}checked{% endif %}> {{ _("Streepjescode onder de cover tonen") }}</label>
         </section>
         <section class="box">
           <h3>{{ _("Automatisch ophalen") }}</h3>

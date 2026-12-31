@@ -138,6 +138,12 @@ if ($("#signupmode")) $("#signupmode").onchange = run(async e => {
   await api("/api/settings/signup", "PUT", {mode: e.target.value});
   toast(_t("Opgeslagen"));
 });
+$("#showbarcodes").onchange = run(async e => {
+  const box = e.target;
+  try { await api("/api/preferences", "PUT", {barcodes: box.checked}); }
+  catch (error) { box.checked = showBarcodes; throw error; }
+  showBarcodes = box.checked;
+});
 $("#editlock").onchange = run(async e => {
   const box = e.target;
   try { await api("/api/preferences", "PUT", {edit_lock: box.checked}); }

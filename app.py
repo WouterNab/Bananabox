@@ -26,7 +26,7 @@ import series
 import transfer
 from web import csrf_token, just_signed_in, login_required, signup_mode
 
-PREFERENCES = ("covers", "edit_lock")
+PREFERENCES = ("covers", "edit_lock", "barcodes")
 
 
 def create_app():

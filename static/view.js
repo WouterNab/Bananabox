@@ -13,6 +13,41 @@ function fact(label, value) {
   if (!value) return;
   $("#viewfacts").append(el("dt", null, label), el("dd", null, value));
 }
+// De streepjes van een EAN-13 (ook UPC, met een 0 ervoor) of EAN-8.
+const EAN_LEFT = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111",
+  "0111011", "0110111", "0001011"];
+const EAN_PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG",
+  "LGLGGL", "LGGLGL"];
+function eanBars(code) {
+  if (!/^(\d{8}|\d{13})$/.test(code)) return null;
+  const right = EAN_LEFT.map(bits => bits.replace(/./g, b => b === "1" ? "0" : "1"));
+  const mirrored = right.map(bits => [...bits].reverse().join(""));
+  const long = code.length === 13, half = long ? 6 : 4, start = long ? 1 : 0;
+  const parity = long ? EAN_PARITY[code[0]] : "LLLL";
+  let bits = "101";
+  for (let i = 0; i < half; i++) bits += (parity[i] === "L" ? EAN_LEFT : mirrored)[code[start + i]];
+  bits += "01010";
+  for (let i = 0; i < half; i++) bits += right[code[start + half + i]];
+  return bits + "101";
+}
+function showBarcode(code) {
+  const box = $("#viewcode");
+  box.replaceChildren();
+  box.hidden = !showBarcodes || !code;
+  if (box.hidden) return;
+  const bits = eanBars(code);
+  if (bits) {
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${bits.length} 40`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", [...bits].map((b, i) => b === "1" ? `M${i} 0h1v40h-1z` : "").join(""));
+    svg.append(path);
+    box.append(svg);
+  }
+  box.append(el("span", null, code));
+}
 // Wat al in je eigen database staat.
 function ownFacts(g) {
   $("#viewfacts").replaceChildren();
@@ -106,6 +141,7 @@ async function openView(g) {
     art.append(img);
   } else art.append(el("span", "arttitle", g.title));
   $("#viewart").replaceChildren(art);
+  showBarcode(g.barcode);
   ownFacts(g);
   priceLinks(g);
   showOwn(g);
