@@ -24,6 +24,7 @@ import overview
 import passkeys
 import series
 import transfer
+import wish
 from web import csrf_token, just_signed_in, login_required, signup_mode
 
 PREFERENCES = ("covers", "barcodes", "prices")
@@ -186,6 +187,7 @@ def create_app():
     transfer.register(app)
     hardware.register(app, login_required)
     lists.register(app, login_required, games.insert_game)
+    wish.register(app, login_required)
     series.register(app, login_required)
     loans.register(app, login_required, games.game_access)
     info.register(app, login_required, games.game_access)

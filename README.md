@@ -71,7 +71,8 @@ lijst je ziet, of al je lijsten samen.
   opmerkingen) of *lezen en bewerken* (games of hardware in die lijst toevoegen,
   wijzigen en verwijderen).
 - De **wishlist** is voor wat je nog niet hebt. Met **Gekocht** verhuist het naar
-  een lijst naar keuze.
+  een lijst naar keuze. Een wens heeft net als een game een cover of foto,
+  barcode, maximumprijs en game-informatie; die verhuizen bij **Gekocht** mee.
 
 ## Uitlenen, waarde, spelen en series
 

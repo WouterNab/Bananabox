@@ -1,7 +1,6 @@
 "use strict";
 // Lijsten en wishlist. Gebruikt de hulpfuncties uit app.js.
 let myLists = [], people = [], openList = null, listItems = [], listItem = null;
-const itemForm = $("#itemform");
 const ROLE = {own: "", read: _t("Alleen lezen"), edit: _t("Lezen en bewerken")};
 const TYPE = {games: "Games", hardware: "Hardware", wishlist: "Wishlist"};
 const NEW_LIST = "__nieuw__";
@@ -101,89 +100,11 @@ async function showList(id) {
   $("#listdetail").hidden = false;
   $("#listtitle").textContent = openList.name;
   $("#listsub").textContent = openList.role === "own" ? "" : _t("Van {0} · {1}", openList.owner, ROLE[openList.role]);
-  $("#additem").hidden = openList.role === "read";
+  $("#additem").hidden = $("#wishscanbutton").hidden = openList.role === "read";
   $("#listq").value = "";
   renderItems();
+  run(fetchWishCovers)();
 }
-function renderItems() {
-  const words = norm($("#listq").value).split(/\s+/).filter(Boolean);
-  const found = listItems.filter(i => words.every(w => tight([i.title, i.platform, i.notes].join(" ")).includes(w)));
-  $("#listitems").replaceChildren(...found.map(itemRow));
-  if (!found.length) $("#listitems").append(el("p", "note", listItems.length ? _t("Niets gevonden.")
-    : _t("Deze lijst is nog leeg.")));
-}
-const PRIORITY = {1: _t("Hoog"), 2: _t("Gemiddeld"), 3: _t("Laag")};
-function wishText(item) {
-  return [item.priority ? _t("Prioriteit ") + PRIORITY[item.priority].toLowerCase() : null,
-    item.max_price != null ? _t("max. ") + euro.format(item.max_price) : null].filter(Boolean).join(" · ");
-}
-function itemRow(item) {
-  const row = el("button", "item");
-  row.type = "button";
-  const art = el("span", "thumb h" + hue(item.platform || ""));
-  const text = el("span", "itemtext");
-  text.append(el("strong", null, item.title),
-    el("span", "sub", [item.kind === "Game" ? null : _t(item.kind), item.platform].filter(Boolean).join(" · ")));
-  const wish = wishText(item);
-  if (wish) text.append(el("span", "wish", wish));
-  if (item.notes) text.append(el("span", "note", item.notes));
-  row.append(art, text);
-  row.onclick = () => openItem(item);
-  return row;
-}
-
-/* ---------- wens ---------- */
-function openItem(item) {
-  listItem = item;
-  itemForm.reset();
-  const mayEdit = openList.role !== "read";
-  fillPlatforms(item?.platform || "", itemForm.platform);
-  for (const input of itemForm.elements)
-    if (input.name) input.value = item?.[input.name] ?? (input.name === "kind" ? "Game" : "");
-  itemForm.platform.required = false;
-  $("#itemtitle").textContent = !item ? _t("Toevoegen") : item.title;
-  $("#itemfields").disabled = !mayEdit;
-  $("#itemsave").hidden = !mayEdit;
-  $("#itemdelete").hidden = !item || !mayEdit;
-  $("#buybox").hidden = !item || openList.role !== "own";
-  if (!$("#buybox").hidden) {
-    const lists = ownLists(item.kind === "Game" ? "games" : "hardware");
-    $("#buyto").replaceChildren(...lists.map(l => new Option(l.name, l.id)));
-    $("#buyrow").hidden = lists.length < 2;
-  }
-  $("#itemeditor").showModal();
-}
-async function refreshList() {
-  $("#itemeditor").close();
-  await showList(openList.id);
-  await loadLists();
-}
-const itemUrl = () => `/api/lists/${openList.id}/items` + (listItem ? "/" + listItem.id : "");
-itemForm.platform.onchange = newPlatform;
-itemForm.onsubmit = run(async e => {
-  e.preventDefault();
-  const data = Object.fromEntries(new FormData(itemForm));
-  if (listItem) await api(itemUrl(), "PUT", data);
-  else if (!await createOrQueue(itemUrl(), data, data.title)) return $("#itemform").closest("dialog").close();
-  await refreshList();
-  toast(_t("Opgeslagen"));
-});
-$("#itemdelete").onclick = run(async () => {
-  if (!confirm(_t("\"{0}\" van de wishlist halen?", listItem.title))) return;
-  await api(itemUrl(), "DELETE");
-  await refreshList();
-});
-$("#itembought").onclick = run(async () => {
-  const button = $("#itembought");
-  button.disabled = true;
-  try {
-    const r = await api(itemUrl() + "/bought", "POST", {list_id: $("#buyto").value});
-    await refreshList();
-    await load();
-    toast(_t("Toegevoegd aan ") + r.list);
-  } finally { button.disabled = false; }
-});
-
 /* ---------- game uit een andere lijst erbij zetten ---------- */
 let pickable = [];
 function renderPicker() {
@@ -330,8 +251,6 @@ $("#newlist").onsubmit = run(async e => {
   e.target.reset();
   await loadLists(); renderManage(); toast(_t("Lijst aangemaakt"));
 });
-$("#listq").oninput = renderItems;
-$("#additem").onclick = () => openItem(null);
 $("#pickq").oninput = renderPicker;
 
 run(async () => { await loadLists(); await load(); await coverStatus(); })();

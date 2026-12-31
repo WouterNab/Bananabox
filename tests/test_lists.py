@@ -142,11 +142,35 @@ assert get(me, "/api/hardware") == []
 for data in ({"title": "Wens", "platform": "PS5"}, {"title": "DualSense", "kind": "Controller"}):
     post(me, f"/api/lists/{wish}/items", data)
 assert post(me, f"/api/lists/{main}/items", {"title": "x"}).status_code == 400
+
+# Een wens houdt zijn barcode en krijgt een foto, die bij Gekocht meeverhuist.
+wishes = {i["title"]: i for i in get(me, f"/api/lists/{wish}/items")["items"]}
+url = f"/api/lists/{wish}/items/{wishes['Wens']['id']}"
+keep = {"title": "Wens", "platform": "PS5", "barcode": "0711719440017"}
+assert me.put(url, json=keep, headers=H).status_code == 200
+assert me.put(url, json={"title": "Wens", "platform": "PS5"}, headers=H).status_code == 200
+assert get(me, f"/api/lists/{wish}/items")["items"][-1]["barcode"] == "0711719440017"
+photo = b"\xff\xd8\xff\xe0" + b"0" * 60
+assert me.put(url + "/cover", data=b"tekst", headers=H).status_code == 400
+assert me.put(url + "/cover", data=photo, headers=H).status_code == 200
+assert me.get(url + "/cover").data == photo
+assert other.get(url + "/cover").status_code == 404
+assert other.put(url + "/cover", data=photo, headers=H).status_code == 404
+assert get(me, url + "/info") == {"configured": False}
+assert [i["photo"] is not None for i in get(me, f"/api/lists/{wish}/items")["items"]
+        if i["title"] == "Wens"] == [True]
+pad = f"/api/lists/{wish}/items/{wishes['DualSense']['id']}"
+assert me.put(pad + "/cover", data=photo, headers=H).status_code == 200
 for item in get(me, f"/api/lists/{wish}/items")["items"]:
     url = f"/api/lists/{wish}/items/{item['id']}/bought"
     chosen = {"list_id": retro} if item["kind"] == "Game" else {}
     assert post(me, url, chosen).status_code == 200
     assert post(me, url, chosen).status_code == 404
+bought = [g for g in get(me, "/api/games") if g["title"] == "Wens"][0]
+assert bought["list_id"] == retro and bought["barcode"] == "0711719440017"
+assert me.get(f"/api/games/{bought['id']}/cover").data == photo
+gear = [h for h in get(me, f"/api/hardware?list={hw}") if h["name"] == "DualSense"][0]
+assert me.get(f"/api/hardware/{gear['id']}/cover").data == photo
 assert "Wens" in titles(me, retro)
 assert "DualSense" in [h["name"] for h in get(me, f"/api/hardware?list={hw}")]
 assert me.delete(f"/api/lists/{wish}", headers=H).status_code == 400

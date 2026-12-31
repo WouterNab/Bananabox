@@ -383,7 +383,6 @@
  "Maximumprijs (€)": "Maximum price (€)",
  "Naar lijst": "To list",
  "✓ Gekocht": "✓ Bought",
- "Van wishlist halen": "Remove from wishlist",
  "Opslaan": "Save",
  "Uit andere lijst": "From another list",
  "De game blijft ook in zijn eigen lijst staan.": "The game also stays in its own list.",
@@ -690,5 +689,14 @@
  "Code {0}. Tik de hardware aan waar hij bij hoort.": "Code {0}. Tap the hardware it belongs to.",
  "Elke streepjescode": "Any barcode",
  "Met streepjescode": "With barcode",
- "Zonder streepjescode": "Without barcode"
+ "Zonder streepjescode": "Without barcode",
+ "Wens": "Wish",
+ "Elke prioriteit": "Any priority",
+ "Cover of foto": "Cover or photo",
+ "{0} wensen": "{0} wishes",
+ "maximaal": "at most",
+ "Maximumprijs": "Maximum price",
+ "Wens bewerken": "Edit wish",
+ "Foto verwijderd": "Photo removed",
+ "1 wens": "1 wish"
 }

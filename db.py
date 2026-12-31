@@ -144,6 +144,12 @@ MIGRATIONS = [
     [  # 15: streepjescode bij hardware
         "ALTER TABLE hardware ADD COLUMN barcode TEXT",
     ],
+    [  # 16: cover en game-informatie bij een wens
+        "CREATE TABLE item_images (item_id INTEGER PRIMARY KEY REFERENCES list_items(id) "
+        "ON DELETE CASCADE, image BYTEA NOT NULL, version BIGINT NOT NULL, credit TEXT)",
+        "CREATE TABLE item_info (item_id INTEGER PRIMARY KEY REFERENCES list_items(id) "
+        "ON DELETE CASCADE, data TEXT NOT NULL, fetched BIGINT NOT NULL)",
+    ],
 ]
 
 

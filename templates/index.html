@@ -18,6 +18,7 @@
 <script src="/static/view.js?v={{ v }}" defer></script>
 <script src="/static/more.js?v={{ v }}" defer></script>
 <script src="/static/lists.js?v={{ v }}" defer></script>
+<script src="/static/wish.js?v={{ v }}" defer></script>
 <script src="/static/scan.js?v={{ v }}" defer></script>
 <script src="/static/nav.js?v={{ v }}" defer></script>
 <script src="/static/offline.js?v={{ v }}" defer></script>
@@ -128,34 +129,65 @@
   <div id="listdetail" hidden>
     <button type="button" id="listback">{{ _("← Alle lijsten") }}</button>
     <div class="listhead"><div><h2 id="listtitle"></h2><span class="note" id="listsub"></span></div></div>
-    <div class="filters">
+    <div class="bar">
       <input id="listq" type="search" placeholder="{{ _("Zoek in deze lijst…") }}" aria-label="{{ _("Zoek in deze lijst") }}">
-      <button type="button" id="additem" class="primary">{{ _("+ Nieuw item") }}</button>
+      <button type="button" id="wishscanbutton" aria-label="{{ _("Scan") }}">📷<span class="wide"> {{ _("Scan") }}</span></button>
+      <button type="button" id="additem" class="primary" aria-label="{{ _("+ Nieuw item") }}">+<span class="wide"> {{ _("Wens") }}</span></button>
     </div>
-    <div id="listitems"></div>
+    <div class="filters">
+      <select id="wishplatform" aria-label="{{ _("Platform") }}"></select>
+      <select id="wishpriority" aria-label="{{ _("Prioriteit") }}"><option value="">{{ _("Elke prioriteit") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select>
+    </div>
+    <p class="note" id="wishcount"></p>
+    <div id="listitems" class="grid"></div>
   </div>
 </main>
+
+<dialog id="wishview">
+  <div class="head"><h2 id="wishtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
+  <div class="viewtop">
+    <div><div id="wishart"></div><div id="wishprice" hidden></div><div id="wishcode" class="eancode" hidden></div></div>
+    <div><p class="sub" id="wishsub"></p><dl id="wishfacts"></dl></div>
+  </div>
+  <div id="wishmore"></div>
+  <p class="note" id="wishnote" aria-live="polite"></p>
+  <p class="note" id="wishsource"></p>
+  <p class="pricelinks">{{ _("Prijs opzoeken:") }} <a id="wishebay" target="_blank" rel="noopener noreferrer">{{ _("eBay verkocht") }}</a> <a id="wishmarkt" target="_blank" rel="noopener noreferrer">Marktplaats</a> <a id="wishchart" target="_blank" rel="noopener noreferrer">PriceCharting</a></p>
+  <div id="wishbuy">
+    <label id="buyrow">{{ _("Naar lijst") }}<select id="buyto"></select></label>
+    <button type="button" id="itembought" class="primary">{{ _("✓ Gekocht") }}</button>
+  </div>
+  <div class="actions"><span></span><button type="button" id="wishedit">{{ _("Bewerken") }}</button></div>
+</dialog>
 
 <dialog id="itemeditor">
   <form id="itemform">
     <div class="head"><h2 id="itemtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
-    <fieldset id="itemfields" class="plain">
-      <div class="fields">
-        <label class="full">{{ _("Naam") }}<input name="title" required></label>
-        <label>{{ _("Soort") }}<select name="kind">{% for k in item_kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select></label>
-        <label>{{ _("Platform") }}<select name="platform"></select></label>
-        <label>{{ _("Prioriteit") }}<select name="priority"><option value="">{{ _("Geen") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select></label>
-        <label>{{ _("Maximumprijs (€)") }}<input name="max_price" inputmode="decimal"></label>
-        <label class="full">{{ _("Opmerking") }}<textarea name="notes" rows="2"></textarea></label>
-      </div>
-    </fieldset>
-    <div id="buybox">
-      <label id="buyrow">{{ _("Naar lijst") }}<select id="buyto"></select></label>
-      <button type="button" id="itembought" class="primary">{{ _("✓ Gekocht") }}</button>
+    <div class="fields">
+      <label class="full">{{ _("Naam") }}<input name="title" required></label>
+      <label>{{ _("Soort") }}<select name="kind">{% for k in item_kinds %}<option value="{{ k }}">{{ _(k) }}</option>{% endfor %}</select></label>
+      <label>{{ _("Platform") }}<select name="platform"></select></label>
+      <label>{{ _("Prioriteit") }}<select name="priority"><option value="">{{ _("Geen") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select></label>
+      <label>{{ _("Maximumprijs (€)") }}<input name="max_price" inputmode="decimal"></label>
+      <details class="full group" id="wish-remarks"><summary>{{ _("Opmerkingen") }}</summary>
+        <textarea name="notes" rows="2" aria-label="{{ _("Opmerkingen") }}"></textarea>
+      </details>
+      <details class="full group" id="wish-barcode"><summary>{{ _("Barcode") }}</summary>
+        <input name="barcode" inputmode="numeric" maxlength="20" aria-label="{{ _("Nummer onder de streepjescode") }}" placeholder="{{ _("Nummer onder de streepjescode") }}">
+        <div class="barcodebuttons"><button type="button" id="wishscan">{{ _("📷 Streepjescode scannen") }}</button></div>
+      </details>
+      <details class="full group" id="wish-photo"><summary>{{ _("Cover of foto") }}</summary>
+        <img id="wishimg" alt="{{ _("Foto") }}" hidden>
+        <p class="note" id="wishcredit"></p>
+        <div class="searchrow"><input id="wishphotoq" type="search" aria-label="{{ _("Zoekterm voor foto") }}"><button type="button" id="wishfind">{{ _("Zoek foto") }}</button></div>
+        <div id="wishresults" class="results"></div>
+        <input id="wishfile" type="file" accept="image/*">
+        <button type="button" id="wishphotodel" class="danger" hidden>{{ _("Foto verwijderen") }}</button>
+      </details>
     </div>
     <div class="actions">
-      <button type="button" id="itemdelete" class="danger">{{ _("Van wishlist halen") }}</button><span></span>
-      <button type="button" data-close>{{ _("Sluiten") }}</button><button class="primary" id="itemsave">{{ _("Opslaan") }}</button>
+      <button type="button" id="itemdelete" class="danger">{{ _("Verwijderen") }}</button><span></span>
+      <button type="button" data-close>{{ _("Annuleren") }}</button><button class="primary" id="itemsave">{{ _("Opslaan") }}</button>
     </div>
   </form>
 </dialog>

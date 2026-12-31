@@ -145,7 +145,7 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .listgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:20px}
 .listtile{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;background:var(--panel)}
 .listtile strong{font-size:17px;overflow-wrap:anywhere}.listtile .note{margin:0}
-#listdetail .filters{flex-wrap:wrap;margin-bottom:8px}#listq{flex:1 1 200px;max-width:none}
+#listdetail .filters{margin-bottom:8px}
 .item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px;margin-bottom:6px;background:var(--panel)}
 .thumb{width:48px;height:64px;flex:none;border-radius:6px;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}
 .itemtext{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.itemtext .note{margin:0}
@@ -164,10 +164,10 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .seriesrow>span,.loanrow>span{min-width:0;overflow-wrap:anywhere}.seriesrow .sub,.loanrow .sub{display:block}
 .seriesrow button,.loanrow button{flex:none;font-size:13px}.seriesrow.have{opacity:.6}
 .viewtop{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:14px;align-items:start;margin-bottom:12px}
-#viewart .art,#hwvart .art{border-radius:10px}#viewsub,#hwvsub{margin:0 0 8px;color:var(--text)}
-#viewfacts,#hwvfacts{margin:0;font-size:14px}#viewfacts dt,#hwvfacts dt{opacity:.65;font-size:12px}#viewfacts dd,#hwvfacts dd{margin:0 0 8px;overflow-wrap:anywhere}
+#viewart .art,#hwvart .art,#wishart .art{border-radius:10px}#viewsub,#hwvsub,#wishsub{margin:0 0 8px;color:var(--text)}
+#viewfacts,#hwvfacts,#wishfacts{margin:0;font-size:14px}#viewfacts dt,#hwvfacts dt,#wishfacts dt{opacity:.65;font-size:12px}#viewfacts dd,#hwvfacts dd,#wishfacts dd{margin:0 0 8px;overflow-wrap:anywhere}
 .summary{line-height:1.5;white-space:pre-line}.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.shots img{width:100%;border-radius:8px}
-#viewmore a,#viewsource a{color:var(--accent)}
+#viewmore a,#viewsource a,#wishmore a,#wishsource a{color:var(--accent)}
 #gameview .actions button{padding-left:12px;padding-right:12px;white-space:nowrap}
 .pricelinks{margin:0 0 8px;font-size:14px}.pricelinks a{color:var(--accent);margin-right:10px;white-space:nowrap;display:inline-block;padding:4px 0}
 #viewworth{margin-bottom:12px}
@@ -235,7 +235,7 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
   #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
   #bulkbar{bottom:calc(66px + env(safe-area-inset-bottom))}
 }
-#barcodebox input,#hw-barcode input{width:100%}.barcodebuttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#barcodebox input,#hw-barcode input,#wish-barcode input{width:100%}.barcodebuttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #scanview{position:relative}
 #scanframe{position:absolute;inset:30% 10%;border:2px solid var(--accent,#ffb733);border-radius:10px;pointer-events:none}
 #scanvideo[hidden]~#scanframe{display:none}
@@ -255,10 +255,14 @@ details.group .fields{margin:0}
 details.panel-card>summary{cursor:pointer}details.panel-card>summary h3{display:inline;margin:0}
 details.panel-card[open]>summary{display:list-item;margin-bottom:8px}
 .panels .full{grid-column:1/-1}
-#viewprice,#hwvprice{margin-top:8px;padding:8px;background:#fff;color:#000;border-radius:10px;text-align:center;font-size:1.15rem;font-weight:700}
+#viewprice,#hwvprice,#wishprice{margin-top:8px;padding:8px;background:#fff;color:#000;border-radius:10px;text-align:center;font-size:1.15rem;font-weight:700}
 #hwvart .art img{object-fit:contain;background:#fff}
 #hwhead{border-bottom:1px solid var(--line);margin:0 -16px 8px;padding:2px 16px 10px}
 #hwq{flex:1}
 @media(max-width:600px){#hwhead{margin:0 -10px 8px;padding:2px 10px 10px}}
-#viewprice small,#hwvprice small{display:block;font-size:.7rem;font-weight:400}
+#viewprice small,#hwvprice small,#wishprice small{display:block;font-size:.7rem;font-weight:400}
 #scan.gear #scanfrontlabel{display:none}
+#listpage{max-width:none}#listoverview{max-width:900px;margin:0 auto}
+#listdetail .bar{margin:8px 0}#listq{flex:1;max-width:none}
+#wishimg{display:block;max-width:160px;border-radius:8px;margin-bottom:8px}#wishfile{width:100%;margin-bottom:8px}
+#wishbuy{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:8px}#wishbuy label{flex:1 1 160px}

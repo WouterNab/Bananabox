@@ -54,13 +54,16 @@ function ownFacts(g) {
   fact(_t("Locatie"), g.location);
   fact(_t("Uitgeleend aan"), g.loaned_to && [g.loaned_to, day(g.date_loaned)].filter(Boolean).join(" · "));
 }
-function showInfo(game, data) {
-  ownFacts(game);
-  $("#viewmore").replaceChildren();
-  const info = data.info, more = $("#viewmore");
+// at: "view" voor een game, "wish" voor een wens; die heeft zijn eigen velden al ingevuld.
+function showInfo(game, data, at = "view") {
+  const part = name => $(`#${at}${name}`);
+  const fact = (label, value) => { if (value) part("facts").append(el("dt", null, label), el("dd", null, value)); };
+  if (at === "view") ownFacts(game);
+  part("more").replaceChildren();
+  const info = data.info, more = part("more");
   const sources = [];
   if (!data.configured) {
-    $("#viewnote").textContent = _t("Extra informatie staat uit: vul de IGDB-sleutel in bij de container.");
+    part("note").textContent = _t("Extra informatie staat uit: vul de IGDB-sleutel in bij de container.");
   } else {
     const on = key => shownParts.has(key);
     if (on("score") && info.metacritic) fact(_t("Metacritic"), `${info.metacritic.score} / 100`);
@@ -90,8 +93,8 @@ function showInfo(game, data) {
     if (on("similar") && info.similar?.length) more.append(el("p", "note", _t("Vergelijkbaar: ") + info.similar.join(", ")));
     if (on("trailer") && info.video)
       more.append(el("p")), more.lastChild.append(link("https://www.youtube.com/watch?v=" + encodeURIComponent(info.video), _t("Bekijk de trailer")));
-    $("#viewnote").textContent = info.found ? ""
-      : _t("Niet automatisch gevonden bij IGDB.") + (game.can_edit ? _t(" Kies de juiste game via \"Bewerken\".") : "");
+    part("note").textContent = info.found ? ""
+      : _t("Niet automatisch gevonden bij IGDB.") + (at === "view" && game.can_edit ? _t(" Kies de juiste game via \"Bewerken\".") : "");
     if (info.found) sources.push(link("https://www.igdb.com", "IGDB"));
     if (info.metacritic && on("score")) sources.push(link("https://rawg.io", "RAWG"));
   }
@@ -100,7 +103,7 @@ function showInfo(game, data) {
     p.append(link("https://howlongtobeat.com/?q=" + encodeURIComponent(game.title), _t("Zoek op HowLongToBeat")));
     more.append(p);
   }
-  $("#viewsource").replaceChildren(...(sources.length ? [_t("Gegevens van "), ...sources.flatMap((a, i) => i ? [_t(" en "), a] : [a])] : []));
+  part("source").replaceChildren(...(sources.length ? [_t("Gegevens van "), ...sources.flatMap((a, i) => i ? [_t(" en "), a] : [a])] : []));
 }
 // Zoeklinks: de gebruiker kijkt zelf en vult het bedrag in.
 function priceLinks(g) {

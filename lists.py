@@ -280,9 +280,11 @@ def register(app, login_required, insert_game):
     def list_items(list_id):
         with db.connect() as con:
             info = wishlist(con, list_id)
-            rows = con.execute("SELECT id, kind, title, platform, notes, barcode, priority, max_price "
-                               "FROM list_items WHERE list_id=%s "
-                               "ORDER BY priority NULLS LAST, lower(title), id", (list_id,)).fetchall()
+            rows = con.execute(
+                "SELECT i.id, i.kind, i.title, i.platform, i.notes, i.barcode, i.priority, "
+                "i.max_price, p.version AS photo, p.credit FROM list_items i "
+                "LEFT JOIN item_images p ON p.item_id = i.id WHERE i.list_id=%s "
+                "ORDER BY i.priority NULLS LAST, lower(i.title), i.id", (list_id,)).fetchall()
         for row in rows:
             row["max_price"] = None if row["max_price"] is None else float(row["max_price"])
         return jsonify(list={k: info[k] for k in ("id", "name", "kind", "owner", "role")}, items=rows)
@@ -304,14 +306,17 @@ def register(app, login_required, insert_game):
     @app.put("/api/lists/<int:list_id>/items/<int:item_id>")
     @login_required
     def update_item(list_id, item_id):
-        item = free_item(body())
+        data = body()
+        item = free_item(data)
         with db.connect() as con:
             wishlist(con, list_id, "edit")
-            get_item(con, list_id, item_id)
+            old = get_item(con, list_id, item_id)
+            if "barcode" not in data:
+                item["barcode"] = old["barcode"]
             con.execute("UPDATE list_items SET kind=%s, title=%s, platform=%s, notes=%s, "
-                        "priority=%s, max_price=%s WHERE id=%s",
+                        "barcode=%s, priority=%s, max_price=%s WHERE id=%s",
                         (item["kind"], item["title"], item["platform"], item["notes"],
-                         item["priority"], item["max_price"], item_id))
+                         item["barcode"], item["priority"], item["max_price"], item_id))
         return jsonify(ok=True)
 
     @app.delete("/api/lists/<int:list_id>/items/<int:item_id>")
@@ -333,6 +338,10 @@ def register(app, login_required, insert_game):
             item = get_item(con, list_id, item_id)
             is_game = item["kind"] == "Game"
             to = target(con, chosen, "games" if is_game else "hardware", "own")
+            image = con.execute("SELECT image, version, credit FROM item_images WHERE item_id=%s",
+                                (item_id,)).fetchone()
+            known = con.execute("SELECT data, fetched FROM item_info WHERE item_id=%s",
+                                (item_id,)).fetchone()
             # Eerst verwijderen: twee keer klikken levert zo nooit twee games op.
             if not con.execute("DELETE FROM list_items WHERE id=%s RETURNING id", (item_id,)).fetchone():
                 abort(404, "Niet gevonden.")
@@ -342,11 +351,20 @@ def register(app, login_required, insert_game):
                             remarks=item["notes"], completion="Not started",
                             date_added=dt.date.today(), features="", playing=False,
                             barcode=item["barcode"])
-                insert_game(con, game, to)
+                new_id = insert_game(con, game, to)
+                if image:
+                    con.execute("INSERT INTO covers VALUES (%s,%s,%s)",
+                                (new_id, image["image"], image["version"]))
+                if known:
+                    con.execute("INSERT INTO game_info VALUES (%s,%s,%s)",
+                                (new_id, known["data"], known["fetched"]))
             else:
-                con.execute(
+                new_id = con.execute(
                     "INSERT INTO hardware (owner_id, list_id, kind, platform, name, status, notes, barcode) "
-                    "VALUES (%s,%s,%s,%s,%s,'Niet getest',%s,%s)",
+                    "VALUES (%s,%s,%s,%s,%s,'Niet getest',%s,%s) RETURNING id",
                     (g.user["id"], to["id"], item["kind"], item["platform"], item["title"],
-                     item["notes"], item["barcode"]))
+                     item["notes"], item["barcode"])).fetchone()["id"]
+                if image:
+                    con.execute("INSERT INTO hardware_images VALUES (%s,%s,%s,%s)",
+                                (new_id, image["image"], image["version"], image["credit"]))
         return jsonify(kind=item["kind"], list=to["name"])
