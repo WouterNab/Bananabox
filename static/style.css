@@ -256,3 +256,6 @@ details.group .fields{margin:0}
 details.panel-card>summary{cursor:pointer}details.panel-card>summary h3{display:inline;margin:0}
 details.panel-card[open]>summary{display:list-item;margin-bottom:8px}
 .panels .full{grid-column:1/-1}
+/* Hardware: zoeken met de knop ernaast, de keuzelijsten eronder; niets schuift, dus ook geen schuifbalk. */
+#hwfilters{flex-wrap:wrap;overflow:visible}
+#hwfilters #hwq{order:-2;flex:1 1 60%;width:auto;max-width:none}
