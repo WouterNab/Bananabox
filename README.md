@@ -312,3 +312,10 @@ docker exec NAAM-VAN-JE-DATABASECONTAINER pg_dump -U bananabox bananabox > /mnt/
 - Zet de poorten van de app en je database niet open in je router.
 - Wachtwoorden staan alleen in de containerinstellingen op je eigen server,
   niet in deze repository.
+
+## Tests
+
+GitHub draait bij elke wijziging de servertests (`tests/test_*.py`) en de
+schermtests in een echte browser (`tests/ui_test.py` en `tests/ui/`). Pas als
+alles slaagt wordt de nieuwe image gepubliceerd. `tests/ui/run.py` maakt de
+opgegeven database voor elke test leeg: gebruik daar nooit je eigen database voor.

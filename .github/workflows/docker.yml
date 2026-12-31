@@ -85,9 +85,22 @@ jobs:
           for i in $(seq 30); do curl -fs http://127.0.0.1:8000/login >/dev/null && break; sleep 2; done
           ADMIN_USER=tester ADMIN_PASSWORD=alleen-voor-de-test python tests/ui_test.py
 
+      - name: Uitgebreide schermtests
+        env:
+          DB_HOST: 127.0.0.1
+          DB_NAME: uitests
+          DB_PASSWORD: alleen-voor-de-test
+        run: |
+          docker rm -f app
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          pip install -r requirements.txt
+          PGPASSWORD=alleen-voor-de-test psql -h 127.0.0.1 -U bananabox -d bananabox -c "CREATE DATABASE uitests"
+          python tests/ui/run.py
+
       - name: Logboek bij een fout
         if: failure()
-        run: docker logs app
+        run: docker logs app || true
 
       - uses: docker/setup-buildx-action@v4
         if: github.ref == 'refs/heads/main'
