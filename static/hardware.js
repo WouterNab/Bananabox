@@ -91,10 +91,10 @@ function viewHardware(h) {
   $("#hwvart").replaceChildren(art);
   $("#hwvprice").hidden = !showPrices || h.value == null;
   $("#hwvprice").textContent = h.value == null ? "" : euro.format(h.value);
-  $("#hwvcredit").textContent = h.photo && h.credit ? _t("Foto: ") + h.credit : "";
   const parent = hardware.find(p => p.id === h.parent_id);
   $("#hwvfacts").replaceChildren(...[[_t("Soort"), _t(h.kind)], [_t("Kleur"), h.color], [_t("Aantal"), h.quantity],
     [_t("Status"), _t(h.status)], [_t("Waarde nu"), !showPrices && h.value != null && euro.format(h.value)],
+    [_t("Aankoopprijs"), h.price != null && euro.format(h.price)],
     [_t("Gekoppeld aan"), parent && [parent.name, parent.color].filter(Boolean).join(" · ")],
     [_t("Uitgeleend aan"), h.loaned_to && [h.loaned_to, day(h.date_loaned)].filter(Boolean).join(" · ")],
     [_t("Opmerkingen"), h.notes]].filter(([, v]) => v).flatMap(([label, v]) => [el("dt", null, label), el("dd", null, v)]));
