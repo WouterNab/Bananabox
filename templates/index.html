@@ -222,12 +222,9 @@
   <div id="viewown">
     <div id="viewstars" role="group" aria-label="{{ _("Mijn beoordeling") }}"></div>
     <button type="button" id="viewplaying" aria-pressed="false">{{ _("▶ Nu aan het spelen") }}</button>
-    <button type="button" id="viewbarcode" hidden></button>
-    <button type="button" id="viewfind" hidden>{{ _("🔎 Zoek streepjescode online") }}</button>
     <button type="button" id="viewshot" hidden>{{ _("Gebruik mijn scanfoto als cover") }}</button>
     <label class="button" id="viewphoto">{{ _("📷 Eigen foto als cover") }}<input id="viewphotofile" type="file" accept="image/*" capture="environment" hidden></label>
   </div>
-  <div id="barcodehits" aria-live="polite"></div>
   <div id="viewworth">
     <p class="pricelinks">{{ _("Prijs opzoeken:") }} <a id="priceebay" target="_blank" rel="noopener noreferrer">{{ _("eBay verkocht") }}</a> <a id="pricemarkt" target="_blank" rel="noopener noreferrer">Marktplaats</a> <a id="pricechart" target="_blank" rel="noopener noreferrer">PriceCharting</a></p>
     <form id="valueform" class="searchrow"><input name="value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="{{ _("Waarde nu (€)") }}" aria-label="{{ _("Waarde nu in euro") }}"><button>{{ _("Opslaan") }}</button></form>
@@ -260,7 +257,6 @@
       <label>{{ _("Spelers") }}<input name="players" type="number" min="1" max="999"></label>
       <label>{{ _("Taal") }}<input name="language" list="l-language"></label>
       <label>{{ _("Regio") }}<input name="region" list="l-region"></label>
-      <label>{{ _("Streepjescode") }}<input name="barcode" inputmode="numeric" maxlength="20"></label>
       <label>{{ _("Toegevoegd") }}<input name="date_added" type="date"></label>
       <label>{{ _("Uitgespeeld") }}<input name="date_completed" type="date"></label>
       <label>{{ _("Staat game") }}<input name="cond_game" list="l-cond"></label>
@@ -271,6 +267,14 @@
       <label>{{ _("Uitgeleend aan") }}<input name="loaned_to" maxlength="80" placeholder="{{ _("Niet uitgeleend") }}"></label>
       <label>{{ _("Sinds") }}<input name="date_loaned" type="date"></label>
       <label class="full">{{ _("Opmerkingen") }}<textarea name="remarks" rows="2"></textarea></label>
+      <fieldset class="full" id="barcodebox"><legend>{{ _("Barcode") }}</legend>
+        <input name="barcode" inputmode="numeric" maxlength="20" aria-label="{{ _("Nummer onder de streepjescode") }}" placeholder="{{ _("Nummer onder de streepjescode") }}">
+        <div class="barcodebuttons">
+          <button type="button" id="formscan">{{ _("📷 Streepjescode scannen") }}</button>
+          <button type="button" id="formfind">{{ _("🔎 Zoek streepjescode online") }}</button>
+        </div>
+        <div id="barcodehits" aria-live="polite"></div>
+      </fieldset>
       <fieldset class="full"><legend>{{ _("Kenmerken") }}</legend><div id="checks"></div></fieldset>
       <fieldset class="full" id="coverbox"><legend>{{ _("Hoesfoto") }}</legend>
         <img id="coverimg" alt="{{ _("Hoes") }}" hidden>

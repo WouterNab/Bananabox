@@ -98,8 +98,8 @@ release, omschrijving en meer. Met **Bewerken** pas je je eigen gegevens aan. Vi
 
 **📷 Scan** in de collectie leest de streepjescode van een doosje en laat zien of je
 de game al hebt. Een onbekende code koppel je één keer aan een game (of je maakt er
-een nieuwe game mee). Je kunt ook een game openen en daar op **📷 Streepjescode scannen** tikken: de code
-wordt dan bij die game opgeslagen. Op Android (Chrome) kijkt de camera direct mee; op iPhone maak
+een nieuwe game mee). Bij **Bewerken** staat een onderdeel **Barcode**: daar scan je de code van die game
+of typ je het nummer. Op Android (Chrome) kijkt de camera direct mee; op iPhone maak
 je een foto van de code. Rechtstreeks meekijken werkt alleen via https.
 
 Je kunt ook een **foto van de voorkant** maken: Bananabox leest de tekst op het
@@ -121,7 +121,7 @@ Scan je dan een onbekende code, dan zoekt Bananabox hem op bij ScanDex en anders
 bij UPCitemdb, en stelt de game voor. Alleen de streepjescode wordt verstuurd.
 Zonder deze variabele worden gescande codes niet naar buiten gestuurd.
 
-Heb je het doosje niet bij de hand, open dan een game zonder code en tik op
+Heb je het doosje niet bij de hand, tik dan in datzelfde onderdeel op
 **🔎 Zoek streepjescode online**. Titel en platform gaan dan naar UPCitemdb (gratis,
 beperkt aantal zoekopdrachten per dag). Jij kiest zelf de juiste code.
 

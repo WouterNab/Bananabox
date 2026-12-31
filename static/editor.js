@@ -77,6 +77,9 @@ function openEditor(g) {
     form.date_added.value = new Date().toLocaleDateString("sv");
   }
   setLocked(!mayEdit);
+  $("#formscan").hidden = !mayEdit;
+  $("#formfind").hidden = !mayEdit || !g;  // zoeken gaat op de opgeslagen titel
+  $("#barcodehits").replaceChildren();
   showCover();
   $("#coverdel").hidden ||= !mayEdit;
   run(editorLists)(g);

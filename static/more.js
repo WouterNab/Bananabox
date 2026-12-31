@@ -52,9 +52,6 @@ function showOwn(g) {
   playing.hidden = !g.can_edit;
   playing.setAttribute("aria-pressed", g.playing);
   playing.textContent = g.playing ? _t("✓ Nu aan het spelen") : _t("▶ Nu aan het spelen");
-  $("#viewbarcode").hidden = !g.can_edit;
-  $("#viewbarcode").textContent = g.barcode ? _t("📷 Andere streepjescode scannen") : _t("📷 Streepjescode scannen");
-  $("#viewfind").hidden = !g.can_edit || Boolean(g.barcode);
   const mayAddCover = g.can_edit && !g.cover;
   $("#viewphoto").hidden = !mayAddCover;
   $("#viewshot").hidden = !mayAddCover || scanShot?.id !== g.id;

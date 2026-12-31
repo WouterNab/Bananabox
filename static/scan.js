@@ -1,7 +1,7 @@
 "use strict";
 // Streepjescode scannen. Gebruikt de hulpfuncties uit app.js.
 const scanner = $("#scan"), video = $("#scanvideo");
-let target = null;  // vanuit het gamescherm: de code hoort bij deze game
+let target = null;  // vanuit het bewerkscherm: de code hoort bij deze game
 let stream = null, scanRound = 0;  // elke keer openen of sluiten maakt oudere acties ongeldig
 let pendingCode = null;  // gescande streepjescode die nog bij geen game hoort
 let codeHint = null;  // wat ScanDex of UPCitemdb over die code weet
@@ -65,19 +65,15 @@ async function openScan() {
   if (target) $("#scannote").textContent = _t("Scan de streepjescode van {0}.", target.title);
   if (await startCamera(round) && !target) $("#scannote").textContent = _t("Richt de camera op de streepjescode.");
 }
-async function saveForTarget(code, others) {
-  const g = target;
-  const other = others.find(x => x.id !== g.id && x.barcode === code && tight(x.title) !== tight(g.title));
-  if (other && !confirm(_t("Deze code hoort al bij {0}. Toch koppelen?", gameLabel(other)))) return scanner.open && openScan();
-  if (g.barcode && g.barcode !== code && !confirm(_t("Deze game heeft al een andere streepjescode. Vervangen?"))) return scanner.open && openScan();
-  await api("/api/games/" + g.id, "PUT", {...g, barcode: code});
-  await load();
-  scanner.close();
-  toast(_t("Streepjescode gekoppeld"));
-  if (viewing?.id !== g.id) return;
-  viewing = games.find(x => x.id === g.id) || {...g, barcode: code};
-  $("#gameview").close();
-  await openView(viewing);
+// In het formulier zetten; pas met Opslaan staat hij vast.
+function fillBarcode(code, others) {
+  const other = others.find(x => x.id !== target?.id && x.barcode === code && tight(x.title) !== tight(form.title.value));
+  if (other && !confirm(_t("Deze code hoort al bij {0}. Toch koppelen?", gameLabel(other)))) return false;
+  const old = form.barcode.value;
+  if (old && old !== code && !confirm(_t("Deze game heeft al een andere streepjescode. Vervangen?"))) return false;
+  form.barcode.value = code;
+  toast(_t("Barcode ingevuld. Tik op Opslaan."));
+  return true;
 }
 const normalCode = text => {
   const digits = text.replace(/\D/g, "");
@@ -104,7 +100,7 @@ async function lookUp(text) {
   if (round !== scanRound) return;
   // Je eigen games, plus wat je in de gekozen (gedeelde) lijst mag bewerken.
   const pool = new Map(games.concat(all).map(g => [g.id, g]));
-  if (target) return saveForTarget(code, [...pool.values()]);
+  if (target) return fillBarcode(code, [...pool.values()]) ? scanner.close() : openScan();
   const known = [...pool.values()].filter(g => g.barcode === code);
   lastCode = code;
   if (!known.length) {
@@ -319,18 +315,18 @@ $("#scanfile").onchange = run(async e => {
 });
 $("#scanform").onsubmit = run(async e => { e.preventDefault(); await lookUp($("#scancode").value); });
 // Zonder doosje: codes op naam zoeken; de gebruiker kiest de juiste uitgave.
-$("#viewfind").onclick = run(async e => {
-  const g = viewing, box = $("#barcodehits"), button = e.currentTarget;
+$("#formfind").onclick = run(async e => {
+  const g = current, box = $("#barcodehits"), button = e.currentTarget;
   button.disabled = true;
   box.replaceChildren(el("p", "note", _t("Zoeken…")));
   try {
     const {results, error} = await api(`/api/games/${g.id}/barcode/search`);
-    if (viewing?.id !== g.id) return;
+    if (current?.id !== g.id) return;
     const rows = results.map(found => {
       const row = el("button", "duprow");
       row.type = "button";
       row.append(el("span", "name", found.code), el("span", "sub", found.name));
-      row.onclick = run(async () => { target = g; await saveForTarget(found.code, games); target = null; });
+      row.onclick = () => { if (fillBarcode(found.code, games)) box.replaceChildren(); };
       return row;
     });
     const note = error || (rows.length ? _t("Controleer of de uitgave klopt: er kunnen Amerikaanse codes tussen staan. Tik de juiste aan.")
@@ -341,8 +337,8 @@ $("#viewfind").onclick = run(async e => {
     throw error;
   } finally { button.disabled = false; }
 });
-$("#viewbarcode").onclick = run(async () => {
-  target = viewing;
+$("#formscan").onclick = run(async () => {
+  target = {id: current?.id, title: form.title.value || _t("deze game")};
   $("#scanseries").checked = false;
   scanned = [];
   lastCode = scanShot = null;

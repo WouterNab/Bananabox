@@ -236,3 +236,4 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
   #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
   #bulkbar{bottom:calc(66px + env(safe-area-inset-bottom))}
 }
+#barcodebox input{width:100%}.barcodebuttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
