@@ -35,7 +35,7 @@ function showBarcode(code) {
   box.replaceChildren();
   box.hidden = !showBarcodes || !code;
   if (box.hidden) return;
-  const bits = eanBars(code);
+  const bits = eanBars(normalCode(code));  // UPC van 12 cijfers krijgt de 0 ervoor
   if (bits) {
     const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", `0 0 ${bits.length} 40`);
