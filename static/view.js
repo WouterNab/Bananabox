@@ -114,7 +114,11 @@ function priceLinks(g) {
   showWorth(g.value);
 }
 function showWorth(value) {
-  $("#worthnow").textContent = value == null ? "" : "· " + euro.format(value);
+  const box = $("#viewprice");
+  box.hidden = !showPrices || value == null;
+  box.textContent = value == null ? "" : euro.format(value);
+  // Staat het bedrag al onder de cover, dan niet nog eens bij het uitklapblok.
+  $("#worthnow").textContent = value == null || showPrices ? "" : "· " + euro.format(value);
 }
 $("#valueform").onsubmit = run(async e => {
   e.preventDefault();

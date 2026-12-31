@@ -144,6 +144,12 @@ $("#showbarcodes").onchange = run(async e => {
   catch (error) { box.checked = showBarcodes; throw error; }
   showBarcodes = box.checked;
 });
+$("#showprices").onchange = run(async e => {
+  const box = e.target;
+  try { await api("/api/preferences", "PUT", {prices: box.checked}); }
+  catch (error) { box.checked = showPrices; throw error; }
+  showPrices = box.checked;
+});
 $("#editlock").onchange = run(async e => {
   const box = e.target;
   try { await api("/api/preferences", "PUT", {edit_lock: box.checked}); }

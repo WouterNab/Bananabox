@@ -259,3 +259,4 @@ details.panel-card[open]>summary{display:list-item;margin-bottom:8px}
 /* Hardware: zoeken met de knop ernaast, de keuzelijsten eronder; niets schuift, dus ook geen schuifbalk. */
 #hwfilters{flex-wrap:wrap;overflow:visible}
 #hwfilters #hwq{order:-2;flex:1 1 60%;width:auto;max-width:none}
+#viewprice{margin-top:8px;padding:8px;background:#fff;color:#000;border-radius:10px;text-align:center;font-size:1.15rem;font-weight:700}
