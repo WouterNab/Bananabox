@@ -53,6 +53,14 @@ def register(app):
         except scandex.Refused:
             return jsonify(name=None, error=t("ScanDex weigert de sleutel. Controleer SCANDEX_TOKEN."))
 
+    def codes_for(title, platform):
+        try:
+            return jsonify(results=scandex.search(title, platform))
+        except scandex.Full:
+            return jsonify(results=[], error=t("De gratis daglimiet van UPCitemdb is op. Probeer het morgen."))
+        except scandex.Refused:
+            return jsonify(results=[])
+
     @app.get("/api/games/<int:game_id>/barcode/search")
     @login_required
     def barcode_search(game_id):
@@ -60,12 +68,16 @@ def register(app):
             game_access(con, game_id)
             game = con.execute("SELECT title, platform FROM games WHERE id=%s",
                                (game_id,)).fetchone()
-        try:
-            return jsonify(results=scandex.search(game["title"], game["platform"]))
-        except scandex.Full:
-            return jsonify(results=[], error=t("De gratis daglimiet van UPCitemdb is op. Probeer het morgen."))
-        except scandex.Refused:
-            return jsonify(results=[])
+        return codes_for(game["title"], game["platform"])
+
+    # Voor iets dat nog geen game is, zoals een wens: zoeken op wat er in het venster staat.
+    @app.get("/api/barcode/search")
+    @login_required
+    def barcode_search_name():
+        title = request.args.get("title", "").strip()[:200]
+        if not title:
+            abort(400, "Vul eerst een naam in.")
+        return codes_for(title, request.args.get("platform", "")[:100])
 
     # ---------- game herkennen aan een foto van de voorkant ----------
     @app.post("/api/frontcover")

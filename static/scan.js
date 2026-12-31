@@ -408,27 +408,33 @@ $("#scanfile").onchange = run(async e => {
 });
 $("#scanform").onsubmit = run(async e => { e.preventDefault(); await lookUp($("#scancode").value); });
 // Zonder doosje: codes op naam zoeken; de gebruiker kiest de juiste uitgave.
-$("#formfind").onclick = run(async e => {
-  const g = current, box = $("#barcodehits"), button = e.currentTarget;
+// Toont de gevonden codes in box; pick krijgt de gekozen code en zegt of hij is ingevuld.
+async function findCodes(button, box, url, {current: still, pick, none}) {
   button.disabled = true;
   box.replaceChildren(el("p", "note", _t("Zoeken…")));
   try {
-    const {results, error} = await api(`/api/games/${g.id}/barcode/search`);
-    if (current?.id !== g.id) return;
+    const {results, error} = await api(url);
+    if (!still()) return;
     const rows = results.map(found => {
       const row = el("button", "duprow");
       row.type = "button";
       row.append(el("span", "name", found.code), el("span", "sub", found.name));
-      row.onclick = () => { if (fillBarcode(found.code, games)) box.replaceChildren(); };
+      row.onclick = () => { if (pick(found.code)) box.replaceChildren(); };
       return row;
     });
-    const note = error || (rows.length ? _t("Controleer of de uitgave klopt: er kunnen Amerikaanse codes tussen staan. Tik de juiste aan.")
-      : _t("Geen code gevonden. Scan het doosje om hem toe te voegen."));
+    const note = error || (rows.length ? _t("Controleer of de uitgave klopt: er kunnen Amerikaanse codes tussen staan. Tik de juiste aan.") : none);
     box.replaceChildren(el("p", "note", note), ...rows);
   } catch (error) {
     box.replaceChildren();
     throw error;
   } finally { button.disabled = false; }
+}
+$("#formfind").onclick = run(async e => {
+  const g = current;
+  await findCodes(e.currentTarget, $("#barcodehits"), `/api/games/${g.id}/barcode/search`, {
+    current: () => current?.id === g.id,
+    pick: code => fillBarcode(code, games),
+    none: _t("Geen code gevonden. Scan het doosje om hem toe te voegen.")});
 });
 $("#formscan").onclick = run(() => scanFor({id: current?.id, title: form.title.value || _t("deze game")}));
 const scanInto = (field, title) => scanFor({field, title});

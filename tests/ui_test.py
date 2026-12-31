@@ -140,7 +140,13 @@ def run(page):
     page.select_option("#itemform [name=platform]", index=1)
     page.fill("#itemform [name=max_price]", "40")
     page.click("#wish-barcode summary")
-    page.fill("#itemform [name=barcode]", CODE)
+    # zonder doosje: op naam zoeken (het antwoord is hier nagemaakt) en de code kiezen
+    page.route("**/api/barcode/search?*", lambda route: route.fulfill(
+        json={"results": [{"code": CODE, "name": "Gewenste game"}]}))
+    page.click("#wishfindcode")
+    page.click("#wishhits .duprow")
+    expect(page.locator("#itemform [name=barcode]")).to_have_value(CODE)
+    page.unroute("**/api/barcode/search?*")
     page.click("#itemsave")
     expect(page.locator("#listitems .card")).to_have_count(1)
     fits("wishlist")

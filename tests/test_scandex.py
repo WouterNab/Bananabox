@@ -71,6 +71,10 @@ if game_id:
     reply = client.get(f"/api/games/{game_id}/barcode/search").get_json()
     assert [r["code"] for r in reply["results"]] == ["4948872011234", "0711719716129"], reply
     assert "playstation+2" in calls[-1][0]
+    # Ook zonder game, voor een wens: op naam en platform.
+    reply = client.get("/api/barcode/search?title=Jak+and+Daxter&platform=PS2").get_json()
+    assert reply["results"][0]["code"] == "4948872011234", reply
+    assert client.get("/api/barcode/search?title=+").status_code == 400
     answers = {"upc": 429}
     assert "UPCitemdb" in client.get(f"/api/games/{game_id}/barcode/search").get_json()["error"]
 assert game_id, "testgame niet aangemaakt"

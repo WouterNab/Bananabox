@@ -125,6 +125,7 @@ function openItem(item) {
   $("#itemdelete").hidden = !item;
   $("#wish-photo").hidden = !item;
   $("#wishresults").replaceChildren();
+  $("#wishhits").replaceChildren();
   $("#wishphotoq").value = item?.title || "";
   showWishPhoto();
   $$("details", itemForm).forEach(d => d.open = false);
@@ -188,6 +189,17 @@ $("#wishphotodel").onclick = run(async () => {
   await photoChanged(false);
 });
 $("#wishscan").onclick = run(() => scanInto(itemForm.elements.barcode, itemForm.elements.title.value || _t("dit item")));
+// Zoekt op wat er nu in het venster staat, dus ook voor een wens die nog niet is opgeslagen.
+$("#wishfindcode").onclick = run(async e => {
+  const item = listItem, {title, platform, barcode} = itemForm.elements;
+  const name = title.value.trim();
+  if (!name) return $("#wishhits").replaceChildren(el("p", "note", _t("Vul eerst een naam in.")));
+  await findCodes(e.currentTarget, $("#wishhits"),
+    "/api/barcode/search?" + new URLSearchParams({title: name, platform: platform.value}), {
+      current: () => listItem === item && title.value.trim() === name,
+      pick: code => { barcode.value = code; toast(_t("Ingevuld. Tik op Opslaan om te bewaren.")); return true; },
+      none: _t("Geen code gevonden.")});
+});
 $("#wishscanbutton").onclick = () => $("#scanbutton").click();
 $("#wishedit").onclick = () => { $("#wishview").close(); openItem(listItem); };
 itemForm.platform.onchange = newPlatform;

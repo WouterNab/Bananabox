@@ -174,7 +174,11 @@
       </details>
       <details class="full group" id="wish-barcode"><summary>{{ _("Barcode") }}</summary>
         <input name="barcode" inputmode="numeric" maxlength="20" aria-label="{{ _("Nummer onder de streepjescode") }}" placeholder="{{ _("Nummer onder de streepjescode") }}">
-        <div class="barcodebuttons"><button type="button" id="wishscan">{{ _("📷 Streepjescode scannen") }}</button></div>
+        <div class="barcodebuttons">
+          <button type="button" id="wishfindcode">{{ _("🔎 Zoek streepjescode online") }}</button>
+          <button type="button" id="wishscan">{{ _("📷 Streepjescode scannen") }}</button>
+        </div>
+        <div id="wishhits" aria-live="polite"></div>
       </details>
       <details class="full group" id="wish-photo"><summary>{{ _("Cover of foto") }}</summary>
         <img id="wishimg" alt="{{ _("Foto") }}" hidden>

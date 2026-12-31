@@ -698,5 +698,8 @@
  "Maximumprijs": "Maximum price",
  "Wens bewerken": "Edit wish",
  "Foto verwijderd": "Photo removed",
- "1 wens": "1 wish"
+ "1 wens": "1 wish",
+ "Vul eerst een naam in.": "Enter a name first.",
+ "Ingevuld. Tik op Opslaan om te bewaren.": "Filled in. Tap Save to keep it.",
+ "Geen code gevonden.": "No code found."
 }
