@@ -141,6 +141,9 @@ MIGRATIONS = [
         "ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'nl'",
         "ALTER TABLE users ALTER COLUMN lang SET DEFAULT ''",
     ],
+    [  # 15: streepjescode bij hardware
+        "ALTER TABLE hardware ADD COLUMN barcode TEXT",
+    ],
 ]
 
 

@@ -10,7 +10,7 @@ import excel
 KINDS = ["Console", "Controller", "Accessoire", "Kabel of voeding", "Overig"]
 STATUSES = ["Werkt", "Deels defect", "Defect", "Niet getest"]
 COLUMNS = ["kind", "platform", "name", "color", "quantity", "status", "notes", "parent_id",
-           "price", "value", "loaned_to", "date_loaned"]
+           "price", "value", "loaned_to", "date_loaned", "barcode"]
 
 
 def register(app, login_required):
@@ -32,7 +32,7 @@ def register(app, login_required):
 
     def payload(con, data, list_id, item_id=None):
         item = {f: excel.clean_text(f, data.get(f))
-                for f in ("platform", "name", "color", "notes")}
+                for f in ("platform", "name", "color", "notes", "barcode")}
         item["kind"], item["status"] = data.get("kind"), data.get("status")
         if item["kind"] not in KINDS or item["status"] not in STATUSES or not item["name"]:
             abort(400, "Soort, naam en status zijn verplicht.")

@@ -110,6 +110,13 @@ function show(g) {
 async function lookUp(text) {
   const code = normalCode(text), box = $("#scanresults");
   if (code.length < 6) { toast(_t("Dit is geen volledige streepjescode.")); return; }
+  // Voor een invulveld (hardware): de code erin zetten en klaar; Opslaan legt hem vast.
+  if (target?.field) {
+    target.field.value = code;
+    scanner.close();
+    toast(_t("Barcode ingevuld. Tik op Opslaan."));
+    return;
+  }
   const round = ++scanRound;
   stopCamera();
   $("#scancode").value = code;
@@ -355,14 +362,16 @@ $("#formfind").onclick = run(async e => {
     throw error;
   } finally { button.disabled = false; }
 });
-$("#formscan").onclick = run(async () => {
-  target = {id: current?.id, title: form.title.value || _t("deze game")};
+$("#formscan").onclick = run(() => scanFor({id: current?.id, title: form.title.value || _t("deze game")}));
+const scanInto = (field, title) => scanFor({field, title});
+async function scanFor(aim) {
+  target = aim;
   $("#scanseries").checked = false;
   scanned = [];
   lastCode = scanShot = null;
   showLog();
   await openScan();
-});
+}
 $("#scanbutton").onclick = run(async () => {
   target = null;
   scanned = [];

@@ -11,7 +11,7 @@ COLUMNS = [  # (Excel-kop, databaseveld)
     ("Id", "id"), ("Kind", "kind"), ("Platform", "platform"), ("Name", "name"),
     ("Color", "color"), ("Quantity", "quantity"), ("Status", "status"), ("Notes", "notes"),
     ("Linked to", "parent_id"), ("Price", "price"), ("Value", "value"),
-    ("Loaned to", "loaned_to"), ("Loaned on", "date_loaned"),
+    ("Loaned to", "loaned_to"), ("Loaned on", "date_loaned"), ("Barcode", "barcode"),
 ]
 
 
@@ -63,7 +63,7 @@ def read(stream):
             return raw.get(label.lower())
 
         item = {f: excel.clean_text(f, get(label)) for label, f in COLUMNS
-                if f in ("platform", "name", "color", "notes", "loaned_to")}
+                if f in ("platform", "name", "color", "notes", "loaned_to", "barcode")}
         if not item["name"]:
             if any(v not in (None, "") for v in row):
                 warnings.append(f"Rij {number}: overgeslagen, naam ontbreekt")

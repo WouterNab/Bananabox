@@ -345,8 +345,8 @@ def register(app, login_required, insert_game):
                 insert_game(con, game, to)
             else:
                 con.execute(
-                    "INSERT INTO hardware (owner_id, list_id, kind, platform, name, status, notes) "
-                    "VALUES (%s,%s,%s,%s,%s,'Niet getest',%s)",
+                    "INSERT INTO hardware (owner_id, list_id, kind, platform, name, status, notes, barcode) "
+                    "VALUES (%s,%s,%s,%s,%s,'Niet getest',%s,%s)",
                     (g.user["id"], to["id"], item["kind"], item["platform"], item["title"],
-                     item["notes"]))
+                     item["notes"], item["barcode"]))
         return jsonify(kind=item["kind"], list=to["name"])

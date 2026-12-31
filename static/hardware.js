@@ -19,7 +19,7 @@ function renderHardware() {
   const kind = $("#hwkind").value, platform = $("#hwplatform").value, status = $("#hwstatus").value;
   const matches = hardware.filter(h => (!kind || h.kind === kind) && (!platform || h.platform === platform)
     && (!status || h.status === status)
-    && words.every(w => tight([h.name, h.platform, h.color, h.kind, h.notes].join(" ")).includes(w)));
+    && words.every(w => tight([h.name, h.platform, h.color, h.kind, h.notes, h.barcode].join(" ")).includes(w)));
   const tucked = [kind, status].filter(Boolean).length;
   $("#hwfilterbutton").textContent = tucked ? _t("Filters ({0})", tucked) : _t("Filters");
   // Zelfde soort, platform, naam en kleur vormen samen één tegel.
@@ -89,12 +89,12 @@ function viewHardware(h) {
     art.append(img);
   } else art.append(el("span", "arttitle", h.name));
   $("#hwvart").replaceChildren(art);
-  $("#hwvprice").hidden = !showPrices || h.value == null;
-  $("#hwvprice").textContent = h.value == null ? "" : euro.format(h.value);
+  priceBox($("#hwvprice"), h);
+  showBarcode(h.barcode, $("#hwvcode"));
   const parent = hardware.find(p => p.id === h.parent_id);
   $("#hwvfacts").replaceChildren(...[[_t("Soort"), _t(h.kind)], [_t("Kleur"), h.color], [_t("Aantal"), h.quantity],
     [_t("Status"), _t(h.status)], [_t("Waarde nu"), !showPrices && h.value != null && euro.format(h.value)],
-    [_t("Aankoopprijs"), h.price != null && euro.format(h.price)],
+    [_t("Aankoopprijs"), h.price != null && (h.value != null || !showPrices) && euro.format(h.price)],
     [_t("Gekoppeld aan"), parent && [parent.name, parent.color].filter(Boolean).join(" · ")],
     [_t("Uitgeleend aan"), h.loaned_to && [h.loaned_to, day(h.date_loaned)].filter(Boolean).join(" · ")],
     [_t("Opmerkingen"), h.notes]].filter(([, v]) => v).flatMap(([label, v]) => [el("dt", null, label), el("dd", null, v)]));
@@ -217,6 +217,7 @@ async function findPhoto() {
   if (!found.results.length) box.append(el("p", "note", _t("Niets gevonden. Pas de zoekterm aan, of upload zelf een foto.")));
 }
 $("#hwfind").onclick = run(findPhoto);
+$("#hwscan").onclick = run(() => scanInto(hwform.barcode, hwform.elements.name.value || _t("dit item")));
 $("#hwphotoq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(findPhoto)(); } };
 $("#hwfile").onchange = run(async e => {
   const file = e.target.files[0];

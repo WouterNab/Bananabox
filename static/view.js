@@ -30,8 +30,7 @@ function eanBars(code) {
   for (let i = 0; i < half; i++) bits += right[code[start + half + i]];
   return bits + "101";
 }
-function showBarcode(code) {
-  const box = $("#viewcode");
+function showBarcode(code, box = $("#viewcode")) {
   box.replaceChildren();
   box.hidden = !showBarcodes || !code;
   if (box.hidden) return;
@@ -111,14 +110,19 @@ function priceLinks(g) {
   $("#pricechart").href = `https://www.pricecharting.com/search-products?type=videogames&q=${term}`;
   $("#valueform").hidden = !g.can_edit;
   $("#valueform").elements.value.value = g.value ?? "";
-  showWorth(g.value);
+  showWorth(g);
 }
-function showWorth(value) {
-  const box = $("#viewprice");
-  box.hidden = !showPrices || value == null;
-  box.textContent = value == null ? "" : euro.format(value);
+// Wat het nu waard is; heb je dat niet ingevuld, dan wat je betaalde (met dat woord erbij).
+function priceBox(box, thing) {
+  const amount = thing.value ?? thing.price;
+  box.hidden = !showPrices || amount == null;
+  box.replaceChildren(...amount == null ? []
+    : [euro.format(amount), ...thing.value == null ? [el("small", null, _t("betaald"))] : []]);
+}
+function showWorth(g) {
+  priceBox($("#viewprice"), g);
   // Staat het bedrag al onder de cover, dan niet nog eens bij het uitklapblok.
-  $("#worthnow").textContent = value == null || showPrices ? "" : "· " + euro.format(value);
+  $("#worthnow").textContent = g.value == null || showPrices ? "" : "· " + euro.format(g.value);
 }
 $("#valueform").onsubmit = run(async e => {
   e.preventDefault();
@@ -127,7 +131,7 @@ $("#valueform").onsubmit = run(async e => {
   await api("/api/games/" + g.id, "PUT", {...g, value});
   await load();
   if (viewing?.id === g.id) viewing = games.find(x => x.id === g.id) || {...g, value};
-  showWorth(value);
+  showWorth({...g, value});
   toast(_t("Waarde opgeslagen"));
 });
 // Zodat sorteren en filteren meteen kloppen, zonder alles opnieuw te laden.

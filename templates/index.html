@@ -187,7 +187,7 @@
 <dialog id="hwview">
   <div class="head"><h2 id="hwvtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div class="viewtop">
-    <div><div id="hwvart"></div><div id="hwvprice" hidden></div></div>
+    <div><div id="hwvart"></div><div id="hwvprice" hidden></div><div id="hwvcode" class="eancode" hidden></div></div>
     <div><p class="sub" id="hwvsub"></p><dl id="hwvfacts"></dl></div>
   </div>
   <section id="linked"><h3>{{ _("Gekoppeld aan deze console") }}</h3><div id="linkedlist"></div>
@@ -209,6 +209,10 @@
         <label>{{ _("Aantal") }}<input name="quantity" type="number" min="1" max="999" required></label>
         <label>{{ _("Status") }}<select name="status">{% for s in statuses %}<option value="{{ s }}">{{ _(s) }}</option>{% endfor %}</select></label>
         <label id="parentrow">{{ _("Gekoppeld aan") }}<select name="parent_id"></select></label>
+        <details class="full group" id="hw-barcode"><summary>{{ _("Barcode") }}</summary>
+          <input name="barcode" inputmode="numeric" maxlength="20" aria-label="{{ _("Nummer onder de streepjescode") }}" placeholder="{{ _("Nummer onder de streepjescode") }}">
+          <div class="barcodebuttons"><button type="button" id="hwscan">{{ _("📷 Streepjescode scannen") }}</button></div>
+        </details>
         <details class="full group" id="hw-worth"><summary>{{ _("Waarde") }}</summary>
         <div class="fields">
         <label>{{ _("Aankoopprijs (€)") }}<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
@@ -245,7 +249,7 @@
 <dialog id="gameview">
   <div class="head"><h2 id="viewtitle"></h2><button type="button" data-close aria-label="{{ _("Sluiten") }}">✕</button></div>
   <div class="viewtop">
-    <div><div id="viewart"></div><div id="viewprice" hidden></div><div id="viewcode" hidden></div></div>
+    <div><div id="viewart"></div><div id="viewprice" hidden></div><div id="viewcode" class="eancode" hidden></div></div>
     <div><p class="sub" id="viewsub"></p><dl id="viewfacts"></dl></div>
   </div>
   <div id="viewown">
