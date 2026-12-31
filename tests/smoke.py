@@ -1,10 +1,13 @@
 """Rooktest die in de draaiende app-container wordt uitgevoerd."""
+import io
 import http.cookiejar
 import json
 import os
 import re
 import urllib.parse
 import urllib.request
+
+from PIL import Image
 
 import excel
 
@@ -35,9 +38,11 @@ assert result["imported"] == 1, result
 
 games = json.loads(call("/api/games"))
 assert games[0]["title"] == "Testgame" and games[0]["features"] == ["VR"], games
-cover = b"\xff\xd8\xff" + bytes(range(256))
+out = io.BytesIO()
+Image.new("RGB", (30, 40), "olive").save(out, "JPEG")
+cover = out.getvalue()
 call(f"/api/games/{games[0]['id']}/cover", cover, {"X-CSRF-Token": token}, "PUT")
-assert call(f"/api/games/{games[0]['id']}/cover") == cover
+assert call(f"/api/games/{games[0]['id']}/cover").startswith(b"\xff\xd8\xff")
 assert call("/api/export")[:2] == b"PK"
 call("/api/preferences", b'{"covers": false}',
      {"X-CSRF-Token": token, "Content-Type": "application/json"}, "PUT")

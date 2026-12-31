@@ -7,6 +7,7 @@ import db
 import excel
 import info
 import lists
+import uploads
 from web import already_done, floats, login_required
 
 FIELDS = [f for _, f in excel.COLUMNS]
@@ -216,9 +217,7 @@ def register(app):
     @app.put("/api/games/<int:game_id>/cover")
     @login_required
     def put_cover(game_id):
-        image = request.get_data()
-        if not image.startswith(b"\xff\xd8\xff") or len(image) > 1_500_000:
-            abort(400, "Alleen een JPEG tot 1,5 MB.")
+        image = uploads.photo()
         with db.connect() as con:
             game_access(con, game_id)
             con.execute(

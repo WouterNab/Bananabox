@@ -711,5 +711,7 @@
  "Je hebt de nieuwste versie.": "You have the latest version.",
  "Project op GitHub": "Project on GitHub",
  "Wat is er veranderd": "What has changed",
- "Probleem of idee melden": "Report a problem or idea"
+ "Probleem of idee melden": "Report a problem or idea",
+ "De foto is te groot: hoogstens 2000 pixels breed of hoog.": "The photo is too large: at most 2000 pixels wide or high.",
+ "Let op: iedereen met een Google-account kan nu zelf een account maken en je opslag en de daglimiet voor streepjescodes gebruiken. Met goedkeuring is veiliger.": "Note: anyone with a Google account can now create an account and use your storage and the daily barcode limit. Requiring approval is safer."
 }

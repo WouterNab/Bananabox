@@ -9,8 +9,7 @@ import db
 import igdb
 import info
 import lists
-
-MAX_IMAGE = 1_500_000
+import uploads
 
 
 def save_image(con, item_id, image, credit=None):
@@ -58,9 +57,7 @@ def register(app, login_required):
     @app.put(base + "/cover")
     @login_required
     def wish_upload(list_id, item_id):
-        image = request.get_data()
-        if commons.image_type(image) != "image/jpeg" or len(image) > MAX_IMAGE:
-            abort(400, "Alleen een JPEG tot 1,5 MB.")
+        image = uploads.photo()
         store_image(list_id, item_id, image)
         return jsonify(ok=True)
 

@@ -154,6 +154,7 @@ $("#showcovers").onchange = run(async e => {
 });
 if ($("#signupmode")) $("#signupmode").onchange = run(async e => {
   await api("/api/settings/signup", "PUT", {mode: e.target.value});
+  $("#signupwarn").hidden = e.target.value !== "open";
   toast(_t("Opgeslagen"));
 });
 $("#showbarcodes").onchange = run(async e => {

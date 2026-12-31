@@ -6,6 +6,7 @@ from flask import Response, abort, g, jsonify, request
 import commons
 import db
 import excel
+import uploads
 
 KINDS = ["Console", "Controller", "Accessoire", "Kabel of voeding", "Overig"]
 STATUSES = ["Werkt", "Deels defect", "Defect", "Niet getest"]
@@ -147,9 +148,7 @@ def register(app, login_required):
     @app.put("/api/hardware/<int:item_id>/cover")
     @login_required
     def hardware_upload(item_id):
-        image = request.get_data()
-        if commons.image_type(image) != "image/jpeg" or len(image) > 1_500_000:
-            abort(400, "Alleen een JPEG tot 1,5 MB.")
+        image = uploads.photo()
         with db.connect() as con:
             find(con, item_id)
             save_image(con, item_id, image)

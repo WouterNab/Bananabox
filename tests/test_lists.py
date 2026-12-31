@@ -1,6 +1,8 @@
 """Test lijsten (games en hardware), delen en rechten."""
 import io
 
+from PIL import Image
+
 import app
 import db
 import excel
@@ -150,10 +152,13 @@ keep = {"title": "Wens", "platform": "PS5", "barcode": "0711719440017"}
 assert me.put(url, json=keep, headers=H).status_code == 200
 assert me.put(url, json={"title": "Wens", "platform": "PS5"}, headers=H).status_code == 200
 assert get(me, f"/api/lists/{wish}/items")["items"][-1]["barcode"] == "0711719440017"
-photo = b"\xff\xd8\xff\xe0" + b"0" * 60
+out = io.BytesIO()
+Image.new("RGB", (40, 60), "navy").save(out, "JPEG")
+photo = out.getvalue()
 assert me.put(url + "/cover", data=b"tekst", headers=H).status_code == 400
 assert me.put(url + "/cover", data=photo, headers=H).status_code == 200
-assert me.get(url + "/cover").data == photo
+stored = me.get(url + "/cover").data  # opnieuw opgeslagen door de server
+assert stored.startswith(b"\xff\xd8\xff")
 assert other.get(url + "/cover").status_code == 404
 assert other.put(url + "/cover", data=photo, headers=H).status_code == 404
 assert get(me, url + "/info") == {"configured": False}
@@ -168,9 +173,9 @@ for item in get(me, f"/api/lists/{wish}/items")["items"]:
     assert post(me, url, chosen).status_code == 404
 bought = [g for g in get(me, "/api/games") if g["title"] == "Wens"][0]
 assert bought["list_id"] == retro and bought["barcode"] == "0711719440017"
-assert me.get(f"/api/games/{bought['id']}/cover").data == photo
+assert me.get(f"/api/games/{bought['id']}/cover").data == stored
 gear = [h for h in get(me, f"/api/hardware?list={hw}") if h["name"] == "DualSense"][0]
-assert me.get(f"/api/hardware/{gear['id']}/cover").data == photo
+assert me.get(f"/api/hardware/{gear['id']}/cover").data.startswith(b"\xff\xd8\xff")
 assert "Wens" in titles(me, retro)
 assert "DualSense" in [h["name"] for h in get(me, f"/api/hardware?list={hw}")]
 assert me.delete(f"/api/lists/{wish}", headers=H).status_code == 400

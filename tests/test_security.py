@@ -99,6 +99,42 @@ for _ in range(9):
     page = login.post("/login", data={"username": "indringer", "password": "fout", "csrf": token})
 assert "Te veel pogingen" in page.get_data(as_text=True)
 
+
+def attempt(name, address, peer="172.18.0.2"):
+    return login.post("/login", data={"username": name, "password": "fout", "csrf": token},
+                      headers={"X-Forwarded-For": address}, environ_base={"REMOTE_ADDR": peer}
+                      ).get_data(as_text=True)
+
+
+# Achter een proxy telt het adres van de bezoeker: een vreemde sluit jou niet buiten.
+for _ in range(9):
+    reply = attempt("baas", "203.0.113.5")
+assert "Te veel pogingen" in reply
+assert "Te veel pogingen" not in attempt("baas", "198.51.100.7")
+# Van buiten zelf een adres opgeven helpt niet, en steeds een andere naam ook niet.
+for number in range(31):
+    reply = attempt(f"naam{number}", f"10.0.0.{number}", peer="93.184.216.34")
+assert "Te veel pogingen" in reply
+
+# 6. Foto's: echte JPEG, niet te groot in pixels, en zonder locatiegegevens bewaard.
+from PIL import Image  # noqa: E402
+
+
+def jpeg(width, height, **extra):
+    out = io.BytesIO()
+    Image.new("RGB", (width, height), "teal").save(out, "JPEG", **extra)
+    return out.getvalue()
+
+
+game = boss.post("/api/games", json={"title": "Foto", "platform": "PS2"}, headers=H).get_json()
+cover = f"/api/games/{game['id']}/cover"
+for bad in (b"\xff\xd8\xff" + b"x" * 60, jpeg(2001, 10), jpeg(9000, 9000)):
+    assert boss.put(cover, data=bad, headers=H).status_code == 400
+exif = Image.Exif()
+exif[0x010F] = "GeheimeCamera"
+assert boss.put(cover, data=jpeg(300, 400, exif=exif), headers=H).status_code == 200
+assert b"GeheimeCamera" not in boss.get(cover).data
+
 with db.connect() as con:
     con.execute("DELETE FROM games")
     con.execute("DELETE FROM users WHERE NOT is_admin")

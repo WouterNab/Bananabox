@@ -616,6 +616,7 @@
               <option value="approve" {% if signup == "approve" %}selected{% endif %}>{{ _("Ja, na mijn goedkeuring") }}</option>
               <option value="open" {% if signup == "open" %}selected{% endif %}>{{ _("Ja, iedereen direct") }}</option>
             </select></label>
+            <p class="note warn" id="signupwarn" {% if signup != "open" %}hidden{% endif %}>{{ _("Let op: iedereen met een Google-account kan nu zelf een account maken en je opslag en de daglimiet voor streepjescodes gebruiken. Met goedkeuring is veiliger.") }}</p>
         </section>{% endif %}
         <section class="box">
           <h3>{{ _("Gebruiker toevoegen") }}</h3>

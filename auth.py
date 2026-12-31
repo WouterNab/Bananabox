@@ -1,4 +1,5 @@
 """Inloggen, uitloggen en het beheer van accounts."""
+import ipaddress
 import re
 import time
 
@@ -14,9 +15,28 @@ from web import SIGNUP_MODES, admin_required, csrf_token, login_required, signup
 MIN_PASSWORD = 8
 NO_PASSWORD = "!"  # account dat alleen met Google inlogt; geen wachtwoord past hierop
 WAITING = "Je account wacht nog op goedkeuring van de beheerder."
+TRIES_PER_NAME, TRIES_PER_ADDRESS = 8, 30  # per 5 minuten
+
+
+def client_address():
+    """Het adres van de bezoeker, ook achter een reverse proxy.
+
+    Alleen als de verbinding van het eigen netwerk komt telt het laatste adres uit
+    X-Forwarded-For: dat heeft de proxy er zelf achter gezet. Iemand van buiten kan
+    dus niet zelf een ander adres opgeven.
+    """
+    peer = request.remote_addr or ""
+    forwarded = request.headers.get("X-Forwarded-For", "").split(",")[-1].strip()
+    try:
+        if forwarded and ipaddress.ip_address(peer).is_private:
+            return str(ipaddress.ip_address(forwarded))
+    except ValueError:
+        pass
+    return peer
+
 
 def register(app):
-    failures = {}  # (ip, naam) -> tijdstippen; per proces (1 gunicorn-worker)
+    failures = {}  # (ip, naam) of ip -> tijdstippen; per proces (1 gunicorn-worker)
 
     def sign_in(user):
         start_session(user)
@@ -83,9 +103,13 @@ def register(app):
         error = None
         if request.method == "POST":
             name = request.form.get("username", "").strip()
-            key = (request.remote_addr, name.lower())
-            recent = [t for t in failures.get(key, []) if time.time() - t < 300]
-            if len(recent) >= 8:
+            address = client_address()
+            key = (address, name.lower())
+            now = time.time()
+            recent = [t for t in failures.get(key, []) if now - t < 300]
+            # Ook per adres, tegen steeds een andere naam proberen.
+            anywhere = [t for t in failures.get(address, []) if now - t < 300]
+            if len(recent) >= TRIES_PER_NAME or len(anywhere) >= TRIES_PER_ADDRESS:
                 error = "Te veel pogingen. Probeer het over 5 minuten opnieuw."
             else:
                 with db.connect() as con:
@@ -96,9 +120,10 @@ def register(app):
                     failures.pop(key, None)
                     return sign_in(user)
                 if len(failures) > 1000:  # verzonnen namen mogen het geheugen niet vullen
-                    for old in [k for k, v in failures.items() if time.time() - v[-1] > 300]:
+                    for old in [k for k, v in failures.items() if now - v[-1] > 300]:
                         del failures[old]
-                failures[key] = recent + [time.time()]
+                failures[key] = recent + [now]
+                failures[address] = anywhere + [now]
                 error = "Onjuiste gebruikersnaam of wachtwoord."
         return login_page(error)
 
