@@ -745,5 +745,7 @@
  "Met iemand zonder account": "With someone without an account",
  "Met iemand met een account": "With someone with an account",
  "{0} delen": "Share {0}",
- "Versturen…": "Send…"
+ "Versturen…": "Send…",
+ "Met deze naam kunnen anderen lijsten met je delen.": "Others can use this name to share lists with you.",
+ "Je logt er ook mee in.": "You also sign in with it."
 }

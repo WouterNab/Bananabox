@@ -478,6 +478,14 @@
             <div><strong>{{ user.username }}</strong><span class="note">{{ _("Beheerder") if user.is_admin else _("Gebruiker") }}</span></div>
           </div>
         </section>
+        <section class="box">
+          <h3>{{ _("Gebruikersnaam") }}</h3>
+          <p class="note">{{ _("Met deze naam kunnen anderen lijsten met je delen.") }}{% if has_password %} {{ _("Je logt er ook mee in.") }}{% endif %}</p>
+          <form id="nameform">
+            <label>{{ _("Gebruikersnaam") }}<input name="username" value="{{ user.username }}" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" required></label>
+            <button class="primary">{{ _("Naam opslaan") }}</button>
+          </form>
+        </section>
         {% if has_password %}<section class="box">
           <h3>{{ _("Wachtwoord wijzigen") }}</h3>
           <form id="passwordform">

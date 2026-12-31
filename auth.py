@@ -16,6 +16,14 @@ MIN_PASSWORD = 8
 NO_PASSWORD = "!"  # account dat alleen met Google inlogt; geen wachtwoord past hierop
 WAITING = "Je account wacht nog op goedkeuring van de beheerder."
 TRIES_PER_NAME, TRIES_PER_ADDRESS = 8, 30  # per 5 minuten
+# Zonder "@": een zelfgekozen naam mag nooit op het e-mailadres van een ander lijken.
+NAME_RULE = "Kies 3 tot 30 tekens: letters, cijfers, spatie, punt of streepje."
+
+
+def clean_name(value):
+    """De opgeschoonde naam en of die mag."""
+    name = " ".join(str(value or "").split())
+    return name, bool(re.fullmatch(r"[\w .-]{3,30}", name))
 
 
 def client_address():
@@ -80,10 +88,9 @@ def register(app):
         new = session.get("signup")
         if not google_login.enabled() or not new or time.time() - new["at"] > 600:
             return login_page("Het aanmelden is verlopen. Kies opnieuw Inloggen met Google.")
-        name = " ".join(request.form.get("username", "").split())
-        if not re.fullmatch(r"[\w .-]{3,30}", name):
-            return signup_page(new["email"], name,
-                               "Kies 3 tot 30 tekens: letters, cijfers, spatie, punt of streepje.")
+        name, allowed = clean_name(request.form.get("username"))
+        if not allowed:
+            return signup_page(new["email"], name, NAME_RULE)
         with db.connect() as con:
             mode = signup_mode(con)
             if mode == "off":
@@ -151,6 +158,21 @@ def register(app):
                         "WHERE id=%s", (hashed, g.user["id"]))
         session["sv"] = g.user["session_version"] + 1
         return jsonify(ok=True)
+
+    @app.put("/api/account/username")
+    @login_required
+    def change_username():
+        name, allowed = clean_name((request.get_json(silent=True) or {}).get("username"))
+        if not allowed:
+            abort(400, NAME_RULE)
+        with db.connect() as con:
+            row = con.execute(
+                "UPDATE users SET username=%s WHERE id=%s AND NOT EXISTS "
+                "(SELECT 1 FROM users WHERE lower(username)=lower(%s) AND id<>%s) RETURNING username",
+                (name, g.user["id"], name, g.user["id"])).fetchone()
+        if not row:
+            abort(400, "Deze gebruikersnaam bestaat al.")
+        return jsonify(username=row["username"])
 
     @app.get("/api/users")
     @admin_required

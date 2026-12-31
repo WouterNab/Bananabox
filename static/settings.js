@@ -275,6 +275,15 @@ $("#hwimportform").onsubmit = run(async e => {
   toast(_t("{0} toegevoegd, {1} bijgewerkt, {2} verwijderd", r.imported, r.updated, r.deleted));
   if (r.warnings.length) alert(r.warnings.join("\n"));
 });
+$("#nameform").onsubmit = run(async e => {
+  e.preventDefault();
+  const input = e.target.username;
+  const {username} = await api("/api/account/username", "PUT", {username: input.value});
+  input.value = input.defaultValue = username;
+  $(".profile strong").textContent = username;
+  $(".profile .avatar").textContent = username.slice(0, 1).toUpperCase();
+  toast(_t("Naam opgeslagen"));
+});
 if ($("#passwordform")) $("#passwordform").onsubmit = run(async e => {
   e.preventDefault();
   await api("/api/password", "PUT", Object.fromEntries(new FormData(e.target)));

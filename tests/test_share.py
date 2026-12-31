@@ -52,7 +52,19 @@ assert guest.get(f"{items}").status_code == 401  # de link geeft geen toegang to
 assert me.delete(url, headers=H).get_json() == {"url": None}
 assert guest.get(path).status_code == 404 and guest.get(f"{path}/cover/{item}").status_code == 404
 assert me.put(url, headers=H).get_json()["url"] != link
+# Eigen gebruikersnaam kiezen: uniek (ook met hoofdletters) en nooit een e-mailadres.
+name = "/api/account/username"
 with db.connect() as con:
+    con.execute("DELETE FROM users WHERE username IN ('bezet', 'Nieuwe Naam')")
+    con.execute("INSERT INTO users (username, password_hash) VALUES ('bezet', '!')")
+for bad in ("ab", "x" * 31, "iemand@gmail.com", "BeZeT", "<b>naam"):
+    assert me.put(name, json={"username": bad}, headers=H).status_code == 400, bad
+assert guest.put(name, json={"username": "gast"}, headers=H).status_code in (400, 401)
+assert me.put(name, json={"username": "  Nieuwe   Naam "}, headers=H).get_json() == {"username": "Nieuwe Naam"}
+assert me.put(name, json={"username": "nieuwe naam"}, headers=H).status_code == 200  # eigen naam
+with db.connect() as con:
+    con.execute("UPDATE users SET username=%s WHERE id=%s", (user["username"], user["id"]))
+    con.execute("DELETE FROM users WHERE username='bezet'")
     con.execute("DELETE FROM share_links")
     con.execute("DELETE FROM list_items WHERE list_id=%s", (wish,))
 print("deellink: geslaagd")
