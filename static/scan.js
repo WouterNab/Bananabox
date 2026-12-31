@@ -68,8 +68,8 @@ async function openScan() {
 async function saveForTarget(code, others) {
   const g = target;
   const other = others.find(x => x.id !== g.id && x.barcode === code && tight(x.title) !== tight(g.title));
-  if (other && !confirm(_t("Deze code hoort al bij {0}. Toch koppelen?", gameLabel(other)))) return openScan();
-  if (g.barcode && g.barcode !== code && !confirm(_t("Deze game heeft al een andere streepjescode. Vervangen?"))) return openScan();
+  if (other && !confirm(_t("Deze code hoort al bij {0}. Toch koppelen?", gameLabel(other)))) return scanner.open && openScan();
+  if (g.barcode && g.barcode !== code && !confirm(_t("Deze game heeft al een andere streepjescode. Vervangen?"))) return scanner.open && openScan();
   await api("/api/games/" + g.id, "PUT", {...g, barcode: code});
   await load();
   scanner.close();
@@ -318,6 +318,29 @@ $("#scanfile").onchange = run(async e => {
   else $("#scannote").textContent = _t("Geen streepjescode herkend. Houd de code recht, scherp en goed verlicht, of typ het nummer.");
 });
 $("#scanform").onsubmit = run(async e => { e.preventDefault(); await lookUp($("#scancode").value); });
+// Zonder doosje: codes op naam zoeken; de gebruiker kiest de juiste uitgave.
+$("#viewfind").onclick = run(async e => {
+  const g = viewing, box = $("#barcodehits"), button = e.currentTarget;
+  button.disabled = true;
+  box.replaceChildren(el("p", "note", _t("Zoeken…")));
+  try {
+    const {results, error} = await api(`/api/games/${g.id}/barcode/search`);
+    if (viewing?.id !== g.id) return;
+    const rows = results.map(found => {
+      const row = el("button", "duprow");
+      row.type = "button";
+      row.append(el("span", "name", found.code), el("span", "sub", found.name));
+      row.onclick = run(async () => { target = g; await saveForTarget(found.code, games); target = null; });
+      return row;
+    });
+    const note = error || (rows.length ? _t("Controleer of de uitgave klopt: er kunnen Amerikaanse codes tussen staan. Tik de juiste aan.")
+      : _t("Geen code gevonden. Scan het doosje om hem toe te voegen."));
+    box.replaceChildren(el("p", "note", note), ...rows);
+  } catch (error) {
+    box.replaceChildren();
+    throw error;
+  } finally { button.disabled = false; }
+});
 $("#viewbarcode").onclick = run(async () => {
   target = viewing;
   $("#scanseries").checked = false;

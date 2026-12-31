@@ -29,6 +29,7 @@ with db.connect() as con:
     user = con.execute("SELECT * FROM users ORDER BY id LIMIT 1").fetchone()
 with client.session_transaction() as session:
     session.update(uid=user["id"], sv=user["session_version"], csrf="c")
+client.get("/api/lists")  # maakt de standaardlijsten
 
 
 def ask(code):
@@ -55,4 +56,22 @@ assert ask("abc").status_code == 400
 os.environ.pop("SCANDEX_TOKEN")
 before = len(calls)
 assert ask("8888888888888").get_json() == {"name": None} and len(calls) == before, "uit zonder sleutel"
+# Zoeken op naam: alleen passende titels en hetzelfde platform, Europese codes eerst.
+with db.connect() as con:
+    game_id = con.execute("INSERT INTO games (owner_id, list_id, title, platform) SELECT %s, id, "
+                          "'Jak and Daxter', 'PS2' FROM lists WHERE owner_id=%s AND kind='games' "
+                          "LIMIT 1 RETURNING id", (user["id"], user["id"])).fetchone()
+if game_id:
+    game_id = game_id["id"]
+    answers = {"upc": {"items": [
+        {"title": "Jak and Daxter - PlayStation 2", "ean": "0711719716129"},
+        {"title": "Jak and Daxter (PS2) PAL", "ean": "4948872011234"},
+        {"title": "Jak and Daxter - PS4", "ean": "5030935111118"},
+        {"title": "Daxter PSP", "ean": "0711719866022"}]}}
+    reply = client.get(f"/api/games/{game_id}/barcode/search").get_json()
+    assert [r["code"] for r in reply["results"]] == ["4948872011234", "0711719716129"], reply
+    assert "playstation+2" in calls[-1][0]
+    answers = {"upc": 429}
+    assert "UPCitemdb" in client.get(f"/api/games/{game_id}/barcode/search").get_json()["error"]
+assert game_id, "testgame niet aangemaakt"
 print("scandex: geslaagd")

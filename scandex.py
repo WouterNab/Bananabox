@@ -6,14 +6,17 @@ import json
 import logging
 import os
 import re
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 
+import excel
 import igdb
 
 SCANDEX_URL = "https://scandex.gamery.app/api/v2/lookup?"
 UPC_URL = "https://api.upcitemdb.com/prod/trial/lookup?"
+UPC_SEARCH_URL = "https://api.upcitemdb.com/prod/trial/search?"
 PLATFORM_KEYS = {number: key for key, number in igdb.PLATFORMS.items()}
 # Zo staan platforms in productnamen van webwinkels; langste namen eerst.
 NAMES = (("playstation 5", "ps5"), ("playstation 4", "ps4"), ("playstation 3", "ps3"),
@@ -25,6 +28,10 @@ NAMES = (("playstation 5", "ps5"), ("playstation 4", "ps4"), ("playstation 3", "
          ("switch", "switch"), ("wii", "wii"), ("xbox", "xbox"))
 _cache = {}
 log = logging.getLogger(__name__)
+
+
+class Full(Exception):
+    """De gratis daglimiet van UPCitemdb is op."""
 
 
 class Refused(Exception):
@@ -42,6 +49,8 @@ def _get(url, headers=None):
         with urllib.request.urlopen(request, timeout=8) as response:
             return json.loads(response.read(500_000))
     except urllib.error.HTTPError as error:
+        if error.code == 429:
+            raise Full from None
         if error.code in (401, 403):
             raise Refused from None
         if error.code != 404:
@@ -72,11 +81,37 @@ def _upcitemdb(code):
     try:
         data = _get(UPC_URL + urllib.parse.urlencode({"upc": code}))
         name = str(data["items"][0]["title"])[:200]
-    except (Refused, KeyError, IndexError, TypeError):
+    except (Refused, Full, KeyError, IndexError, TypeError):
         return None
-    words = " ".join(re.findall(r"[a-z0-9]+", name.lower()))
-    platform = next((key for text, key in NAMES if f" {text} " in f" {words} "), None)
-    return {"name": name, "platform": platform, "source": "UPCitemdb"}
+    return {"name": name, "platform": _platform(name), "source": "UPCitemdb"}
+
+
+def _words(text):
+    text = unicodedata.normalize("NFD", (text or "").lower())
+    text = "".join(c for c in text if not unicodedata.combining(c) and c not in "'\u2019")
+    return re.findall(r"[a-z0-9]+", text)
+
+
+def _platform(name):
+    words = f" {' '.join(_words(name))} "
+    return next((key for text, key in NAMES if f" {text} " in words), None)
+
+
+def search(title, platform):
+    """Mogelijke codes bij een game, op naam gezocht. De gebruiker kiest zelf."""
+    key = igdb.tight(platform)
+    long_name = next((text for text, found in NAMES if found == key), platform or "")
+    query = {"s": f"{title} {long_name}".strip(), "type": "product", "match_mode": 0}
+    data = _get(UPC_SEARCH_URL + urllib.parse.urlencode(query))
+    wanted, results = set(_words(title)), {}
+    for item in (data or {}).get("items") or []:
+        name = str(item.get("title") or "")[:200]
+        code = excel.clean_barcode(item.get("ean") or item.get("upc") or "")
+        # Alle woorden van de titel moeten erin staan, en niet duidelijk een ander platform.
+        if code and wanted <= set(_words(name)) and _platform(name) in (None, key):
+            results.setdefault(code, {"code": code, "name": name})
+    # Codes met een 0 vooraan zijn vaak Amerikaans: die achteraan.
+    return sorted(results.values(), key=lambda r: r["code"].startswith("0"))[:8]
 
 
 def lookup(code):

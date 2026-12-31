@@ -52,6 +52,20 @@ def register(app):
         except scandex.Refused:
             return jsonify(name=None, error=t("ScanDex weigert de sleutel. Controleer SCANDEX_TOKEN."))
 
+    @app.get("/api/games/<int:game_id>/barcode/search")
+    @login_required
+    def barcode_search(game_id):
+        with db.connect() as con:
+            game_access(con, game_id)
+            game = con.execute("SELECT title, platform FROM games WHERE id=%s",
+                               (game_id,)).fetchone()
+        try:
+            return jsonify(results=scandex.search(game["title"], game["platform"]))
+        except scandex.Full:
+            return jsonify(results=[], error=t("De gratis daglimiet van UPCitemdb is op. Probeer het morgen."))
+        except scandex.Refused:
+            return jsonify(results=[])
+
     # ---------- game herkennen aan een foto van de voorkant ----------
     @app.post("/api/frontcover")
     @login_required

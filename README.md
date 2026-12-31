@@ -119,7 +119,11 @@ Maak een account op [scandex.gamery.app](https://scandex.gamery.app) en voeg in
 Unraid bij de container de variabele `SCANDEX_TOKEN` toe met je *Access Token*.
 Scan je dan een onbekende code, dan zoekt Bananabox hem op bij ScanDex en anders
 bij UPCitemdb, en stelt de game voor. Alleen de streepjescode wordt verstuurd.
-Zonder deze variabele gebeurt er niets buiten je eigen server.
+Zonder deze variabele worden gescande codes niet naar buiten gestuurd.
+
+Heb je het doosje niet bij de hand, open dan een game zonder code en tik op
+**🔎 Zoek streepjescode online**. Titel en platform gaan dan naar UPCitemdb (gratis,
+beperkt aantal zoekopdrachten per dag). Jij kiest zelf de juiste code.
 
 ## Spelen, sterren en eigen foto's
 

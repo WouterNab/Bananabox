@@ -111,6 +111,7 @@ async function openView(g) {
   showOwn(g);
   $("#viewmore").replaceChildren();
   $("#viewsource").replaceChildren();
+  $("#barcodehits").replaceChildren();
   $("#viewedit").hidden = !g.can_edit;
   $("#viewnote").textContent = _t("Informatie laden…");
   $("#gameview").showModal();

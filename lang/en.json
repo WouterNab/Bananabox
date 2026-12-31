@@ -662,5 +662,9 @@
  "Barcode": "Barcode",
  "📷 Andere streepjescode scannen": "📷 Scan a different barcode",
  "Scan de streepjescode van {0}.": "Scan the barcode of {0}.",
- "Deze code hoort al bij {0}. Toch koppelen?": "This code already belongs to {0}. Link it anyway?"
+ "Deze code hoort al bij {0}. Toch koppelen?": "This code already belongs to {0}. Link it anyway?",
+ "🔎 Zoek streepjescode online": "🔎 Find barcode online",
+ "Controleer of de uitgave klopt: er kunnen Amerikaanse codes tussen staan. Tik de juiste aan.": "Check that the edition is right: there may be American codes. Tap the correct one.",
+ "Geen code gevonden. Scan het doosje om hem toe te voegen.": "No code found. Scan the case to add it.",
+ "De gratis daglimiet van UPCitemdb is op. Probeer het morgen.": "The free daily limit of UPCitemdb is used up. Try again tomorrow."
 }

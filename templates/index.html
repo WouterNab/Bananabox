@@ -223,9 +223,11 @@
     <div id="viewstars" role="group" aria-label="{{ _("Mijn beoordeling") }}"></div>
     <button type="button" id="viewplaying" aria-pressed="false">{{ _("▶ Nu aan het spelen") }}</button>
     <button type="button" id="viewbarcode" hidden></button>
+    <button type="button" id="viewfind" hidden>{{ _("🔎 Zoek streepjescode online") }}</button>
     <button type="button" id="viewshot" hidden>{{ _("Gebruik mijn scanfoto als cover") }}</button>
     <label class="button" id="viewphoto">{{ _("📷 Eigen foto als cover") }}<input id="viewphotofile" type="file" accept="image/*" capture="environment" hidden></label>
   </div>
+  <div id="barcodehits" aria-live="polite"></div>
   <div id="viewworth">
     <p class="pricelinks">{{ _("Prijs opzoeken:") }} <a id="priceebay" target="_blank" rel="noopener noreferrer">{{ _("eBay verkocht") }}</a> <a id="pricemarkt" target="_blank" rel="noopener noreferrer">Marktplaats</a> <a id="pricechart" target="_blank" rel="noopener noreferrer">PriceCharting</a></p>
     <form id="valueform" class="searchrow"><input name="value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="{{ _("Waarde nu (€)") }}" aria-label="{{ _("Waarde nu in euro") }}"><button>{{ _("Opslaan") }}</button></form>
