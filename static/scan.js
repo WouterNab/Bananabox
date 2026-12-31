@@ -126,20 +126,87 @@ async function lookUp(text) {
   const pool = new Map(games.concat(all).map(g => [g.id, g]));
   if (target) return fillBarcode(code, [...pool.values()]) ? scanner.close() : openScan();
   const known = [...pool.values()].filter(g => g.barcode === code);
+  const gear = await hardwarePool();
+  if (round !== scanRound) return;
+  const owned = [...gear.values()].filter(h => h.barcode === code);
   lastCode = code;
-  if (!known.length) {
+  if (!known.length && !owned.length) {
     const wished = await wishFor(code);
     if (round !== scanRound) return;
     linkTo(code, pool);
     if (wished) $("#scannote").textContent = _t("☆ Staat op je wishlist: {0}. Heb je hem nu? Koppel hem hieronder.", [wished.title, wished.platform, wishText(wished)].filter(Boolean).join(" · "));
     return;
   }
-  if (inSeries()) return next(_t("✓ Heb je al: ") + known.map(gameLabel).join(", "));
+  if (inSeries()) return next(_t("✓ Heb je al: ") + [...known.map(gameLabel), ...owned.map(h => h.name)].join(", "));
   $("#scannote").textContent = _t("✓ Deze heb je al:");
   const other = el("button", null, _t("Aan een andere game koppelen"));
   other.type = "button";
   other.onclick = () => linkTo(code, pool);
-  box.replaceChildren(...known.map(g => resultRow(g, () => show(g))), againButton(), other);
+  box.replaceChildren(...known.map(g => resultRow(g, () => show(g))),
+    ...owned.map(h => hardwareResult(h, () => showScanned(h))), againButton(), other);
+}
+/* ---------- hardware ---------- */
+// Je eigen hardware, plus wat in de gekozen (gedeelde) lijst staat. Zonder verbinding: wat al geladen is.
+async function hardwarePool() {
+  const all = await api("/api/hardware?list=all").catch(() => []);
+  return new Map(hardware.concat(all).map(h => [h.id, h]));
+}
+function hardwareResult(h, onclick) {
+  const row = el("button", "duprow");
+  row.type = "button";
+  row.append(el("span", "name", h.name), el("span", "sub", [_t(h.kind), h.platform, h.color].filter(Boolean).join(" · ")));
+  row.onclick = run(onclick);
+  return row;
+}
+async function showScanned(h) {
+  scanner.close();
+  if ([...$("#hwpick").options].some(o => +o.value === h.list_id)) $("#hwpick").value = h.list_id;
+  showTab("hw");
+  await loadHardware();
+  viewHardware(hardware.find(x => x.id === h.id) || h);
+}
+async function pickHardware(h) {
+  const code = pendingCode;
+  if (h.barcode && h.barcode !== code && !confirm(_t("Dit item heeft al een andere streepjescode. Vervangen?"))) return;
+  await api("/api/hardware/" + h.id, "PUT", {...h, barcode: code});
+  toast(_t("Streepjescode gekoppeld"));
+  if (inSeries()) return next(_t("🔗 Gekoppeld: ") + h.name, true);
+  await showScanned({...h, barcode: code});
+}
+// De code hoort niet bij een game maar bij een console, controller of accessoire.
+function hardwareButton() {
+  const button = el("button", null, _t("🎮 Het is hardware"));
+  button.type = "button";
+  button.onclick = run(async () => {
+    const code = pendingCode, round = scanRound;
+    const items = [...(await hardwarePool()).values()].filter(h => h.can_edit).sort((a, b) => cmp(a.name, b.name));
+    if (round !== scanRound) return;
+    const search = el("input"), found = el("div"), add = el("button", "primary", _t("+ Nieuwe hardware met deze code"));
+    search.type = "search";
+    search.placeholder = _t("Naam van de hardware…");
+    search.setAttribute("aria-label", _t("Naam van de hardware"));
+    const fill = () => {
+      const words = norm(search.value).split(/\s+/).filter(Boolean);
+      const hits = items.filter(h => words.every(w => tight([h.name, h.platform, h.color, h.kind].join(" ")).includes(w)));
+      found.replaceChildren(...hits.slice(0, 50).map(h => hardwareResult(h, () => pickHardware(h))));
+      if (!hits.length) found.append(el("p", "note", _t("Niets gevonden.")));
+    };
+    search.oninput = fill;
+    add.type = "button";
+    add.onclick = () => {
+      const name = codeHint?.name || "";
+      scanner.close();
+      showTab("hw");
+      run(loadHardware)().then(() => {
+        openHardware(null, {barcode: code, name});
+        $("#hw-barcode").open = true;
+      });
+    };
+    $("#scannote").textContent = _t("Code {0}. Tik de hardware aan waar hij bij hoort.", code);
+    $("#scanresults").replaceChildren(search, found, add, againButton());
+    fill();
+  });
+  return button;
 }
 // Tik op een game: hoort er een nieuwe code bij, dan koppelen; anders openen.
 async function pickGame(g, shot) {
@@ -249,7 +316,7 @@ function linkTo(code, pool) {
   scanner.classList.add("linking");  // de knoppen voor de streepjescode zijn nu niet meer nodig
   $("#scannote").textContent = _t("Code {0}. Bij welke game hoort hij? Typ een deel van de naam en tik de game aan, of maak een foto van de voorkant.", code);
   const [search, found] = nameSearch(pool);
-  $("#scanresults").replaceChildren(search, found, addButton(), wishButton(), againButton());
+  $("#scanresults").replaceChildren(search, found, addButton(), hardwareButton(), wishButton(), againButton());
   search.focus();
   lookupHint(code, pool, scanRound).catch(() => {});  // geen verbinding: dan zonder voorstel
 }
@@ -379,5 +446,6 @@ $("#scanbutton").onclick = run(async () => {
   showLog();
   await openScan();
 });
+$("#hwscanbutton").onclick = () => $("#scanbutton").click();
 scanner.addEventListener("close", () => { if (!scanner.open) { scanRound++; target = null; stopCamera(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopCamera(); });

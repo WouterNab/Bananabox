@@ -681,5 +681,11 @@
  "Waarde nu": "Current value",
  "Aankoopprijs": "Purchase price",
  "betaald": "paid",
- "dit item": "this item"
+ "dit item": "this item",
+ "Dit item heeft al een andere streepjescode. Vervangen?": "This item already has a different barcode. Replace it?",
+ "🎮 Het is hardware": "🎮 It's hardware",
+ "+ Nieuwe hardware met deze code": "+ New hardware with this code",
+ "Naam van de hardware…": "Name of the hardware…",
+ "Naam van de hardware": "Name of the hardware",
+ "Code {0}. Tik de hardware aan waar hij bij hoort.": "Code {0}. Tap the hardware it belongs to."
 }

@@ -39,7 +39,8 @@ Zet in het Docker-scherm **autostart** aan, met de database boven Bananabox.
 
 Is van een game de streepjescode bekend, dan staat die als scanbare streepjes onder de
 cover. Een prijsvakje erboven toont **Waarde nu**, of anders de aankoopprijs.
-Dit werkt ook bij hardware: daar scan of typ je de code via **Bewerken → Barcode**. Beide zet je uit
+Dit werkt ook bij hardware: daar scan of typ je de code via **Bewerken → Barcode**.
+De knop **📷 Scan** vindt games en hardware; een onbekende code koppel je met **🎮 Het is hardware**. Beide zet je uit
 bij **☰ → Cover art**.
 
 ## Automatische cover art (optioneel)
