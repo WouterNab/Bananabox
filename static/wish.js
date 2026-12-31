@@ -231,7 +231,7 @@ $("#itembought").onclick = run(async () => {
     const r = await api(itemUrl() + "/bought", "POST", {list_id: $("#buyto").value});
     await refreshList();
     await load();
-    if (tabNow === "hw") hardware = await api("/api/hardware?list=" + ($("#hwpick").value || "all"));
+    if (tabNow === "hw") hardware = await api("/api/hardware?list=" + (picked.hardware || "all"));
     toast(_t("Toegevoegd aan ") + r.list);
   } finally { button.disabled = false; }
 });

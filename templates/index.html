@@ -35,7 +35,6 @@
   <div class="filterwrap">
   <div class="filters">
     <select id="homepick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
-    <select id="listpick" hidden></select>
     <button id="addlinked" hidden>{{ _("+ Uit andere lijst") }}</button>
     <select data-filter="platform" aria-label="{{ _("Platform") }}"></select>
     <button type="button" id="filterbutton" aria-expanded="false" aria-controls="morefilters">{{ _("Filters") }}</button>
@@ -205,7 +204,6 @@
     </div>
     <div class="filters">
       <select id="hwhomepick" class="listpick" aria-label="{{ _("Lijst") }}"></select>
-      <select id="hwpick" hidden></select>
       <select id="hwplatform" aria-label="{{ _("Platform") }}"></select>
       <button type="button" id="hwfilterbutton" aria-expanded="false" aria-controls="hwmore">{{ _("Filters") }}</button>
       <select id="hwpriority" aria-label="{{ _("Prioriteit") }}"><option value="">{{ _("Prioriteit") }}</option><option value="1">{{ _("Hoog") }}</option><option value="2">{{ _("Gemiddeld") }}</option><option value="3">{{ _("Laag") }}</option></select>

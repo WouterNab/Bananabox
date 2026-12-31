@@ -176,7 +176,7 @@ async function doImport(data) {
   const list = data.get("list_id");
   $("#importform").reset(); $("#diff").close();
   await loadLists();
-  $("#listpick").value = list;
+  pickList("games", list);
   rememberHome("games");
   showTab("collection");
   await changeList();

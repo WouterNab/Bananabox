@@ -215,7 +215,7 @@ function openGroup(copies) {
   $("#copies").replaceChildren(...sorted.map(g => {
     const row = el("button", "duprow");
     row.type = "button";
-    const inList = $("#listpick").value === "all" && ownLists("games").length > 1
+    const inList = picked.games === "all" && ownLists("games").length > 1
       ? myLists.find(l => l.id === g.list_id)?.name : null;
     row.append(el("span", "name", [g.platform, g.edition].filter(Boolean).join(" · ")),
       el("span", "sub", [inList, g.location, STATUS[g.completion] || g.completion].filter(Boolean).join(" · ")));
@@ -273,11 +273,20 @@ function watchMore() {
   loader.observe($("#more"));
 }
 
+// Welke lijst er open staat: een id of "all". Blijft bewaard op dit toestel.
+const PICK_KEY = {games: "list", hardware: "hwlist"};
+const picked = {games: "", hardware: ""};
+try { for (const kind in PICK_KEY) picked[kind] = localStorage.getItem(PICK_KEY[kind]) || ""; } catch {}
+function pickList(kind, id) {
+  picked[kind] = String(id);
+  try { localStorage.setItem(PICK_KEY[kind], picked[kind]); } catch {}
+}
+
 async function load() {
   const y = scrollY, again = games.length > 0;
-  const chosen = $("#listpick").value || "all";
+  const chosen = picked.games || "all";
   const loaded = await api("/api/games?list=" + chosen);
-  if (chosen !== ($("#listpick").value || "all")) return;  // intussen een andere lijst gekozen
+  if (chosen !== (picked.games || "all")) return;  // intussen een andere lijst gekozen
   games = loaded;
   overlayQueue(games);
   if (selection) selection = new Set(games.filter(g => selection.has(g.id)).map(g => g.id));
@@ -304,13 +313,11 @@ function toggleTools(open = $("#moretools").hidden) {
 }
 $("#moretools").addEventListener("click", () => toggleTools(false));
 async function changeList() {
-  try { localStorage.setItem("list", $("#listpick").value); } catch {}
   pick = null; limit = PAGE; games = [];
   setSelecting(false);
   listButtons();
   await load();
 }
-$("#listpick").onchange = run(changeList);
 $("#q").oninput = apply;
 $$("[data-filter], [data-range], #sort").forEach(s => s.onchange = apply);
 $("#reset").onclick = () => { pick = null; $("#q").value = ""; $$("[data-filter], [data-range]").forEach(s => s.value = ""); apply(); };

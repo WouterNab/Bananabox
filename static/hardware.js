@@ -4,12 +4,12 @@ let hardware = [], item = null;
 const hwform = $("#hwform");
 
 async function loadHardware() {
-  hardware = await api("/api/hardware?list=" + ($("#hwpick").value || "all"));
+  hardware = await api("/api/hardware?list=" + (picked.hardware || "all"));
   if (hwHome === "wish") {
     if (tabNow === "hw") await showList();
     return;
   }
-  const chosen = myLists.find(l => l.id === +$("#hwpick").value);
+  const chosen = myLists.find(l => l.id === +picked.hardware);
   $("#hwadd").hidden = chosen?.role === "read";
   const select = $("#hwplatform"), old = select.value;
   const platforms = [...new Set(hardware.map(h => h.platform).filter(Boolean))].sort(cmp);
@@ -132,7 +132,7 @@ function openHardware(h, preset = {}) {
   hwform.reset();
   const mayEdit = !h || h.can_edit;
   const data = h || {kind: "Console", quantity: 1, status: "Werkt",
-    list_id: newTarget("#hwpick", "hardware"), ...preset};
+    list_id: newTarget("hardware"), ...preset};
   fillHome(hwform.list_id, "hardware", data.list_id, h?.own, !h);
   fillPlatforms(data.platform || "", hwform.platform);
   for (const input of hwform.elements)
@@ -171,7 +171,7 @@ hwform.onsubmit = run(async e => {
   await hwSaved(saved.id);
   // Staat het nu in een andere lijst dan je bekijkt, ga daar dan heen.
   if (!item && data.list_id) {
-    $("#hwpick").value = data.list_id;
+    pickList("hardware", data.list_id);
     await hwSaved(saved.id);
   }
   $("#hweditor").close();
@@ -237,11 +237,6 @@ $("#hwphotodel").onclick = run(async () => {
   await hwSaved(item.id); showPhoto();
 });
 
-async function changeHwList() {
-  try { localStorage.setItem("hwlist", $("#hwpick").value); } catch {}
-  await loadHardware();
-}
-$("#hwpick").onchange = run(changeHwList);
 $("#tab-hw").onclick = run(async () => { showTab("hw"); await loadHardware(); });
 $("#hwadd").onclick = () => hwHome === "wish" ? openItem(null) : openHardware(null);
 $("#hwq").oninput = renderHardware;

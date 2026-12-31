@@ -40,8 +40,8 @@ function fillHome(select, kind, listId, own, isNew) {
   select.disabled = !own && !isNew;
 }
 // De lijst voor iets nieuws: de gekozen lijst, of je eerste eigen lijst.
-function newTarget(picker, kind) {
-  return +$(picker).value || ownLists(kind)[0]?.id;
+function newTarget(kind) {
+  return +picked[kind] || ownLists(kind)[0]?.id;
 }
 function openEditor(g) {
   current = g;
@@ -65,7 +65,7 @@ function openEditor(g) {
   fillPlatforms(g ? g.platform : $("[data-filter=platform]").value);
   const statuses = [...new Set([...Object.keys(STATUS), ...values("completion")])];
   form.completion.replaceChildren(new Option("-", ""), ...statuses.map(v => new Option(STATUS[v] || v, v)));
-  const target = g ? g.list_id : newTarget("#listpick", "games");
+  const target = g ? g.list_id : newTarget("games");
   fillHome(form.list_id, "games", target, g?.own, !g);
   if (g) {
     for (const input of form.elements)
@@ -119,8 +119,8 @@ form.onsubmit = run(async e => {
   }
   // Nieuw in of verplaatst naar een andere lijst dan je bekijkt: ga daar dan heen.
   const moved = data.list_id && (!current || +data.list_id !== current.list_id);
-  if (moved && +$("#listpick").value && $("#listpick").value !== data.list_id) {
-    $("#listpick").value = data.list_id;
+  if (moved && +picked.games && picked.games !== data.list_id) {
+    pickList("games", data.list_id);
     await changeList();
   }
   editor.close();

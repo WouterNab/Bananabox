@@ -7,14 +7,11 @@ const NEW_LIST = "__nieuw__";
 const ownLists = kind => myLists.filter(l => l.kind === kind && l.role === "own");
 const listName = l => l.role === "own" ? l.name : _t("{0} (van {1})", l.name, l.owner);
 
-// Bovenaan Collectie en Hardware: alle eigen lijsten samen, of één lijst.
-function fillPick(select, kind, key) {
-  let old = select.value;
-  if (!old) try { old = localStorage.getItem(key); } catch {}
-  const options = myLists.filter(l => l.kind === kind).map(l => new Option(listName(l), l.id));
-  if (ownLists(kind).length > 1) options.unshift(new Option(_t("Alle mijn lijsten"), "all"));
-  select.replaceChildren(...options);
-  select.value = options.some(o => o.value === old) ? old : options[0].value;
+// Je eigen lijsten samen, of één lijst.
+function listChoices(kind) {
+  const choices = myLists.filter(l => l.kind === kind).map(l => [String(l.id), listName(l)]);
+  if (ownLists(kind).length > 1) choices.unshift(["all", _t("Alle mijn lijsten")]);
+  return choices;
 }
 function fillOwn(select, extra = []) {
   const old = select.value;
@@ -25,8 +22,10 @@ async function loadLists() {
   const data = await api("/api/lists");
   myLists = data.lists;
   people = data.people;
-  fillPick($("#listpick"), "games", "list");
-  fillPick($("#hwpick"), "hardware", "hwlist");
+  for (const kind in picked) {  // een verwijderde lijst: terug naar de eerste
+    const choices = listChoices(kind);
+    if (!choices.some(([value]) => value === picked[kind])) picked[kind] = choices[0]?.[0] || "";
+  }
   fillOwn($("#importlist"), [new Option(_t("+ Nieuwe lijst…"), NEW_LIST)]);
   $("#hwimportlist").replaceChildren(...ownLists("hardware").map(l => new Option(l.name, l.id)));
   const chosen = $("#exportlist").value;
@@ -36,23 +35,16 @@ async function loadLists() {
   exportLink();
   listButtons();
 }
-// De zichtbare keuzelijst: je gamelijsten plus de wishlists. #listpick onthoudt de gekozen gamelijst.
-function fillHomePick() {
-  const select = $("#homepick");
-  select.replaceChildren(...[...$("#listpick").options].map(o => new Option(o.text, o.value)),
+// De keuzelijst bovenaan Collectie en Hardware: de lijsten van die soort plus de wishlists.
+function fillPicker(select, kind, wishing) {
+  select.replaceChildren(...listChoices(kind).map(([value, label]) => new Option(label, value)),
     ...myLists.filter(l => l.kind === "wishlist").map(l => new Option("★ " + listName(l), "w:" + l.id)));
-  select.value = home === "wish" && openList ? "w:" + openList.id : $("#listpick").value;
-}
-function fillHwPick() {
-  const select = $("#hwhomepick");
-  select.replaceChildren(...[...$("#hwpick").options].map(o => new Option(o.text, o.value)),
-    ...myLists.filter(l => l.kind === "wishlist").map(l => new Option("★ " + listName(l), "w:" + l.id)));
-  select.value = hwHome === "wish" && openList ? "w:" + openList.id : $("#hwpick").value;
+  select.value = wishing && openList ? "w:" + openList.id : picked[kind];
 }
 function listButtons() {
-  fillHomePick();
-  fillHwPick();
-  const chosen = myLists.find(l => l.id === +$("#listpick").value);
+  fillPicker($("#homepick"), "games", home === "wish");
+  fillPicker($("#hwhomepick"), "hardware", hwHome === "wish");
+  const chosen = myLists.find(l => l.id === +picked.games);
   const main = tabNow === "collection", wish = home === "wish";
   $("#add").hidden = !main || (wish ? openList?.role : chosen?.role) === "read";
   $("#addlinked").hidden = !main || chosen?.role !== "own" || ownLists("games").length < 2;
@@ -97,16 +89,16 @@ function showOverview() {
 }
 async function openTile(list, gear) {
   if (list.kind === "games") {
-    $("#listpick").value = list.id;
+    pickList("games", list.id);
     $("#reset").onclick();
     rememberHome("games");
     showTab("collection");
     await changeList();
   } else if (list.kind === "hardware") {
-    $("#hwpick").value = list.id;
+    pickList("hardware", list.id);
     rememberHwHome("items");
     showTab("hw");
-    await changeHwList();
+    await loadHardware();
   } else if (gear) await setHwHome("wish", list.id);
   else await setHome("wish", list.id);
 }
@@ -147,15 +139,14 @@ let wishRound = 0;
 $("#hwhomepick").onchange = run(async e => {
   const value = e.target.value;
   if (value.startsWith("w:")) return setHwHome("wish", +value.slice(2));
-  $("#hwpick").value = value;
-  try { localStorage.setItem("hwlist", value); } catch {}
+  pickList("hardware", value);
   await setHwHome("items");
 });
 $("#homepick").onchange = run(async e => {
   const value = e.target.value;
   if (value.startsWith("w:")) return setHome("wish", +value.slice(2));
-  const other = $("#listpick").value !== value;
-  $("#listpick").value = value;
+  const other = picked.games !== value;
+  pickList("games", value);
   await setHome("games");
   if (other) await changeList();
 });
@@ -173,7 +164,7 @@ function renderPicker() {
       [game.platform, game.edition, onList.has(game.id) ? _t("✓ op lijst") : null].filter(Boolean).join(" · ")));
     row.onclick = run(async () => {
       row.disabled = true;
-      await api(`/api/lists/${$("#listpick").value}/games/${game.id}`, "POST");
+      await api(`/api/lists/${picked.games}/games/${game.id}`, "POST");
       await load();
       await loadLists();
       renderPicker();

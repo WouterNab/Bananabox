@@ -160,7 +160,7 @@ function hardwareResult(h, onclick) {
 }
 async function showScanned(h) {
   scanner.close();
-  if ([...$("#hwpick").options].some(o => +o.value === h.list_id)) $("#hwpick").value = h.list_id;
+  if (listChoices("hardware").some(([value]) => +value === h.list_id)) pickList("hardware", h.list_id);
   rememberHwHome("items");
   showTab("hw");
   await loadHardware();

@@ -141,9 +141,9 @@ function renderDash() {
     grid.append(el("p", "note full", _t("Vul bij je games bijvoorbeeld waarde, status, locatie of staat in, dan verschijnen hier meer overzichten.")));
   const pickRow = el("div", "filters"), select = el("select", "listpick");
   select.setAttribute("aria-label", _t("Lijst"));
-  select.append(...[...$("#listpick").options].map(o => new Option(o.text, o.value)));
-  select.value = $("#listpick").value;
-  select.onchange = () => { $("#listpick").value = select.value; run(changeList)(); };
+  select.append(...listChoices("games").map(([value, label]) => new Option(label, value)));
+  select.value = picked.games;
+  select.onchange = () => { pickList("games", select.value); run(changeList)(); };
   pickRow.append(select);
   $("#dash").replaceChildren(pickRow, tiles, grid);
 }
