@@ -112,6 +112,10 @@ function priceLinks(g) {
   $("#pricechart").href = `https://www.pricecharting.com/search-products?type=videogames&q=${term}`;
   $("#valueform").hidden = !g.can_edit;
   $("#valueform").elements.value.value = g.value ?? "";
+  showWorth(g.value);
+}
+function showWorth(value) {
+  $("#worthnow").textContent = value == null ? "" : "· " + euro.format(value);
 }
 $("#valueform").onsubmit = run(async e => {
   e.preventDefault();
@@ -120,6 +124,7 @@ $("#valueform").onsubmit = run(async e => {
   await api("/api/games/" + g.id, "PUT", {...g, value});
   await load();
   if (viewing?.id === g.id) viewing = games.find(x => x.id === g.id) || {...g, value};
+  showWorth(value);
   toast(_t("Waarde opgeslagen"));
 });
 // Zodat sorteren en filteren meteen kloppen, zonder alles opnieuw te laden.
@@ -143,6 +148,7 @@ async function openView(g) {
   $("#viewart").replaceChildren(art);
   showBarcode(g.barcode);
   ownFacts(g);
+  $("#viewworth").open = false;
   priceLinks(g);
   showOwn(g);
   $("#viewmore").replaceChildren();

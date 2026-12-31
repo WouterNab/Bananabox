@@ -155,6 +155,8 @@ function worth() {
   run(async () => {
     const rows = await api("/api/hardware?list=all");
     hw.textContent = _t("Al je hardware: ") + totals(rows);
+    if (rows.some(h => h.price != null || h.value != null)) box.hidden = false;
   })();
+  box.hidden = !own.some(g => g.price != null || g.value != null);
   return box;
 }

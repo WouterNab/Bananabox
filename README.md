@@ -132,7 +132,10 @@ beperkt aantal zoekopdrachten per dag). Jij kiest zelf de juiste code.
 
 Open een game om 1 tot 5 **sterren** te geven (je kunt erop sorteren) of om hem op
 **Nu aan het spelen** te zetten; die staan bovenaan de collectie. Heeft een game nog
-geen cover, dan maak je er zelf een foto van en snijd je die bij.
+geen cover, dan maak je er zelf een foto van via **Bewerken → Hoesfoto** en snijd je die bij.
+
+Bij het zoeken staan de lijst en het platform in beeld; de andere filters en het sorteren
+zitten achter **Filters**. Op het dashboard verschijnt een overzicht pas als er gegevens voor zijn.
 
 Bij **📷 Scan** zet je **Reeks scannen** aan om doosje na doosje te verwerken zonder
 het venster opnieuw te openen.

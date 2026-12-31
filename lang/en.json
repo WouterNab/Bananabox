@@ -669,5 +669,13 @@
  "Barcode ingevuld. Tik op Opslaan.": "Barcode filled in. Tap Save.",
  "deze game": "this game",
  "🔦 Zaklamp": "🔦 Torch",
- "Streepjescode onder de cover tonen": "Show barcode below the cover"
+ "Streepjescode onder de cover tonen": "Show barcode below the cover",
+ "Scan": "Scan",
+ "Filters": "Filters",
+ "Filters ({0})": "Filters ({0})",
+ "Waarde en prijzen": "Value and prices",
+ "Over de game": "About the game",
+ "Waarde en staat": "Value and condition",
+ "Uitlenen": "Lending",
+ "Vul bij je games bijvoorbeeld waarde, status, locatie of staat in, dan verschijnen hier meer overzichten.": "Fill in value, status, location or condition for your games and more overviews will appear here."
 }

@@ -53,7 +53,6 @@ function showOwn(g) {
   playing.setAttribute("aria-pressed", g.playing);
   playing.textContent = g.playing ? _t("✓ Nu aan het spelen") : _t("▶ Nu aan het spelen");
   const mayAddCover = g.can_edit && !g.cover;
-  $("#viewphoto").hidden = !mayAddCover;
   $("#viewshot").hidden = !mayAddCover || scanShot?.id !== g.id;
 }
 $("#viewplaying").onclick = run(async () => {
@@ -72,12 +71,12 @@ function placeFrame() {
   s.width = (frame.x2 - frame.x1) * 100 + "%"; s.height = (frame.y2 - frame.y1) * 100 + "%";
 }
 // Geeft het uitgesneden deel als JPEG, of null bij annuleren.
-async function crop(file) {
+async function crop(file, margin = 0.12) {
   const url = URL.createObjectURL(file);
   cropImage.src = url;
   try { await cropImage.decode(); }
   catch { URL.revokeObjectURL(url); throw new Error(_t("Dit beeldformaat wordt niet ondersteund.")); }
-  frame = {x1: 0.12, y1: 0.12, x2: 0.88, y2: 0.88};
+  frame = {x1: margin, y1: margin, x2: 1 - margin, y2: 1 - margin};
   placeFrame();
   cropper.showModal();
   const result = await new Promise(resolve => cropDone = resolve);
@@ -136,11 +135,6 @@ async function useAsCover(file) {
   showOwn(viewing);
 }
 $("#viewshot").onclick = run(() => useAsCover(scanShot.file));
-$("#viewphotofile").onchange = run(async e => {
-  const file = e.target.files[0];
-  e.target.value = "";
-  if (file) await useAsCover(file);
-});
 
 /* ---------- dashboard ---------- */
 // Balken voor zelfgemaakte groepen: [naam, games].
@@ -156,8 +150,7 @@ function tally(title, rows, note) {
     row.onclick = () => drill(null, null, list.map(g => g.id));
     p.append(row);
   }
-  if (!rows.length) p.append(el("p", "note", _t("Nog geen gegevens.")));
-  return p;
+  return rows.length ? p : blank(p);
 }
 function completeness() {
   const known = games.filter(g => g.cond_game && g.cond_case && g.cond_manual);
@@ -189,7 +182,7 @@ function backlog() {
     box.append(row);
   }
   p.append(box);
-  return p;
+  return titles.length ? p : blank(p);
 }
 function collectBy(keys) {
   const map = new Map();
@@ -220,8 +213,7 @@ function recapPanel() {
     .sort().reverse();
   const box = panel(_t("Jaaroverzicht"));
   if (!years.length) {
-    box.append(el("p", "note", _t("Nog geen datums van toevoegen of uitspelen ingevuld.")));
-    return box;
+    return blank(box);
   }
   const now = String(new Date().getFullYear());
   const select = el("select"), body = el("div");

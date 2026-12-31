@@ -87,6 +87,7 @@ function openEditor(g) {
   $("#coverq").value = g ? g.title : "";
   $("#coversearch").hidden = !igdbReady || !mayEdit;
   resetMatch(g);
+  $$("details", form).forEach(d => d.open = false);  // altijd rustig beginnen
   editor.showModal();
   editor.scrollTop = 0;
 }
@@ -98,6 +99,8 @@ function newPlatform(e) {
   select.value = name;
 }
 form.platform.onchange = newPlatform;
+// Een veld dat niet klopt in een dichte groep: openklappen, anders ziet niemand waarom opslaan niet lukt.
+form.addEventListener("invalid", e => e.target.closest("details")?.setAttribute("open", ""), true);
 form.onsubmit = run(async e => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
@@ -166,7 +169,9 @@ async function shrink(file, size = 700) {
 $("#coverfile").onchange = run(async e => {
   const file = e.target.files[0];
   if (!file) return;
-  const blob = await shrink(file);
+  e.target.value = "";  // dezelfde foto opnieuw kiezen na annuleren
+  const blob = await crop(file, 0.04);
+  if (!blob) return;
   await api(`/api/games/${current.id}/cover`, "PUT", blob);
   current.cover = Date.now();
   showCover(); redraw(); toast(_t("Foto opgeslagen"));

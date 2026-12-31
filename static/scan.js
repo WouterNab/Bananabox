@@ -184,6 +184,7 @@ function addButton() {
     openEditor(null);
     if (!code) return;
     form.barcode.value = code;
+    $("#barcodebox").open = true;
     if (!codeHint) return;
     form.title.value = codeHint.name;
     const option = [...form.platform.options].find(o => tight(o.value) === codeHint.platform);

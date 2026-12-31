@@ -6,7 +6,7 @@ function showTab(tab) {
   $("#listpage").hidden = tab !== "lists";
   $("#settings").hidden = tab !== "settings";
   $("#menu").toggleAttribute("aria-current", tab === "settings");
-  $$("#q, #add, header .filters, #collection").forEach(n => n.hidden = tab !== "collection");
+  $$("#q, #scanbutton, #add, header .filterwrap, #collection").forEach(n => n.hidden = tab !== "collection");
   listButtons();
   updateBulk();
   for (const name of ["collection", "hw", "lists", "dash"])
@@ -28,6 +28,16 @@ function panel(title, note) {
   if (note) p.append(el("p", "note", note));
   return p;
 }
+// Een blok zonder gegevens komt niet op het dashboard.
+function blank(panelCard) { panelCard.dataset.empty = "1"; return panelCard; }
+// Blokken die je minder vaak bekijkt staan ingeklapt.
+function folded(panelCard) {
+  const box = el("details", "panel-card"), head = el("summary");
+  if (panelCard.dataset.empty) return panelCard;
+  head.append(panelCard.firstChild);
+  box.append(head, ...panelCard.childNodes);
+  return box;
+}
 function bars(title, field, max, note) {
   const counts = new Map(), missing = games.filter(g => !g[field]).length;
   games.forEach(g => g[field] && counts.set(g[field], (counts.get(g[field]) || 0) + 1));
@@ -44,8 +54,7 @@ function bars(title, field, max, note) {
       field in LABELS ? null : games.filter(g => g[field] === value).map(g => g.id));
     p.append(row);
   }
-  if (!rows.length) p.append(el("p", "note", _t("Nog niets ingevuld.")));
-  return p;
+  return rows.length ? p : blank(p);
 }
 function groupBy(key) {
   const map = new Map();
@@ -61,9 +70,8 @@ function dupList(title, note, groups, describe) {
     row.onclick = () => drill(null, null, group.map(g => g.id));
     box.append(row);
   }
-  if (!groups.length) box.append(el("p", "note", _t("Geen gevonden.")));
   p.append(box);
-  return p;
+  return groups.length ? p : blank(p);
 }
 function renderDash() {
   const titleKey = g => norm(g.title).trim();
@@ -78,8 +86,7 @@ function renderDash() {
     tile.append(el("span", "note", label), el("strong", null, value));
     tiles.append(tile);
   }
-  const grid = el("div", "panels");
-  grid.append(
+  const panels = [
     worth(),
     bars(_t("Games per platform"), "platform"),
     backlog(),
@@ -88,12 +95,16 @@ function renderDash() {
     yearPanel(),
     recapPanel(),
     bars(_t("Voortgang"), "completion"),
-    bars(_t("Locatie"), "location"),
-    bars(_t("Grootste series"), "series", 10, _t("Top 10.")),
-    bars(_t("Staat van de game"), "cond_game"),
-    dupList(_t("Dubbel"), _t("Zelfde titel, platform en editie."), exact, x => `${x[0].platform} · ${x.length}x`),
-    dupList(_t("Op meerdere platforms"), _t("Zelfde titel op verschillende platforms."), multi,
-      x => [...new Set(x.map(g => g.platform))].join(", ")));
+    folded(bars(_t("Locatie"), "location")),
+    folded(bars(_t("Grootste series"), "series", 10, _t("Top 10."))),
+    folded(bars(_t("Staat van de game"), "cond_game")),
+    folded(dupList(_t("Dubbel"), _t("Zelfde titel, platform en editie."), exact, x => `${x[0].platform} · ${x.length}x`)),
+    folded(dupList(_t("Op meerdere platforms"), _t("Zelfde titel op verschillende platforms."), multi,
+      x => [...new Set(x.map(g => g.platform))].join(", ")))];
+  const grid = el("div", "panels");
+  grid.append(...panels.filter(p => !p.dataset.empty));
+  if (panels.some(p => p.dataset.empty))
+    grid.append(el("p", "note full", _t("Vul bij je games bijvoorbeeld waarde, status, locatie of staat in, dan verschijnen hier meer overzichten.")));
   const pickRow = el("div", "filters"), select = el("select", "listpick");
   select.setAttribute("aria-label", _t("Lijst"));
   select.append(...[...$("#listpick").options].map(o => new Option(o.text, o.value)));

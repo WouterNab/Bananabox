@@ -124,6 +124,9 @@ function apply(keep) {
   else if (sort === "hours") shown.sort((a, b) => missingLast(a.hours, b.hours, 1) || byTitle(a, b));
   else shown.sort((a, b) => cmp(a[sort] || "\uffff", b[sort] || "\uffff") || byTitle(a, b));
   $("#reset").hidden = !active.length && !ranges.length && !words.length && !pick;
+  // Platform staat altijd in beeld; de rest zit achter de knop, dus daar telt het aantal.
+  const tucked = active.filter(([f]) => f !== "platform").length + ranges.length;
+  $("#filterbutton").textContent = tucked ? _t("Filters ({0})", tucked) : _t("Filters");
   const total = new Set(games.map(g => g.key)).size, copies = shown.length;
   shown = group(shown);
   $("#count").textContent = (shown.length === total ? _t("{0} titels", total) : _t("{0} van {1} titels", shown.length, total))
@@ -311,6 +314,11 @@ $("#listpick").onchange = run(changeList);
 $("#q").oninput = apply;
 $$("[data-filter], [data-range], #sort").forEach(s => s.onchange = apply);
 $("#reset").onclick = () => { pick = null; $("#q").value = ""; $$("[data-filter], [data-range]").forEach(s => s.value = ""); apply(); };
+$("#filterbutton").onclick = () => {
+  const open = $("#morefilters").hidden;
+  $("#morefilters").hidden = !open;
+  $("#filterbutton").setAttribute("aria-expanded", open);
+};
 $("#view").onclick = () => {
   listView = !listView;
   try { localStorage.setItem("view", listView ? "list" : "grid"); } catch {}

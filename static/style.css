@@ -156,7 +156,7 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 .share{flex-direction:row;justify-content:space-between;align-items:center;gap:10px;color:var(--text);font-size:14px;padding:4px 0}
 @media(max-width:600px){header nav{gap:0}header nav button{padding:4px 7px;font-size:14px}}
 
-.toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.toolrow p{margin:0;flex:1 1 100%}
+.toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.toolrow p{margin:0;flex:1 1 auto}
 .toolrow button{font-size:13px;padding:5px 10px}
 .card .loaned{font-size:12px;font-weight:600;color:var(--accent)}
 #play .fields{margin-bottom:8px}.playpick{display:flex;gap:12px;align-items:center;margin:14px 0}
@@ -244,3 +244,15 @@ header .bar{min-height:0}@media(max-width:600px){header nav{margin-bottom:0}head
 #viewcode{margin-top:8px;padding:8px 8px 4px;background:#fff;color:#000;border-radius:10px;text-align:center}
 #viewcode svg{display:block;width:100%;height:44px;fill:#000;shape-rendering:crispEdges}
 #viewcode span{display:block;font-size:.8rem;letter-spacing:.12em}
+#morefilters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding-top:8px}
+#morefilters select{font-size:14px;padding:6px 10px;width:100%}
+#filterbutton[aria-expanded=true]{border-color:var(--accent)}
+details.group{border:1px solid var(--line);border-radius:10px;padding:0 12px;min-width:0}
+details.group>summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:600}
+details.group[open]{padding-bottom:12px}
+details.group .fields{margin:0}
+#viewworth{margin:12px 0}
+#gamelists{margin-bottom:8px}
+details.panel-card>summary{cursor:pointer}details.panel-card>summary h3{display:inline;margin:0}
+details.panel-card[open]>summary{display:list-item;margin-bottom:8px}
+.panels .full{grid-column:1/-1}
