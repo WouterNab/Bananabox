@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); errs=[]
     pg=b.new_context(locale="nl-NL", service_workers="block", viewport={"width":390,"height":844}).new_page()
     pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and errs.append(m.text)); pg.on("dialog",lambda d:d.accept())
-    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
+    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/")
     def scan(code, button="#scanbutton"):
         pg.click(button); pg.fill("#scancode",code); pg.click("#scanform button")
     pg.click("#tab-hw"); pg.click("#hwadd"); pg.fill("#hwform [name=name]","Pro Controller"); pg.click("#hwsave"); expect(pg.locator("#hwfile")).to_be_visible(); pg.click("#hweditor [data-close] >> nth=0")

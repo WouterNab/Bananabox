@@ -15,7 +15,7 @@ with sync_playwright() as p:
     def login(pg):
         pg.goto(B + "/login")
         pg.fill("[name=username]", "tester"); pg.fill("[name=password]", "testtest123")
-        pg.click("form button.primary"); pg.wait_for_selector("#menu")
+        pg.click("form button.primary"); pg.wait_for_url("**:8000/"); pg.wait_for_selector("#menu")
     one = page(); login(one)
     one.wait_for_selector("#passkeyoffer")
     one.screenshot(path="pk-aanbod.png")

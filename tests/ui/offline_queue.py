@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); errs=[]
     ctx=b.new_context(**p.devices['iPhone 13']); pg=ctx.new_page()
     pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and "ERR_" not in m.text and "409" not in m.text and errs.append(m.text)); pg.on("dialog",lambda d:d.accept())
-    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
+    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/")
     def wide(n):
         w=pg.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"); assert w<=0,(n,w)
     # welkom, menu onderin, instellingen als lijst
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.reload(); expect(pg.locator("#pending")).to_contain_text("3 wijzigingen",timeout=30000); expect(pg.locator("#games .card").nth(2)).to_contain_text("Beurskist")
     # intussen wijzigt iemand anders dezelfde locatie
     os.system("kill -CONT $SERVER_PID")
-    other=b.new_context().new_page(); other.goto(U+"/login"); other.fill("[name=username]","tester"); other.fill("[name=password]","testtest123"); other.click(".panel button.primary"); other.wait_for_selector("#games .card")
+    other=b.new_context().new_page(); other.goto(U+"/login"); other.fill("[name=username]","tester"); other.fill("[name=password]","testtest123"); other.click(".panel button.primary"); other.wait_for_url("**:8000/"); other.wait_for_selector("#games .card")
     n=other.evaluate("""async t=>{const g=(await api('/api/games')).find(x=>x.title===t && x.platform); await api('/api/games/'+g.id,'PUT',{...g,location:'Zolder boven'}); return g.id}""",title)
     ctx.set_offline(False); expect(pg.locator("#pending")).to_contain_text("vraagt aandacht",timeout=40000)
     pg.click("#pending"); expect(pg.locator("#queueitems li")).to_have_count(1); expect(pg.locator("#queueitems")).to_contain_text("Zolder boven"); pg.screenshot(path="v6.png")

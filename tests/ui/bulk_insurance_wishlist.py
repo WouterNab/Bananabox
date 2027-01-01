@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); errs=[]
     pg=b.new_context(**p.devices['iPhone 13']).new_page()
     pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and errs.append(m.text)); pg.on("dialog",lambda d:d.accept())
-    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
+    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/")
     wide=lambda n: (lambda w:None if w<=0 else (_ for _ in ()).throw(AssertionError((n,w))))(pg.evaluate("document.documentElement.scrollWidth-innerWidth"))
     def settings(page): pg.click("#menu"); pg.click(f".settings-nav [data-page={page}]")
     settings("excel"); pg.set_input_files("#importform [name=file]",XL); pg.check("[name=mode][value=wipe]"); pg.click("#importform button")

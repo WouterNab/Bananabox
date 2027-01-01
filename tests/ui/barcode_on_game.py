@@ -6,7 +6,7 @@ with sync_playwright() as p:
     pg=b.new_context(locale="nl-NL", service_workers="block", viewport={"width":390,"height":844}).new_page()
     pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("dialog",lambda d:d.accept())
     pg.route("**/barcode/search", lambda r: r.fulfill(json={"results":[{"code":"5030935999999","name":"Testspel PS2"}]}))
-    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
+    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/")
     csrf=pg.get_attribute("meta[name=csrf]","content")
     assert pg.request.post(U+"/api/games",data={"title":"Testspel","platform":"PS2"},headers={"X-CSRF-Token":csrf}).ok
     pg.reload(); pg.click("#games .card >> nth=0"); expect(pg.locator("#viewbarcode")).to_have_count(0); pg.click("#viewedit")

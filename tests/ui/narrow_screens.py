@@ -8,7 +8,7 @@ with sync_playwright() as p:
     for width in (390,320):
         ctx=b.new_context(**{**p.devices['iPhone 13'],"viewport":{"width":width,"height":664}}); pg=ctx.new_page()
         pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("dialog",lambda d:d.accept())
-        pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_selector("#games")
+        pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/"); pg.wait_for_selector("#games")
         def wide(n):
             pg.wait_for_timeout(300)
             w=pg.evaluate("Math.max(document.documentElement.scrollWidth, innerWidth)")

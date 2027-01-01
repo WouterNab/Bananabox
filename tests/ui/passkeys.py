@@ -14,7 +14,7 @@ with sync_playwright() as p:
         "automaticPresenceSimulation": True}})
     pg.goto(B + "/login")
     pg.fill("[name=username]", "tester"); pg.fill("[name=password]", "testtest123"); pg.click("button.primary")
-    pg.wait_for_selector("#menu"); pg.click("#menu")
+    pg.wait_for_url("**:8000/"); pg.wait_for_selector("#menu"); pg.click("#menu")
     pg.click('button[data-page=account]')
     pg.fill("#passkeyform [name=password]", "testtest123")
     pg.click("#passkeyform button")

@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.goto(U + "/login")
     pg.fill("[name=username]", "tester")
     pg.fill("[name=password]", "testtest123")
-    pg.click(".panel button.primary")
+    pg.click(".panel button.primary"); pg.wait_for_url("**:8000/")
 
     def settings(page):
         pg.click("#menu")

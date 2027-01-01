@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); errs=[]
     pg=b.new_context(locale="nl-NL", service_workers="block", viewport={"width":390,"height":844}).new_page()
     pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and errs.append(m.text))
-    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
+    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/")
     pg.click("#tab-hw"); pg.click("#hwadd"); pg.fill("#hwform [name=name]","PlayStation 5"); pg.click("#hwsave")
     expect(pg.locator("#hwfile")).to_be_visible(); pg.set_input_files("#hwfile",files=[{"name":"a.jpg","mimeType":"image/jpeg","buffer":pic()}]); expect(pg.locator("#hwimg")).to_be_visible()
     pg.click("#hw-worth summary"); pg.fill("#hwform [name=value]","399"); pg.fill("#hwform [name=price]","450"); pg.click("#hwsave"); expect(pg.locator("#hweditor")).to_be_hidden()

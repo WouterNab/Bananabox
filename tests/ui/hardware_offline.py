@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg=ctx.new_page()
     pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and "ERR_" not in m.text and "401" not in m.text and errs.append(m.text)); pg.on("dialog",lambda d:d.accept())
     pg.goto(U+"/login"); expect(pg.locator("text=Inloggen met Google")).to_be_visible(); pg.screenshot(path="r1.png")
-    pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary")
+    pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/")
     def wide(n):
         w=pg.evaluate("document.documentElement.scrollWidth-innerWidth"); assert w<=0,(n,w)
         for s in ["#scan"]:
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_function("navigator.serviceWorker.controller"); pg.wait_for_function("caches.match(location.origin+'/api/games?list=all').then(Boolean)",timeout=30000)
     pg.evaluate("document.querySelector('form[action=\\'/logout\\']').requestSubmit()"); expect(pg.locator("[name=username]")).to_be_visible(timeout=30000); pg.wait_for_timeout(1000)
     assert not pg.evaluate("caches.match(location.origin+'/api/games?list=all').then(Boolean)")
-    pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_timeout(3000); 
+    pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button.primary"); pg.wait_for_url("**:8000/"); pg.wait_for_timeout(3000); 
     expect(pg.locator("#count")).to_contain_text("exemplaren",timeout=30000)
     # offline: eerst alles klaarzetten, dan de server echt uitzetten
     pg.reload(); expect(pg.locator("#count")).to_contain_text("200 exemplaren",timeout=30000)

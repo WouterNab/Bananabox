@@ -20,7 +20,7 @@ with sync_playwright() as p:
     ctx=b.new_context(**p.devices['iPhone 13'])
     pg=ctx.new_page()
     pg.on("pageerror",lambda e:errs.append(str(e))); pg.on("console",lambda m:m.type=="error" and "ERR_" not in m.text and errs.append(m.text)); pg.on("dialog",lambda d:d.accept())
-    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button")
+    pg.goto(U+"/login"); pg.fill("[name=username]","tester"); pg.fill("[name=password]","testtest123"); pg.click(".panel button"); pg.wait_for_url("**:8000/")
     def wide(n):
         w=pg.evaluate("document.documentElement.scrollWidth-innerWidth"); assert w<=0,(n,w)
         for s in ["#gameview","#scan"]:
@@ -28,7 +28,6 @@ with sync_playwright() as p:
     depth=lambda:pg.evaluate("history.state?.depth||0")
     def back():
         pg.wait_for_timeout(150); pg.evaluate("history.back()"); pg.wait_for_timeout(300)
-    pg.wait_for_url(U+"/"); pg.wait_for_load_state("load")  # pas klikken als de scripts draaien
     pg.click("#menu"); pg.click(".settings-nav [data-page=excel]"); pg.set_input_files("#importform [name=file]",XL); pg.check("[name=mode][value=wipe]"); pg.click("#importform button")
     expect(pg.locator("#count")).to_contain_text("200 exemplaren",timeout=60000)
     expect(pg.locator("#nowplaying")).to_be_hidden()

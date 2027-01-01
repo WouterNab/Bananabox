@@ -18,7 +18,7 @@ with sync_playwright() as p:
         return pg
     def wide(pg, n):
         assert pg.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0, ("te breed", n)
-    boss=page(); boss.goto(U+"/login"); boss.fill("[name=username]","tester"); boss.fill("[name=password]","testtest123"); boss.click(".panel button.primary")
+    boss=page(); boss.goto(U+"/login"); boss.fill("[name=username]","tester"); boss.fill("[name=password]","testtest123"); boss.click(".panel button.primary"); boss.wait_for_url("**:8000/")
     boss.click("#menu"); boss.click(".settings-nav [data-page=users]"); boss.select_option("#signupmode","approve"); expect(boss.locator("#toast")).to_contain_text("Opgeslagen")
     pg=page(); pg.goto(U+"/login"); pg.click("text=Inloggen met Google"); expect(pg.locator("h1")).to_contain_text("Account maken"); expect(pg.locator("[name=username]")).to_have_value("sanne"); wide(pg,"signup"); pg.screenshot(path="t1.png")
     pg.fill("[name=username]","Sanne"); pg.click("button.primary"); expect(pg.locator("body")).to_contain_text("aanvraag is verstuurd"); wide(pg,"wait")
