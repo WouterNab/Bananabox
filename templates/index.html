@@ -627,6 +627,15 @@
           <p id="aboutupdate" role="status"></p>
           <p class="aboutlinks" id="aboutlinks"></p>
         </section>
+        {% if user.is_admin %}<section class="box">
+          <h3>{{ _("eBay-koppeling testen") }}</h3>
+          <p class="note">{{ _("Kijkt of je eBay-sleutels werken en wat eBay Nederland aanbiedt. Er wordt niets opgeslagen.") }}</p>
+          <form id="ebayform">
+            <label>{{ _("Titel of streepjescode") }}<input name="q" value="Minecraft PS4" maxlength="100" required></label>
+            <button class="primary">{{ _("Testen") }}</button>
+          </form>
+          <div id="ebayresult" role="status"></div>
+        </section>{% endif %}
       </div>
 
       {% if user.is_admin %}

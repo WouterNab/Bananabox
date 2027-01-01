@@ -754,5 +754,15 @@
  "Laat iemand zonder account je games zien, alleen lezen.": "Show your games to someone without an account, read-only.",
  "Screenshot vergroten": "Enlarge screenshot",
  "Vorige": "Previous",
- "Volgende": "Next"
+ "Volgende": "Next",
+ "Vul EBAY_APP_ID en EBAY_CERT_ID in bij de container in Unraid.": "Enter EBAY_APP_ID and EBAY_CERT_ID on the container in Unraid.",
+ "eBay weigert de sleutels ({0}). Gebruik de sleutels van Production, en controleer of die niet meer op 'disabled' staan.": "eBay rejects the keys ({0}). Use the Production keys and check they are no longer 'disabled'.",
+ "De sleutels werken, maar zoeken mag niet ({0}).": "The keys work, but searching is not allowed ({0}).",
+ "eBay is niet bereikbaar.": "eBay cannot be reached.",
+ "eBay-koppeling testen": "Test eBay connection",
+ "Kijkt of je eBay-sleutels werken en wat eBay Nederland aanbiedt. Er wordt niets opgeslagen.": "Checks whether your eBay keys work and what eBay Netherlands offers. Nothing is stored.",
+ "Titel of streepjescode": "Title or barcode",
+ "Testen": "Test",
+ "Het werkt. Aantal aanbiedingen: {0}. De eerste:": "It works. Number of listings: {0}. The first ones:",
+ "Het werkt, maar eBay geeft hiervoor geen aanbiedingen.": "It works, but eBay has no listings for this."
 }

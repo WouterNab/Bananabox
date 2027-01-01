@@ -13,6 +13,7 @@ import auth
 import backup
 import compress
 import db
+import ebay
 import excel
 import games
 import google_login
@@ -198,6 +199,7 @@ def create_app():
     about.register(app, login_required)
     backup.register(app)
     share.register(app)
+    ebay.register(app)
     series.register(app, login_required)
     loans.register(app, login_required, games.game_access)
     info.register(app, login_required, games.game_access)

@@ -137,6 +137,14 @@ Heb je het doosje niet bij de hand, tik dan in datzelfde onderdeel op
 **🔎 Zoek streepjescode online**. Titel en platform gaan dan naar UPCitemdb (gratis,
 beperkt aantal zoekopdrachten per dag). Jij kiest zelf de juiste code.
 
+### eBay-proef (optioneel)
+
+Maak op [developer.ebay.com](https://developer.ebay.com) een **Production**-sleutelset,
+rond daar de vraag over *Marketplace Account Deletion* af (anders blijft de sleutel
+uitgeschakeld) en voeg bij de container `EBAY_APP_ID` en `EBAY_CERT_ID` toe. De
+beheerder kan daarna via **☰ → Over Bananabox → eBay-koppeling testen** zien of zoeken
+werkt. Er wordt nog niets opgeslagen.
+
 ## Spelen, sterren en eigen foto's
 
 Open een game om 1 tot 5 **sterren** te geven (je kunt erop sorteren) of om hem op

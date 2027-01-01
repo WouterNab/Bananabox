@@ -146,6 +146,23 @@ async function loadAbout() {
     return link;
   }));
 }
+if ($("#ebayform")) $("#ebayform").onsubmit = run(async e => {
+  e.preventDefault();
+  const button = $("button", e.target), out = $("#ebayresult");
+  button.disabled = true;
+  out.replaceChildren(el("p", "note", _t("Bezig…")));
+  try {
+    const found = await api("/api/ebay/test", "POST", {q: e.target.q.value});
+    const line = found.error_text || (found.items.length
+      ? _t("Het werkt. Aantal aanbiedingen: {0}. De eerste:", found.total)
+      : _t("Het werkt, maar eBay geeft hiervoor geen aanbiedingen."));
+    out.replaceChildren(el("p", null, line), ...(found.items || []).map(i =>
+      el("p", "note", `${i.currency} ${i.price} — ${i.title}`)));
+  } catch (error) {
+    out.replaceChildren();
+    throw error;
+  } finally { button.disabled = false; }
+});
 function openSection(page) {
   const button = $(`.settings-nav [data-page=${page}]`);
   $$(".settings-nav button").forEach(b => b.toggleAttribute("aria-current", b === button));
