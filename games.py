@@ -12,7 +12,7 @@ from web import already_done, floats, login_required
 
 FIELDS = [f for _, f in excel.COLUMNS]
 # Dit zien meelezers niet.
-PRIVATE = ("location", "remarks", "price", "value", "loaned_to", "date_loaned")
+PRIVATE = ("location", "remarks", "price", "value", "market", "loaned_to", "date_loaned")
 # Deze velden kun je ook zonder verbinding aanpassen.
 OFFLINE_FIELDS = ("completion", "location", "loaned_to", "date_loaned", "date_completed",
                   "playing", "rating", "remarks")
@@ -31,6 +31,8 @@ def game_json(row, role):
     for field in ("date_added", "date_completed", "date_loaned"):
         row[field] = row[field].isoformat() if row[field] else None
     floats(row)
+    price, listings, checked = (row.pop(k, None) for k in ("market_price", "market_listings", "market_checked"))
+    row["market"] = None if price is None else {"price": float(price), "listings": listings, "checked": checked}
     row.update(info.brief(row.pop("info", None), row))
     row["features"] = [f for f in row["features"].split(",") if f]
     row.pop("owner_id", None)
@@ -89,8 +91,10 @@ def game_access(con, game_id, need="edit"):
 
 def visible_games(con, chosen):
     """De games van een lijst (ook de extra's), of alle eigen games; elk met de rol."""
-    select = ("SELECT games.*, covers.version AS cover, game_info.data AS info FROM games "
+    select = ("SELECT games.*, covers.version AS cover, game_info.data AS info, p.price AS market_price, "
+              "p.listings AS market_listings, p.checked AS market_checked FROM games "
               "LEFT JOIN covers ON covers.game_id = games.id "
+              "LEFT JOIN game_prices p ON p.game_id = games.id "
               "LEFT JOIN game_info ON game_info.game_id = games.id WHERE ")
     order = " ORDER BY lower(title), platform, games.id"
     if chosen == "all":

@@ -1,6 +1,6 @@
-"""Proef met de officiële eBay Browse API: mag dit account zoeken en komt er iets bruikbaars uit?
+"""Verbinding met de officiële eBay Browse API, met een proefknop voor de beheerder.
 
-Alleen voor de beheerder. Er wordt niets opgeslagen; alleen de zoektekst gaat naar eBay.
+De proef slaat niets op; alleen de zoektekst gaat naar eBay.
 Staat aan met EBAY_APP_ID en EBAY_CERT_ID bij de container (de sleutels van 'Production').
 """
 import base64
@@ -46,32 +46,41 @@ def _reason(error):
     return f"{error.code}: {str(text)[:200]}" if text else str(error.code)
 
 
-def search(text):
+def token():
     app_id, cert_id = keys()
     if not app_id or not cert_id:
         raise Failed(t("Vul EBAY_APP_ID en EBAY_CERT_ID in bij de container in Unraid."))
     login = base64.b64encode(f"{app_id}:{cert_id}".encode()).decode()
     body = urllib.parse.urlencode({"grant_type": "client_credentials", "scope": SCOPE}).encode()
     try:
-        token = _call(urllib.request.Request(TOKEN_URL, body, {
+        return _call(urllib.request.Request(TOKEN_URL, body, {
             "Authorization": "Basic " + login,
             "Content-Type": "application/x-www-form-urlencoded"}))["access_token"]
     except urllib.error.HTTPError as error:
         raise Failed(t("eBay weigert de sleutels ({0}). Gebruik de sleutels van Production, en controleer "
                        "of die niet meer op 'disabled' staan.", _reason(error))) from None
-    barcode = text.isascii() and text.isdigit() and 8 <= len(text) <= 14
-    query = urllib.parse.urlencode({"gtin" if barcode else "q": text, "limit": 5})
+
+
+def items(token, query):
+    """Aanbiedingen op eBay Nederland voor deze zoekvraag."""
     try:
-        data = _call(urllib.request.Request(SEARCH_URL + query, headers={
+        data = _call(urllib.request.Request(SEARCH_URL + urllib.parse.urlencode(query), headers={
             "Authorization": "Bearer " + token, "X-EBAY-C-MARKETPLACE-ID": "EBAY_NL"}))
     except urllib.error.HTTPError as error:
+        if error.code == 429:
+            raise Failed(t("De daglimiet van eBay is bereikt. Probeer het morgen.")) from None
         raise Failed(t("De sleutels werken, maar zoeken mag niet ({0}).", _reason(error))) from None
-    items = []
+    found = []
     for row in data.get("itemSummaries") or []:
         price = row.get("price") or {}
-        items.append({"title": str(row.get("title", ""))[:120], "price": str(price.get("value", "")),
+        found.append({"title": str(row.get("title", ""))[:120], "price": str(price.get("value", "")),
                       "currency": str(price.get("currency", ""))})
-    return {"total": int(data.get("total") or 0), "items": items}
+    return {"total": int(data.get("total") or 0), "items": found}
+
+
+def search(text):
+    barcode = text.isascii() and text.isdigit() and 8 <= len(text) <= 14
+    return items(token(), {"gtin" if barcode else "q": text, "limit": 5})
 
 
 def register(app):

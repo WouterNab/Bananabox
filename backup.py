@@ -46,7 +46,9 @@ def write(con, owner_id, stream):
     data = {
         "app": "bananabox", "version": FORMAT, "made": dt.date.today().isoformat(),
         "lists": _rows(con, "SELECT id, name, kind FROM lists WHERE owner_id=%s ORDER BY id", (owner_id,)),
-        "games": _rows(con, f"SELECT * FROM games WHERE list_id IN ({mine}) ORDER BY id", (owner_id,)),
+        "games": _rows(con, "SELECT games.*, p.price AS auto_price, p.listings AS auto_listings, "
+                            "p.checked AS auto_checked FROM games LEFT JOIN game_prices p "
+                            f"ON p.game_id = games.id WHERE list_id IN ({mine}) ORDER BY id", (owner_id,)),
         "hardware": _rows(con, f"SELECT * FROM hardware WHERE list_id IN ({mine}) ORDER BY id", (owner_id,)),
         "wishes": _rows(con, f"SELECT * FROM list_items WHERE list_id IN ({mine}) "
                              "AND game_id IS NULL ORDER BY id", (owner_id,)),
@@ -217,6 +219,11 @@ def restore(con, owner_id, archive):
         new = games.insert_game(con, game, {"owner_id": owner_id, "id": list_id})
         new_games[_number(row.get("id"))] = new
         counts["games"] += 1
+        auto = excel.clean_money(row.get("auto_price"))
+        if auto is not None:  # zo blijft een opgehaalde waarde ook na terugzetten bij te werken
+            listings, checked = _number(row.get("auto_listings")), _number(row.get("auto_checked"))
+            con.execute("INSERT INTO game_prices VALUES (%s,%s,%s,%s)",
+                        (new, auto, min(max(listings or 0, 0), 1000), min(max(checked or 0, 0), 10**10)))
         image = _image(archive, row)
         if image:
             con.execute("INSERT INTO covers VALUES (%s,%s,%s)", (new, image, stamp))

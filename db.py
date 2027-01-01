@@ -154,6 +154,10 @@ MIGRATIONS = [
         "CREATE TABLE share_links (list_id INTEGER PRIMARY KEY REFERENCES lists(id) ON DELETE CASCADE, "
         "token TEXT NOT NULL UNIQUE, created BIGINT NOT NULL)",
     ],
+    [  # 18: opgehaalde vraagprijs per game
+        "CREATE TABLE game_prices (game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE, "
+        "price NUMERIC(10,2), listings INTEGER NOT NULL DEFAULT 0, checked BIGINT NOT NULL)",
+    ],
 ]
 
 

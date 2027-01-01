@@ -764,5 +764,15 @@
  "Titel of streepjescode": "Title or barcode",
  "Testen": "Test",
  "Het werkt. Aantal aanbiedingen: {0}. De eerste:": "It works. Number of listings: {0}. The first ones:",
- "Het werkt, maar eBay geeft hiervoor geen aanbiedingen.": "It works, but eBay has no listings for this."
+ "Het werkt, maar eBay geeft hiervoor geen aanbiedingen.": "It works, but eBay has no listings for this.",
+ "De daglimiet van eBay is bereikt. Probeer het morgen.": "eBay's daily limit has been reached. Try again tomorrow.",
+ "Waarde van eBay": "Value from eBay",
+ "gemiddelde van {0} vraagprijzen, {1}": "average of {0} asking prices, {1}",
+ "Staat uit: vul EBAY_APP_ID en EBAY_CERT_ID in bij de container in Unraid.": "Off: enter EBAY_APP_ID and EBAY_CERT_ID on the container in Unraid.",
+ "Bezig: {0} van {1} bekeken, {2} prijzen gevonden. Je kunt dit venster sluiten.": "Working: {0} of {1} checked, {2} prices found. You can close this screen.",
+ "Klaar om op te halen: {0} games.": "Ready to fetch: {0} games.",
+ "Waarde ophalen voor al je games": "Fetch value for all your games",
+ "Prijzen ophalen": "Fetch prices",
+ "Prijzen": "Prices",
+ "De waarde is de gemiddelde vraagprijs op eBay Nederland, dus niet waarvoor het echt verkocht is. Waarden die je zelf invulde blijven staan. Dezelfde game wordt hoogstens eens per week opnieuw opgezocht.": "The value is the average asking price on eBay Netherlands, not what it actually sold for. Values you entered yourself are kept. The same game is looked up again at most once a week."
 }

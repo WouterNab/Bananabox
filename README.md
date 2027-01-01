@@ -137,13 +137,16 @@ Heb je het doosje niet bij de hand, tik dan in datzelfde onderdeel op
 **🔎 Zoek streepjescode online**. Titel en platform gaan dan naar UPCitemdb (gratis,
 beperkt aantal zoekopdrachten per dag). Jij kiest zelf de juiste code.
 
-### eBay-proef (optioneel)
+### Waarde via eBay (optioneel)
 
 Maak op [developer.ebay.com](https://developer.ebay.com) een **Production**-sleutelset,
 rond daar de vraag over *Marketplace Account Deletion* af (anders blijft de sleutel
-uitgeschakeld) en voeg bij de container `EBAY_APP_ID` en `EBAY_CERT_ID` toe. De
-beheerder kan daarna via **☰ → Over Bananabox → eBay-koppeling testen** zien of zoeken
-werkt. Er wordt nog niets opgeslagen.
+uitgeschakeld) en voeg bij de container `EBAY_APP_ID` en `EBAY_CERT_ID` toe. Test de
+sleutels als beheerder via **☰ → Prijzen → eBay-koppeling testen** en haal daarna met
+**Prijzen ophalen** voor al je games de gemiddelde vraagprijs op eBay Nederland op
+(goedkoopste en duurste 20% tellen niet mee, minstens 3 aanbiedingen). Alleen lege
+waarden en eerder opgehaalde waarden worden ingevuld. Titel, platform en streepjescode
+gaan naar eBay. Let zelf op de voorwaarden van je eBay-account.
 
 ## Spelen, sterren en eigen foto's
 

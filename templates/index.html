@@ -466,6 +466,7 @@
       <button type="button" data-page="account" aria-current="true">{{ _("Account") }}</button>
       <button type="button" data-page="lists">{{ _("Lijsten") }}</button>
       <button type="button" data-page="info">{{ _("Game-informatie") }}</button>
+      <button type="button" data-page="prices">{{ _("Prijzen") }}</button>
       <button type="button" data-page="covers">{{ _("Cover art") }}</button>
       <button type="button" data-page="excel">{{ _("Excel") }}</button>
       <button type="button" data-page="backup">{{ _("Back-up") }}</button>
@@ -544,6 +545,25 @@
           <div id="infoparts">{% for key, label in parts %}<label class="check"><input type="checkbox" value="{{ key }}" {% if key in shown_parts %}checked{% endif %}> {{ _(label) }}</label>{% endfor %}</div>
           <p class="note">{{ _("De gegevens komen van IGDB (sleutel van de cover art). Voor de Metacritic-score is ook een RAWG-sleutel nodig (RAWG_API_KEY bij de container).") }}</p>
         </section>
+      </div>
+
+      <div data-section="prices" hidden>
+        <section class="box">
+          <h3>{{ _("Waarde ophalen voor al je games") }}</h3>
+          <p class="note" id="pricestatus">{{ _("Laden…") }}</p>
+          <button type="button" id="fetchprices" class="primary" hidden>{{ _("Prijzen ophalen") }}</button>
+          <button type="button" id="stopprices" hidden>{{ _("Stoppen") }}</button>
+          <p class="note">{{ _("De waarde is de gemiddelde vraagprijs op eBay Nederland, dus niet waarvoor het echt verkocht is. Waarden die je zelf invulde blijven staan. Dezelfde game wordt hoogstens eens per week opnieuw opgezocht.") }}</p>
+        </section>
+        {% if user.is_admin %}<section class="box">
+          <h3>{{ _("eBay-koppeling testen") }}</h3>
+          <p class="note">{{ _("Kijkt of je eBay-sleutels werken en wat eBay Nederland aanbiedt. Er wordt niets opgeslagen.") }}</p>
+          <form id="ebayform">
+            <label>{{ _("Titel of streepjescode") }}<input name="q" value="Minecraft PS4" maxlength="100" required></label>
+            <button class="primary">{{ _("Testen") }}</button>
+          </form>
+          <div id="ebayresult" role="status"></div>
+        </section>{% endif %}
       </div>
 
       <div data-section="covers" hidden>
@@ -627,15 +647,6 @@
           <p id="aboutupdate" role="status"></p>
           <p class="aboutlinks" id="aboutlinks"></p>
         </section>
-        {% if user.is_admin %}<section class="box">
-          <h3>{{ _("eBay-koppeling testen") }}</h3>
-          <p class="note">{{ _("Kijkt of je eBay-sleutels werken en wat eBay Nederland aanbiedt. Er wordt niets opgeslagen.") }}</p>
-          <form id="ebayform">
-            <label>{{ _("Titel of streepjescode") }}<input name="q" value="Minecraft PS4" maxlength="100" required></label>
-            <button class="primary">{{ _("Testen") }}</button>
-          </form>
-          <div id="ebayresult" role="status"></div>
-        </section>{% endif %}
       </div>
 
       {% if user.is_admin %}

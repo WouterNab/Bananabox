@@ -53,6 +53,9 @@ function ownFacts(g) {
   fact(_t("Status"), STATUS[g.completion] || g.completion);
   fact(_t("Locatie"), g.location);
   fact(_t("Uitgeleend aan"), g.loaned_to && [g.loaned_to, day(g.date_loaned)].filter(Boolean).join(" · "));
+  if (g.market && g.value === g.market.price)
+    fact(_t("Waarde van eBay"), _t("gemiddelde van {0} vraagprijzen, {1}", g.market.listings,
+      new Date(g.market.checked * 1000).toLocaleDateString(document.documentElement.lang)));
 }
 /* ---------- screenshot groot ---------- */
 const shotUrl = (size, id) => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
@@ -277,3 +280,25 @@ async function infoStatus() {
 $("#fetchinfo").onclick = run(async () => { await api("/api/info/fetch", "POST"); infoRunning = true; await infoStatus(); });
 $("#stopinfo").onclick = run(async () => { await api("/api/info/stop", "POST"); await infoStatus(); });
 $("#menu").addEventListener("click", run(infoStatus));
+
+/* ---------- prijzen voor alle games ophalen ---------- */
+let priceTimer = null, priceRunning = false;
+async function priceStatus() {
+  clearTimeout(priceTimer);
+  const s = await api("/api/prices/status");
+  $("#fetchprices").hidden = !s.configured || s.running;
+  $("#stopprices").hidden = !s.running;
+  $("#pricestatus").textContent = !s.configured
+    ? _t("Staat uit: vul EBAY_APP_ID en EBAY_CERT_ID in bij de container in Unraid.")
+    : s.running && !s.total ? _t("Bezig…")
+    : s.running ? _t("Bezig: {0} van {1} bekeken, {2} prijzen gevonden. Je kunt dit venster sluiten.", s.done, s.total, s.found)
+    : s.error ? _t("{0} Start opnieuw om verder te gaan.", s.error)
+    : s.done ? _t("Klaar: {0} van {1} gevonden.", s.found, s.done)
+    : _t("Klaar om op te halen: {0} games.", s.waiting);
+  if (s.running) priceTimer = setTimeout(run(priceStatus), 4000);
+  if (priceRunning && !s.running) await load();
+  priceRunning = s.running;
+}
+$("#fetchprices").onclick = run(async () => { await api("/api/prices/fetch", "POST"); priceRunning = true; await priceStatus(); });
+$("#stopprices").onclick = run(async () => { await api("/api/prices/stop", "POST"); await priceStatus(); });
+$("#menu").addEventListener("click", run(priceStatus));

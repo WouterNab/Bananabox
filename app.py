@@ -25,6 +25,7 @@ import loans
 import media
 import overview
 import passkeys
+import prices
 import series
 import share
 import transfer
@@ -200,6 +201,7 @@ def create_app():
     backup.register(app)
     share.register(app)
     ebay.register(app)
+    prices.register(app)
     series.register(app, login_required)
     loans.register(app, login_required, games.game_access)
     info.register(app, login_required, games.game_access)
